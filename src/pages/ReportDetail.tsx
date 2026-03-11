@@ -1,0 +1,172 @@
+import { useParams, useNavigate } from "react-router-dom";
+import { Layout } from "@/components/layout/Layout";
+import { Button } from "@/components/ui/button";
+import { StatusBadge } from "@/components/reports/StatusBadge";
+import { CommentsList } from "@/components/comments/CommentsList";
+import { useReports } from "@/hooks/useReports";
+import { useVote } from "@/hooks/useVote";
+import { useAuth } from "@/hooks/useAuthBackend";
+import { CATEGORY_ICONS, CATEGORY_LABELS } from "@/types/report";
+import {
+  ArrowLeft,
+  MapPin,
+  Clock,
+  ThumbsUp,
+  MessageCircle,
+  User,
+} from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
+import { fr } from "date-fns/locale";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { Loader2 } from "lucide-react";
+
+export default function ReportDetail() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { data: reports = [], isLoading } = useReports();
+  const report = reports.find((r) => r.id === id);
+  const { hasVoted, toggleVote, isLoading: isVoting } = useVote(id!);
+
+  const handleVote = () => {
+    if (!user) {
+      toast.error("Connectez-vous pour voter");
+      return;
+    }
+    toggleVote();
+  };
+
+  if (isLoading) {
+    return (
+      <Layout>
+        <div className="flex items-center justify-center py-20">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      </Layout>
+    );
+  }
+
+  if (!report) {
+    return (
+      <Layout>
+        <div className="container py-12 text-center">
+          <h1 className="mb-4 font-display text-2xl font-bold">
+            Signalement introuvable
+          </h1>
+          <Button onClick={() => navigate("/carte")}>
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Retour à la carte
+          </Button>
+        </div>
+      </Layout>
+    );
+  }
+
+  return (
+    <Layout>
+      <div className="container py-6">
+        <Button
+          variant="ghost"
+          onClick={() => navigate(-1)}
+          className="mb-6 gap-2"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Retour
+        </Button>
+
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="lg:col-span-2 space-y-6">
+            {report.imageUrl && (
+              <div className="overflow-hidden rounded-lg">
+                <img
+                  src={report.imageUrl}
+                  alt={report.title}
+                  className="h-[400px] w-full object-cover"
+                />
+              </div>
+            )}
+
+            <div>
+              <div className="mb-3 flex items-center gap-3 flex-wrap">
+                <StatusBadge status={report.status} />
+                <span className="inline-flex items-center gap-1 rounded-full bg-muted px-3 py-1 text-sm font-medium">
+                  {CATEGORY_ICONS[report.category]} {CATEGORY_LABELS[report.category]}
+                </span>
+              </div>
+
+              <h1 className="mb-3 font-display text-3xl font-bold">
+                {report.title}
+              </h1>
+
+              <div className="mb-4 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+                <span className="flex items-center gap-1">
+                  <MapPin className="h-4 w-4" />
+                  {report.address}
+                </span>
+                <span className="flex items-center gap-1">
+                  <Clock className="h-4 w-4" />
+                  {formatDistanceToNow(new Date(report.createdAt), {
+                    addSuffix: true,
+                    locale: fr,
+                  })}
+                </span>
+                <span className="flex items-center gap-1">
+                  <User className="h-4 w-4" />
+                  {report.authorName}
+                </span>
+              </div>
+
+              <p className="whitespace-pre-wrap text-base leading-relaxed">
+                {report.description}
+              </p>
+            </div>
+
+            <CommentsList reportId={report.id} />
+          </div>
+
+          <div className="lg:col-span-1">
+            <div className="sticky top-6 space-y-4 rounded-lg border bg-card p-6">
+              <h3 className="font-display text-lg font-semibold">
+                Interactions
+              </h3>
+
+              <div className="space-y-3">
+                <Button
+                  variant={hasVoted ? "default" : "outline"}
+                  className="w-full justify-start gap-2"
+                  onClick={handleVote}
+                  disabled={isVoting}
+                >
+                  <ThumbsUp
+                    className={cn("h-4 w-4", hasVoted && "fill-current")}
+                  />
+                  {hasVoted ? "Vote enregistré" : "Voter pour ce signalement"}
+                  <span className="ml-auto font-semibold">{report.votes}</span>
+                </Button>
+
+                <div className="flex items-center justify-between rounded-lg border bg-muted/50 px-4 py-3">
+                  <div className="flex items-center gap-2 text-sm">
+                    <MessageCircle className="h-4 w-4" />
+                    <span>Commentaires</span>
+                  </div>
+                  <span className="font-semibold">{report.commentsCount}</span>
+                </div>
+              </div>
+
+              <div className="pt-4 space-y-2 border-t">
+                <h4 className="text-sm font-semibold">Localisation</h4>
+                <p className="text-sm text-muted-foreground">
+                  {report.city}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {report.latitude.toFixed(6)}, {report.longitude.toFixed(6)}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+}

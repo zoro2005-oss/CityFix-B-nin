@@ -1,0 +1,603 @@
+import express from 'express';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import mysql from 'mysql2/promise';
+import { v4 as uuidv4 } from 'uuid';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+
+dotenv.config();
+
+const app = express();
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+
+// JWT Secret
+const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-env';
+
+// Pool de connexions MySQL
+const pool = mysql.createPool({
+  host: process.env.DB_HOST,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
+  port: process.env.DB_PORT,
+  waitForConnections: true,
+  connectionLimit: 10,
+  queueLimit: 0
+});
+
+// ============================================================
+// MIDDLEWARE D'AUTHENTIFICATION
+// ============================================================
+const authenticateToken = (req, res, next) => {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
+
+  if (!token) {
+    return res.status(401).json({ error: 'Access token required' });
+  }
+
+  jwt.verify(token, JWT_SECRET, (err, user) => {
+    if (err) {
+      return res.status(403).json({ error: 'Invalid or expired token' });
+    }
+    req.user = user;
+    next();
+  });
+};
+
+// ============================================================
+// ROUTES PUBLIQUES
+// ============================================================
+
+// Health check
+app.get('/health', (req, res) => {
+  res.json({ status: 'Backend is running ✅' });
+});
+
+// ============================================================
+// AUTHENTIFICATION - INSCRIPTION
+// ============================================================
+app.post('/auth/signup', async (req, res) => {
+  try {
+    const { email, password, full_name } = req.body;
+
+    // Validation
+    if (!email || !password || !full_name) {
+      return res.status(400).json({ error: 'Email, password et full_name requis' });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({ error: 'Password doit être au moins 6 caractères' });
+    }
+
+    const connection = await pool.getConnection();
+
+    // Vérifier si l'email existe déjà
+    const [existingUser] = await connection.query(
+      'SELECT id FROM users WHERE email = ?',
+      [email]
+    );
+
+    if (existingUser.length > 0) {
+      await connection.release();
+      return res.status(400).json({ error: 'Email déjà utilisé' });
+    }
+
+    // Hash le password
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    // Créer l'utilisateur
+    const userId = uuidv4();
+    await connection.query(
+      'INSERT INTO users (id, email, password_hash, email_verified, is_active) VALUES (?, ?, ?, TRUE, TRUE)',
+      [userId, email, hashedPassword]
+    );
+
+    // Créer le profil
+    const profileId = uuidv4();
+    await connection.query(
+      'INSERT INTO profiles (id, user_id, full_name) VALUES (?, ?, ?)',
+      [profileId, userId, full_name]
+    );
+
+    // Assigner le rôle citizen
+    const roleId = uuidv4();
+    await connection.query(
+      'INSERT INTO user_roles (id, user_id, role) VALUES (?, ?, ?)',
+      [roleId, userId, 'citizen']
+    );
+
+    // Créer un JWT token
+    const token = jwt.sign(
+      { id: userId, email: email },
+      JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+
+    await connection.release();
+
+    res.status(201).json({
+      success: true,
+      message: 'Compte créé avec succès',
+      token: token,
+      user: {
+        id: userId,
+        email: email,
+        full_name: full_name
+      }
+    });
+
+  } catch (error) {
+    console.error('Error signup:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============================================================
+// AUTHENTIFICATION - CONNEXION
+// ============================================================
+app.post('/auth/signin', async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({ error: 'Email et password requis' });
+    }
+
+    const connection = await pool.getConnection();
+
+    // Trouver l'utilisateur
+    const [users] = await connection.query(
+      'SELECT u.id, u.email, u.password_hash, p.full_name FROM users u LEFT JOIN profiles p ON u.id = p.user_id WHERE u.email = ?',
+      [email]
+    );
+
+    if (users.length === 0) {
+      await connection.release();
+      return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
+    }
+
+    const user = users[0];
+
+    // Vérifier le password
+    const validPassword = await bcrypt.compare(password, user.password_hash);
+
+    if (!validPassword) {
+      await connection.release();
+      return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
+    }
+
+    // Créer un JWT token
+    const token = jwt.sign(
+      { id: user.id, email: user.email },
+      JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+
+    await connection.release();
+
+    res.json({
+      success: true,
+      message: 'Connexion réussie',
+      token: token,
+      user: {
+        id: user.id,
+        email: user.email,
+        full_name: user.full_name
+      }
+    });
+
+  } catch (error) {
+    console.error('Error signin:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============================================================
+// UTILISATEURS - Récupérer le profil courant
+// ============================================================
+app.get('/users/profile', authenticateToken, async (req, res) => {
+  try {
+    const connection = await pool.getConnection();
+
+    const [users] = await connection.query(
+      `SELECT u.id, u.email, p.full_name, p.phone, p.city, p.avatar_url, ur.role
+       FROM users u
+       LEFT JOIN profiles p ON u.id = p.user_id
+       LEFT JOIN user_roles ur ON u.id = ur.user_id
+       WHERE u.id = ?`,
+      [req.user.id]
+    );
+
+    await connection.release();
+
+    if (users.length === 0) {
+      return res.status(404).json({ error: 'Utilisateur non trouvé' });
+    }
+
+    res.json(users[0]);
+
+  } catch (error) {
+    console.error('Error getting profile:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============================================================
+// UTILISATEURS - Mettre à jour le profil
+// ============================================================
+app.put('/users/profile', authenticateToken, async (req, res) => {
+  try {
+    const { full_name, phone, city, avatar_url } = req.body;
+    const connection = await pool.getConnection();
+
+    await connection.query(
+      'UPDATE profiles SET full_name = ?, phone = ?, city = ?, avatar_url = ? WHERE user_id = ?',
+      [full_name, phone, city, avatar_url, req.user.id]
+    );
+
+    await connection.release();
+
+    res.json({ success: true, message: 'Profil mis à jour' });
+
+  } catch (error) {
+    console.error('Error updating profile:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============================================================
+// SIGNALEMENTS - Créer
+// ============================================================
+app.post('/reports', authenticateToken, async (req, res) => {
+  try {
+    const {
+      title,
+      description,
+      category,
+      address,
+      city,
+      latitude,
+      longitude,
+      image_url
+    } = req.body;
+
+    if (!title || !description || !category || !address || !city || !latitude || !longitude) {
+      return res.status(400).json({ error: 'Données requises manquantes' });
+    }
+
+    const connection = await pool.getConnection();
+    const reportId = uuidv4();
+
+    await connection.query(
+      `INSERT INTO reports (
+        id, user_id, title, description, category, status,
+        address, city, latitude, longitude, image_url
+      ) VALUES (?, ?, ?, ?, ?, 'reported', ?, ?, ?, ?, ?)`,
+      [reportId, req.user.id, title, description, category, address, city, latitude, longitude, image_url]
+    );
+
+    // Récupérer le signalement créé
+    const [reports] = await connection.query(
+      'SELECT * FROM reports WHERE id = ?',
+      [reportId]
+    );
+
+    await connection.release();
+
+    res.status(201).json({
+      success: true,
+      message: 'Signalement créé',
+      report: reports[0]
+    });
+
+  } catch (error) {
+    console.error('Error creating report:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============================================================
+// SIGNALEMENTS - Récupérer tous
+// ============================================================
+app.get('/reports', async (req, res) => {
+  try {
+    const { city, category, status } = req.query;
+    const connection = await pool.getConnection();
+
+    let query = `SELECT r.*, p.full_name as reporter_name
+                 FROM reports r
+                 LEFT JOIN profiles p ON r.user_id = p.user_id`;
+    let params = [];
+
+    if (city || category || status) {
+      query += ' WHERE ';
+      const conditions = [];
+
+      if (city) {
+        conditions.push('r.city = ?');
+        params.push(city);
+      }
+      if (category) {
+        conditions.push('r.category = ?');
+        params.push(category);
+      }
+      if (status) {
+        conditions.push('r.status = ?');
+        params.push(status);
+      }
+
+      query += conditions.join(' AND ');
+    }
+
+    query += ' ORDER BY r.created_at DESC';
+
+    const [reports] = await connection.query(query, params);
+    await connection.release();
+
+    res.json(reports);
+
+  } catch (error) {
+    console.error('Error getting reports:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============================================================
+// SIGNALEMENTS - Récupérer par ID
+// ============================================================
+app.get('/reports/:id', async (req, res) => {
+  try {
+    const connection = await pool.getConnection();
+
+    const [reports] = await connection.query(
+      `SELECT r.*, p.full_name as reporter_name
+       FROM reports r
+       LEFT JOIN profiles p ON r.user_id = p.user_id
+       WHERE r.id = ?`,
+      [req.params.id]
+    );
+
+    await connection.release();
+
+    if (reports.length === 0) {
+      return res.status(404).json({ error: 'Signalement non trouvé' });
+    }
+
+    res.json(reports[0]);
+
+  } catch (error) {
+    console.error('Error getting report:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============================================================
+// SIGNALEMENTS - Mettre à jour
+// ============================================================
+app.put('/reports/:id', authenticateToken, async (req, res) => {
+  try {
+    const { title, description, status } = req.body;
+    const connection = await pool.getConnection();
+
+    // Vérifier que c'est l'auteur ou un admin
+    const [reports] = await connection.query(
+      'SELECT user_id FROM reports WHERE id = ?',
+      [req.params.id]
+    );
+
+    if (reports.length === 0) {
+      await connection.release();
+      return res.status(404).json({ error: 'Signalement non trouvé' });
+    }
+
+    if (reports[0].user_id !== req.user.id) {
+      await connection.release();
+      return res.status(403).json({ error: 'Non autorisé' });
+    }
+
+    await connection.query(
+      'UPDATE reports SET title = ?, description = ?, status = ? WHERE id = ?',
+      [title, description, status, req.params.id]
+    );
+
+    await connection.release();
+
+    res.json({ success: true, message: 'Signalement mis à jour' });
+
+  } catch (error) {
+    console.error('Error updating report:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============================================================
+// COMMENTAIRES - Créer
+// ============================================================
+app.post('/reports/:report_id/comments', authenticateToken, async (req, res) => {
+  try {
+    const { content } = req.body;
+    const { report_id } = req.params;
+
+    if (!content) {
+      return res.status(400).json({ error: 'Contenu requis' });
+    }
+
+    const connection = await pool.getConnection();
+    const commentId = uuidv4();
+
+    // Vérifier que le signalement existe
+    const [reports] = await connection.query(
+      'SELECT id FROM reports WHERE id = ?',
+      [report_id]
+    );
+
+    if (reports.length === 0) {
+      await connection.release();
+      return res.status(404).json({ error: 'Signalement non trouvé' });
+    }
+
+    // Créer le commentaire
+    await connection.query(
+      `INSERT INTO comments (id, report_id, user_id, content, is_admin_comment)
+       VALUES (?, ?, ?, ?, FALSE)`,
+      [commentId, report_id, req.user.id, content]
+    );
+
+    // Augmenter le compteur
+    await connection.query(
+      'UPDATE reports SET comments_count = comments_count + 1 WHERE id = ?',
+      [report_id]
+    );
+
+    // Récupérer le commentaire créé
+    const [comments] = await connection.query(
+      `SELECT c.*, p.full_name
+       FROM comments c
+       LEFT JOIN profiles p ON c.user_id = p.user_id
+       WHERE c.id = ?`,
+      [commentId]
+    );
+
+    await connection.release();
+
+    res.status(201).json({
+      success: true,
+      message: 'Commentaire créé',
+      comment: comments[0]
+    });
+
+  } catch (error) {
+    console.error('Error creating comment:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============================================================
+// COMMENTAIRES - Récupérer tous pour un signalement
+// ============================================================
+app.get('/reports/:report_id/comments', async (req, res) => {
+  try {
+    const connection = await pool.getConnection();
+
+    const [comments] = await connection.query(
+      `SELECT c.*, p.full_name
+       FROM comments c
+       LEFT JOIN profiles p ON c.user_id = p.user_id
+       WHERE c.report_id = ?
+       ORDER BY c.created_at DESC`,
+      [req.params.report_id]
+    );
+
+    await connection.release();
+
+    res.json(comments);
+
+  } catch (error) {
+    console.error('Error getting comments:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============================================================
+// VOTES - Créer/Ajouter un vote
+// ============================================================
+app.post('/reports/:report_id/vote', authenticateToken, async (req, res) => {
+  try {
+    const { report_id } = req.params;
+    const connection = await pool.getConnection();
+
+    // Vérifier que le signalement existe
+    const [reports] = await connection.query(
+      'SELECT id FROM reports WHERE id = ?',
+      [report_id]
+    );
+
+    if (reports.length === 0) {
+      await connection.release();
+      return res.status(404).json({ error: 'Signalement non trouvé' });
+    }
+
+    // Vérifier que l'utilisateur n'a pas déjà voté
+    const [existingVotes] = await connection.query(
+      'SELECT id FROM votes WHERE report_id = ? AND user_id = ?',
+      [report_id, req.user.id]
+    );
+
+    if (existingVotes.length > 0) {
+      await connection.release();
+      return res.status(400).json({ error: 'Vous avez déjà voté' });
+    }
+
+    // Créer le vote
+    const voteId = uuidv4();
+    await connection.query(
+      'INSERT INTO votes (id, report_id, user_id) VALUES (?, ?, ?)',
+      [voteId, report_id, req.user.id]
+    );
+
+    // Augmenter le compteur
+    await connection.query(
+      'UPDATE reports SET votes_count = votes_count + 1 WHERE id = ?',
+      [report_id]
+    );
+
+    await connection.release();
+
+    res.status(201).json({ success: true, message: 'Vote ajouté' });
+
+  } catch (error) {
+    console.error('Error creating vote:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============================================================
+// VOTES - Retirer un vote
+// ============================================================
+app.delete('/reports/:report_id/vote', authenticateToken, async (req, res) => {
+  try {
+    const { report_id } = req.params;
+    const connection = await pool.getConnection();
+
+    // Supprimer le vote
+    const [result] = await connection.query(
+      'DELETE FROM votes WHERE report_id = ? AND user_id = ?',
+      [report_id, req.user.id]
+    );
+
+    if (result.affectedRows === 0) {
+      await connection.release();
+      return res.status(404).json({ error: 'Vote non trouvé' });
+    }
+
+    // Diminuer le compteur
+    await connection.query(
+      'UPDATE reports SET votes_count = votes_count - 1 WHERE id = ?',
+      [report_id]
+    );
+
+    await connection.release();
+
+    res.json({ success: true, message: 'Vote retiré' });
+
+  } catch (error) {
+    console.error('Error deleting vote:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============================================================
+// Démarrer le serveur
+// ============================================================
+const PORT = process.env.PORT || 3001;
+
+app.listen(PORT, () => {
+  console.log(`🚀 Backend MySQL is running on http://localhost:${PORT}`);
+  console.log(`📊 MySQL: ${process.env.DB_HOST}:${process.env.DB_PORT}/${process.env.DB_NAME}`);
+  console.log(`🔐 Authentication: JWT enabled`);
+});
