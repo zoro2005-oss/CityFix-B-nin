@@ -10,6 +10,7 @@ import Carte from "./pages/Carte";
 import Dashboard from "./pages/Dashboard";
 import Connexion from "./pages/Connexion";
 import ReportDetail from "./pages/ReportDetail";
+import Signalements from "./pages/Signalements";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -25,6 +26,7 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/signaler" element={<Signaler />} />
             <Route path="/carte" element={<Carte />} />
+            <Route path="/signalements" element={<Signalements />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/connexion" element={<Connexion />} />
             <Route path="/signalements/:id" element={<ReportDetail />} />

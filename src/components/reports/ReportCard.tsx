@@ -1,7 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Report, CATEGORY_ICONS, CATEGORY_LABELS } from "@/types/report";
 import { StatusBadge } from "./StatusBadge";
-import { ThumbsUp, MessageCircle, MapPin, Clock } from "lucide-react";
+import { ThumbsUp, MessageCircle, MapPin, Clock, Mic } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
 import { useVote } from "@/hooks/useVote";
@@ -46,9 +46,16 @@ export function ReportCard({ report }: { report: Report }) {
         </div>
       )}
       <CardContent className="p-4">
-        <h3 className="mb-2 font-display text-lg font-semibold leading-tight line-clamp-2">
-          {report.title}
-        </h3>
+        <div className="flex items-start justify-between gap-2 mb-2">
+          <h3 className="font-display text-lg font-semibold leading-tight line-clamp-2 flex-1">
+            {report.title}
+          </h3>
+          {report.audioUrl && (
+            <div className="flex-shrink-0 bg-primary/10 rounded-full p-2" title="Note audio disponible">
+              <Mic className="h-4 w-4 text-primary" />
+            </div>
+          )}
+        </div>
         <p className="mb-3 text-sm text-muted-foreground line-clamp-2">
           {report.description}
         </p>

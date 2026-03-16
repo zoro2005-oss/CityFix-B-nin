@@ -34,6 +34,7 @@ function mapReport(r: any, profile: any): Report {
     category: r.category,
     status: r.status,
     imageUrl: r.image_url ?? undefined,
+    audioUrl: r.audio_url ?? undefined,
     latitude: Number(r.latitude),
     longitude: Number(r.longitude),
     city: r.city,

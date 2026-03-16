@@ -6,17 +6,36 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MapPin, Mail, Lock, User, Loader2 } from "lucide-react";
+import { ScrollReveal, ScaleReveal } from "@/components/animations/ScrollReveal";
+import { BENIN_DEPARTMENTS, BENIN_COMMUNES, DIRECTOR_CATEGORIES, type BeninDepartment, type DirectorCategory } from "@/data/beninLocations";
+import { MapPin, Mail, Lock, User, Loader2, Users, Building2, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuthBackend";
+import { motion, AnimatePresence } from "framer-motion";
+
+type UserType = "none" | "simple" | "director";
 
 export default function Connexion() {
+  const [userType, setUserType] = useState<UserType>("none");
   const [loading, setLoading] = useState(false);
+  
+  // États pour utilisateur simple
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [regName, setRegName] = useState("");
   const [regEmail, setRegEmail] = useState("");
   const [regPassword, setRegPassword] = useState("");
+  
+  // États pour dirigeant
+  const [directorLastName, setDirectorLastName] = useState("");
+  const [directorFirstName, setDirectorFirstName] = useState("");
+  const [directorEmail, setDirectorEmail] = useState("");
+  const [directorPassword, setDirectorPassword] = useState("");
+  const [directorCategory, setDirectorCategory] = useState<DirectorCategory | "">("");
+  const [directorDepartment, setDirectorDepartment] = useState<BeninDepartment | "">("");
+  const [directorCommune, setDirectorCommune] = useState("");
+  const [showModal, setShowModal] = useState(false);
+
   const { signIn, signUp, user } = useAuth();
   const navigate = useNavigate();
 
@@ -54,79 +73,383 @@ export default function Connexion() {
     }
   };
 
+  const handleDirectorSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!directorCategory || !directorDepartment || !directorCommune) {
+      toast.error("Veuillez remplir tous les champs obligatoires");
+      return;
+    }
+    
+    if (directorPassword.length < 6) {
+      toast.error("Le mot de passe doit contenir au moins 6 caractères");
+      return;
+    }
+    
+    setLoading(true);
+    
+    try {
+      const { api } = await import("@/integrations/api/client");
+      await api.directorSignup({
+        email: directorEmail,
+        password: directorPassword,
+        first_name: directorFirstName,
+        last_name: directorLastName,
+        category: directorCategory,
+        department: directorDepartment,
+        commune: directorCommune,
+      });
+      setLoading(false);
+      setShowModal(true);
+    } catch (error: any) {
+      setLoading(false);
+      toast.error(error.message || "Erreur lors de l'inscription");
+    }
+  };
+
+  const handleModalClose = () => {
+    setShowModal(false);
+    navigate("/dashboard");
+  };
+
+  const availableCommunes = directorDepartment ? BENIN_COMMUNES[directorDepartment] : [];
+
   return (
     <Layout>
       <div className="container flex min-h-[70vh] items-center justify-center py-10">
-        <Card className="w-full max-w-md">
-          <CardHeader className="text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary">
-              <MapPin className="h-6 w-6 text-primary-foreground" />
-            </div>
-            <CardTitle className="font-display text-2xl">CityFix Bénin</CardTitle>
-            <CardDescription>Connectez-vous pour signaler et suivre les problèmes</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Tabs defaultValue="login">
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="login">Connexion</TabsTrigger>
-                <TabsTrigger value="register">Inscription</TabsTrigger>
-              </TabsList>
+        <ScaleReveal className="w-full max-w-md">
+          {/* Modal de confirmation */}
+          <AnimatePresence>
+            {showModal && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+                onClick={handleModalClose}
+              >
+                <motion.div
+                  initial={{ scale: 0.9, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.9, opacity: 0 }}
+                  className="bg-card rounded-2xl p-8 shadow-2xl max-w-sm mx-4 text-center"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
+                    <Loader2 className="h-8 w-8 text-primary animate-spin" />
+                  </div>
+                  <h3 className="font-display text-xl font-bold mb-2">Votre demande est en cours de traitement</h3>
+                  <p className="text-muted-foreground text-sm">
+                    Un administrateur examinera votre demande et vous recevrez une confirmation par email.
+                  </p>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-              <TabsContent value="login">
-                <form onSubmit={handleLogin} className="space-y-4 pt-4">
+          {/* Sélection du type d'utilisateur */}
+          {userType === "none" && (
+            <Card>
+              <CardHeader className="text-center">
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary">
+                  <MapPin className="h-6 w-6 text-primary-foreground" />
+                </div>
+                <CardTitle className="font-display text-2xl">CityFix Bénin</CardTitle>
+                <CardDescription>Choisissez votre type de compte</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <Button
+                  variant="outline"
+                  className="w-full h-auto py-6 flex flex-col items-center gap-2 hover:bg-primary/5 hover:border-primary"
+                  onClick={() => setUserType("simple")}
+                >
+                  <Users className="h-8 w-8 text-primary" />
+                  <div className="text-center">
+                    <p className="font-semibold">Utilisateur Simple</p>
+                    <p className="text-xs text-muted-foreground">Citoyen qui signale des problèmes</p>
+                  </div>
+                </Button>
+                
+                <Button
+                  variant="outline"
+                  className="w-full h-auto py-6 flex flex-col items-center gap-2 hover:bg-primary/5 hover:border-primary"
+                  onClick={() => setUserType("director")}
+                >
+                  <Building2 className="h-8 w-8 text-primary" />
+                  <div className="text-center">
+                    <p className="font-semibold">Dirigeant / Administrateur</p>
+                    <p className="text-xs text-muted-foreground">Mairie, département, service public</p>
+                  </div>
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Formulaire Utilisateur Simple */}
+          {userType === "simple" && (
+            <Card>
+              <CardHeader className="text-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="absolute left-4 top-4 gap-1"
+                  onClick={() => setUserType("none")}
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  Retour
+                </Button>
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary">
+                  <Users className="h-6 w-6 text-primary-foreground" />
+                </div>
+                <CardTitle className="font-display text-2xl">Utilisateur Simple</CardTitle>
+                <CardDescription>Connectez-vous pour signaler et suivre les problèmes</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Tabs defaultValue="login">
+                  <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="login">Connexion</TabsTrigger>
+                    <TabsTrigger value="register">Inscription</TabsTrigger>
+                  </TabsList>
+
+                  <TabsContent value="login">
+                    <form onSubmit={handleLogin} className="space-y-4 pt-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="email-login">Email</Label>
+                        <div className="relative">
+                          <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                          <Input id="email-login" type="email" className="pl-9" placeholder="votre@email.com" required value={loginEmail} onChange={e => setLoginEmail(e.target.value)} />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="password-login">Mot de passe</Label>
+                        <div className="relative">
+                          <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                          <Input id="password-login" type="password" className="pl-9" placeholder="••••••••" required value={loginPassword} onChange={e => setLoginPassword(e.target.value)} />
+                        </div>
+                      </div>
+                      <Button type="submit" className="w-full" disabled={loading}>
+                        {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        Se connecter
+                      </Button>
+                    </form>
+                  </TabsContent>
+
+                  <TabsContent value="register">
+                    <form onSubmit={handleRegister} className="space-y-4 pt-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="name-reg">Nom complet</Label>
+                        <div className="relative">
+                          <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                          <Input id="name-reg" className="pl-9" placeholder="Votre nom" required value={regName} onChange={e => setRegName(e.target.value)} />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="email-reg">Email</Label>
+                        <div className="relative">
+                          <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                          <Input id="email-reg" type="email" className="pl-9" placeholder="votre@email.com" required value={regEmail} onChange={e => setRegEmail(e.target.value)} />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="password-reg">Mot de passe</Label>
+                        <div className="relative">
+                          <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                          <Input id="password-reg" type="password" className="pl-9" placeholder="••••••••" required value={regPassword} onChange={e => setRegPassword(e.target.value)} />
+                        </div>
+                      </div>
+                      <Button type="submit" className="w-full" disabled={loading}>
+                        {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        Créer un compte
+                      </Button>
+                    </form>
+                  </TabsContent>
+                </Tabs>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Formulaire Dirigeant */}
+          {userType === "director" && (
+            <Card>
+              <CardHeader className="text-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="absolute left-4 top-4 gap-1"
+                  onClick={() => setUserType("none")}
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  Retour
+                </Button>
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary">
+                  <Building2 className="h-6 w-6 text-primary-foreground" />
+                </div>
+                <CardTitle className="font-display text-2xl">Dirigeant / Administrateur</CardTitle>
+                <CardDescription>Connectez-vous ou faites une demande de compte</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Tabs defaultValue="login">
+                  <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="login">Connexion</TabsTrigger>
+                    <TabsTrigger value="request">Demande de compte</TabsTrigger>
+                  </TabsList>
+
+                  <TabsContent value="login">
+                    <form onSubmit={handleLogin} className="space-y-4 pt-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="director-email-login">Email</Label>
+                        <div className="relative">
+                          <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                          <Input id="director-email-login" type="email" className="pl-9" placeholder="votre@email.com" required value={loginEmail} onChange={e => setLoginEmail(e.target.value)} />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="director-password-login">Mot de passe</Label>
+                        <div className="relative">
+                          <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                          <Input id="director-password-login" type="password" className="pl-9" placeholder="••••••••" required value={loginPassword} onChange={e => setLoginPassword(e.target.value)} />
+                        </div>
+                      </div>
+                      <Button type="submit" className="w-full" disabled={loading}>
+                        {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        Se connecter
+                      </Button>
+                    </form>
+                  </TabsContent>
+
+                  <TabsContent value="request">
+                    <form onSubmit={handleDirectorSubmit} className="space-y-4 pt-4">
+                  {/* Nom et Prénom */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="director-lastname">Nom *</Label>
+                      <Input
+                        id="director-lastname"
+                        placeholder="Votre nom"
+                        required
+                        value={directorLastName}
+                        onChange={e => setDirectorLastName(e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="director-firstname">Prénom *</Label>
+                      <Input
+                        id="director-firstname"
+                        placeholder="Votre prénom"
+                        required
+                        value={directorFirstName}
+                        onChange={e => setDirectorFirstName(e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Email */}
                   <div className="space-y-2">
-                    <Label htmlFor="email-login">Email</Label>
+                    <Label htmlFor="director-email">Email professionnel *</Label>
                     <div className="relative">
                       <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input id="email-login" type="email" className="pl-9" placeholder="votre@email.com" required value={loginEmail} onChange={e => setLoginEmail(e.target.value)} />
+                      <Input
+                        id="director-email"
+                        type="email"
+                        className="pl-9"
+                        placeholder="votre.email@exemple.bj"
+                        required
+                        value={directorEmail}
+                        onChange={e => setDirectorEmail(e.target.value)}
+                      />
                     </div>
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="password-login">Mot de passe</Label>
-                    <div className="relative">
-                      <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input id="password-login" type="password" className="pl-9" placeholder="••••••••" required value={loginPassword} onChange={e => setLoginPassword(e.target.value)} />
-                    </div>
-                  </div>
-                  <Button type="submit" className="w-full" disabled={loading}>
-                    {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Se connecter
-                  </Button>
-                </form>
-              </TabsContent>
 
-              <TabsContent value="register">
-                <form onSubmit={handleRegister} className="space-y-4 pt-4">
+                  {/* Mot de passe */}
                   <div className="space-y-2">
-                    <Label htmlFor="name-reg">Nom complet</Label>
-                    <div className="relative">
-                      <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input id="name-reg" className="pl-9" placeholder="Votre nom" required value={regName} onChange={e => setRegName(e.target.value)} />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="email-reg">Email</Label>
-                    <div className="relative">
-                      <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input id="email-reg" type="email" className="pl-9" placeholder="votre@email.com" required value={regEmail} onChange={e => setRegEmail(e.target.value)} />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="password-reg">Mot de passe</Label>
+                    <Label htmlFor="director-password">Mot de passe *</Label>
                     <div className="relative">
                       <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input id="password-reg" type="password" className="pl-9" placeholder="••••••••" required value={regPassword} onChange={e => setRegPassword(e.target.value)} />
+                      <Input
+                        id="director-password"
+                        type="password"
+                        className="pl-9"
+                        placeholder="••••••••"
+                        required
+                        value={directorPassword}
+                        onChange={e => setDirectorPassword(e.target.value)}
+                      />
                     </div>
                   </div>
+
+                  {/* Catégorie */}
+                  <div className="space-y-2">
+                    <Label htmlFor="director-category">Catégorie (domaine d'intervention) *</Label>
+                    <select
+                      id="director-category"
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                      value={directorCategory}
+                      onChange={e => setDirectorCategory(e.target.value as DirectorCategory)}
+                      required
+                    >
+                      <option value="">Sélectionner une catégorie</option>
+                      {DIRECTOR_CATEGORIES.map(cat => (
+                        <option key={cat.value} value={cat.value}>
+                          {cat.icon} {cat.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Département */}
+                  <div className="space-y-2">
+                    <Label htmlFor="director-department">Département *</Label>
+                    <select
+                      id="director-department"
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                      value={directorDepartment}
+                      onChange={e => {
+                        setDirectorDepartment(e.target.value as BeninDepartment);
+                        setDirectorCommune("");
+                      }}
+                      required
+                    >
+                      <option value="">Sélectionner un département</option>
+                      {BENIN_DEPARTMENTS.map(dept => (
+                        <option key={dept} value={dept}>{dept}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Commune */}
+                  <div className="space-y-2">
+                    <Label htmlFor="director-commune">Commune / Ville *</Label>
+                    <select
+                      id="director-commune"
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                      value={directorCommune}
+                      onChange={e => setDirectorCommune(e.target.value)}
+                      disabled={!directorDepartment}
+                      required
+                    >
+                      <option value="">Sélectionner une commune</option>
+                      {availableCommunes.map(commune => (
+                        <option key={commune} value={commune}>{commune}</option>
+                      ))}
+                    </select>
+                    {!directorDepartment && (
+                      <p className="text-xs text-muted-foreground">
+                        ⚠️ Sélectionnez d'abord un département
+                      </p>
+                    )}
+                  </div>
+
                   <Button type="submit" className="w-full" disabled={loading}>
                     {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Créer un compte
+                    Envoyer la demande
                   </Button>
                 </form>
-              </TabsContent>
-            </Tabs>
-          </CardContent>
-        </Card>
+                  </TabsContent>
+                </Tabs>
+              </CardContent>
+            </Card>
+          )}
+        </ScaleReveal>
       </div>
     </Layout>
   );

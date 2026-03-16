@@ -8,10 +8,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CATEGORY_LABELS, CATEGORY_ICONS, ReportCategory } from "@/types/report";
 import { CITIES } from "@/data/mockReports";
-import { Camera, MapPin, Send, Loader2 } from "lucide-react";
+import { Camera, MapPin, Send, Loader2, Mic, StopCircle, Play, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuthBackend";
+import { api } from "@/integrations/api/client";
 
 export function ReportForm() {
   const { user } = useAuth();
@@ -26,6 +26,12 @@ export function ReportForm() {
   const [description, setDescription] = useState("");
   const [latitude, setLatitude] = useState<number | null>(null);
   const [longitude, setLongitude] = useState<number | null>(null);
+  
+  // États pour l'audio
+  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [isRecording, setIsRecording] = useState(false);
+  const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
 
   if (!user) {
     return (
@@ -63,6 +69,47 @@ export function ReportForm() {
     );
   };
 
+  // Démarrer l'enregistrement audio
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      const chunks: BlobPart[] = [];
+
+      recorder.ondataavailable = (e) => chunks.push(e.data);
+      
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: 'audio/webm' });
+        setAudioBlob(blob);
+        setAudioUrl(URL.createObjectURL(blob));
+        stream.getTracks().forEach(track => track.stop());
+      };
+
+      recorder.start();
+      setMediaRecorder(recorder);
+      setIsRecording(true);
+      toast.info("Enregistrement en cours...");
+    } catch (error) {
+      toast.error("Impossible d'accéder au microphone");
+      console.error(error);
+    }
+  };
+
+  // Arrêter l'enregistrement
+  const stopRecording = () => {
+    if (mediaRecorder && isRecording) {
+      mediaRecorder.stop();
+      setIsRecording(false);
+      toast.success("Enregistrement terminé");
+    }
+  };
+
+  // Supprimer l'audio
+  const deleteAudio = () => {
+    setAudioBlob(null);
+    setAudioUrl(null);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!category || !city) {
@@ -73,34 +120,51 @@ export function ReportForm() {
     setLoading(true);
     try {
       let imageUrl: string | null = null;
+      let audioDataUrl: string | null = null;
 
+      // Convertir l'image en Base64 si présente
       if (imageFile) {
-        const ext = imageFile.name.split(".").pop();
-        const path = `${user.id}/${Date.now()}.${ext}`;
-        const { error: uploadError } = await supabase.storage
-          .from("report-images")
-          .upload(path, imageFile);
-        if (uploadError) throw uploadError;
-
-        const { data: urlData } = supabase.storage
-          .from("report-images")
-          .getPublicUrl(path);
-        imageUrl = urlData.publicUrl;
+        imageUrl = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result as string);
+          reader.readAsDataURL(imageFile!);
+        });
       }
 
-      const { error } = await supabase.from("reports").insert({
-        title,
-        description,
-        category: category as ReportCategory,
-        city,
-        address: address || "Non spécifiée",
-        latitude: latitude ?? 6.3703,
-        longitude: longitude ?? 2.3912,
-        user_id: user.id,
-        image_url: imageUrl,
+      // Convertir l'audio en Base64 si présent
+      if (audioBlob) {
+        audioDataUrl = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result as string);
+          reader.readAsDataURL(audioBlob!);
+        });
+      }
+
+      // Envoi vers le backend MySQL
+      const formData = new FormData();
+      formData.append('title', title);
+      formData.append('description', description);
+      formData.append('category', category as string);
+      formData.append('city', city);
+      formData.append('address', address || "Non spécifiée");
+      formData.append('latitude', (latitude ?? 6.3703).toString());
+      formData.append('longitude', (longitude ?? 2.3912).toString());
+      
+      if (imageUrl) formData.append('image_url', imageUrl);
+      if (audioDataUrl) formData.append('audio_url', audioDataUrl);
+
+      const response = await fetch('http://localhost:3001/api/reports', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+        },
+        body: formData,
       });
 
-      if (error) throw error;
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Erreur lors de l\'envoi');
+      }
 
       toast.success("Signalement envoyé avec succès !", {
         description: "Les autorités seront notifiées.",
@@ -203,6 +267,50 @@ export function ReportForm() {
                 )}
               </label>
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Note Audio (optionnel)</Label>
+            <div className="flex items-center gap-3">
+              {!audioUrl ? (
+                <Button
+                  type="button"
+                  variant={isRecording ? "destructive" : "outline"}
+                  className="gap-2"
+                  onClick={isRecording ? stopRecording : startRecording}
+                >
+                  {isRecording ? (
+                    <>
+                      <StopCircle className="h-4 w-4" />
+                      Arrêter l'enregistrement
+                    </>
+                  ) : (
+                    <>
+                      <Mic className="h-4 w-4" />
+                      Enregistrer une note audio
+                    </>
+                  )}
+                </Button>
+              ) : (
+                <div className="flex items-center gap-3 w-full p-3 bg-muted rounded-lg">
+                  <audio controls src={audioUrl!} className="flex-1" />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={deleteAudio}
+                    className="text-destructive hover:text-destructive"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
+            </div>
+            {isRecording && (
+              <p className="text-sm text-destructive animate-pulse">
+                🎙️ Enregistrement en cours...
+              </p>
+            )}
           </div>
 
           <div className="space-y-2">

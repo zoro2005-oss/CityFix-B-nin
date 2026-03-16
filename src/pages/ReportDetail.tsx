@@ -6,6 +6,7 @@ import { CommentsList } from "@/components/comments/CommentsList";
 import { useReports } from "@/hooks/useReports";
 import { useVote } from "@/hooks/useVote";
 import { useAuth } from "@/hooks/useAuthBackend";
+import { ScrollReveal } from "@/components/animations/ScrollReveal";
 import { CATEGORY_ICONS, CATEGORY_LABELS } from "@/types/report";
 import {
   ArrowLeft,
@@ -66,104 +67,114 @@ export default function ReportDetail() {
   return (
     <Layout>
       <div className="container py-6">
-        <Button
-          variant="ghost"
-          onClick={() => navigate(-1)}
-          className="mb-6 gap-2"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Retour
-        </Button>
+        <ScrollReveal>
+          <Button
+            variant="ghost"
+            onClick={() => navigate(-1)}
+            className="mb-6 gap-2"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Retour
+          </Button>
+        </ScrollReveal>
 
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="lg:col-span-2 space-y-6">
             {report.imageUrl && (
-              <div className="overflow-hidden rounded-lg">
-                <img
-                  src={report.imageUrl}
-                  alt={report.title}
-                  className="h-[400px] w-full object-cover"
-                />
-              </div>
+              <ScrollReveal delay={0.1}>
+                <div className="overflow-hidden rounded-lg">
+                  <img
+                    src={report.imageUrl}
+                    alt={report.title}
+                    className="h-[400px] w-full object-cover"
+                  />
+                </div>
+              </ScrollReveal>
             )}
 
-            <div>
-              <div className="mb-3 flex items-center gap-3 flex-wrap">
-                <StatusBadge status={report.status} />
-                <span className="inline-flex items-center gap-1 rounded-full bg-muted px-3 py-1 text-sm font-medium">
-                  {CATEGORY_ICONS[report.category]} {CATEGORY_LABELS[report.category]}
-                </span>
+            <ScrollReveal delay={0.15}>
+              <div>
+                <div className="mb-3 flex items-center gap-3 flex-wrap">
+                  <StatusBadge status={report.status} />
+                  <span className="inline-flex items-center gap-1 rounded-full bg-muted px-3 py-1 text-sm font-medium">
+                    {CATEGORY_ICONS[report.category]} {CATEGORY_LABELS[report.category]}
+                  </span>
+                </div>
+
+                <h1 className="mb-3 font-display text-3xl font-bold">
+                  {report.title}
+                </h1>
+
+                <div className="mb-4 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+                  <span className="flex items-center gap-1">
+                    <MapPin className="h-4 w-4" />
+                    {report.address}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Clock className="h-4 w-4" />
+                    {formatDistanceToNow(new Date(report.createdAt), {
+                      addSuffix: true,
+                      locale: fr,
+                    })}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <User className="h-4 w-4" />
+                    {report.authorName}
+                  </span>
+                </div>
+
+                <p className="whitespace-pre-wrap text-base leading-relaxed">
+                  {report.description}
+                </p>
               </div>
+            </ScrollReveal>
 
-              <h1 className="mb-3 font-display text-3xl font-bold">
-                {report.title}
-              </h1>
-
-              <div className="mb-4 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
-                <span className="flex items-center gap-1">
-                  <MapPin className="h-4 w-4" />
-                  {report.address}
-                </span>
-                <span className="flex items-center gap-1">
-                  <Clock className="h-4 w-4" />
-                  {formatDistanceToNow(new Date(report.createdAt), {
-                    addSuffix: true,
-                    locale: fr,
-                  })}
-                </span>
-                <span className="flex items-center gap-1">
-                  <User className="h-4 w-4" />
-                  {report.authorName}
-                </span>
-              </div>
-
-              <p className="whitespace-pre-wrap text-base leading-relaxed">
-                {report.description}
-              </p>
-            </div>
-
-            <CommentsList reportId={report.id} />
+            <ScrollReveal delay={0.2}>
+              <CommentsList reportId={report.id} />
+            </ScrollReveal>
           </div>
 
           <div className="lg:col-span-1">
-            <div className="sticky top-6 space-y-4 rounded-lg border bg-card p-6">
-              <h3 className="font-display text-lg font-semibold">
-                Interactions
-              </h3>
+            <ScrollReveal delay={0.25} direction="left">
+              <div className="sticky top-6 space-y-4 rounded-lg border bg-card p-6">
+                <h3 className="font-display text-lg font-semibold">
+                  Interactions
+                </h3>
 
-              <div className="space-y-3">
-                <Button
-                  variant={hasVoted ? "default" : "outline"}
-                  className="w-full justify-start gap-2"
-                  onClick={handleVote}
-                  disabled={isVoting}
-                >
-                  <ThumbsUp
-                    className={cn("h-4 w-4", hasVoted && "fill-current")}
-                  />
-                  {hasVoted ? "Vote enregistré" : "Voter pour ce signalement"}
-                  <span className="ml-auto font-semibold">{report.votes}</span>
-                </Button>
+                <div className="space-y-3">
+                  <Button
+                    variant={hasVoted ? "default" : "outline"}
+                    className="w-full justify-start gap-2"
+                    onClick={handleVote}
+                    disabled={isVoting}
+                  >
+                    <ThumbsUp
+                      className={cn("h-4 w-4", hasVoted && "fill-current")}
+                    />
+                    {hasVoted ? "Vote enregistré" : "Voter pour ce signalement"}
+                    <span className="ml-auto font-semibold">{report.votes}</span>
+                  </Button>
 
-                <div className="flex items-center justify-between rounded-lg border bg-muted/50 px-4 py-3">
-                  <div className="flex items-center gap-2 text-sm">
-                    <MessageCircle className="h-4 w-4" />
-                    <span>Commentaires</span>
+                  <div className="flex items-center justify-between rounded-lg border bg-muted/50 px-4 py-3">
+                    <div className="flex items-center gap-2 text-sm">
+                      <MessageCircle className="h-4 w-4" />
+                      <span>Commentaires</span>
+                    </div>
+                    <span className="font-semibold">{report.commentsCount}</span>
                   </div>
-                  <span className="font-semibold">{report.commentsCount}</span>
+                </div>
+
+                <div className="pt-4 space-y-2 border-t">
+                  <h4 className="text-sm font-semibold">Localisation</h4>
+                  <p className="text-sm text-muted-foreground">
+                    {report.city}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {report.latitude.toFixed(6)}, {report.longitude.toFixed(6)}
+                  </p>
                 </div>
               </div>
-
-              <div className="pt-4 space-y-2 border-t">
-                <h4 className="text-sm font-semibold">Localisation</h4>
-                <p className="text-sm text-muted-foreground">
-                  {report.city}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {report.latitude.toFixed(6)}, {report.longitude.toFixed(6)}
-                </p>
-              </div>
-            </div>
+            </ScrollReveal>
           </div>
         </div>
       </div>

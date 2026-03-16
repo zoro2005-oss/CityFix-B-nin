@@ -1,22 +1,25 @@
-import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
-import { Menu, MapPin, Plus, User, BarChart3, LogOut } from "lucide-react";
+import { MapPin, Plus, User, BarChart3, LogOut, List } from "lucide-react";
 import { useAuth } from "@/hooks/useAuthBackend";
 import { toast } from "sonner";
 
-const navLinks = [
+const publicNavLinks = [
   { to: "/", label: "Accueil" },
   { to: "/carte", label: "Carte", icon: MapPin },
-  { to: "/signaler", label: "Signaler", icon: Plus },
+  { to: "/signalements", label: "Signalements", icon: List },
+];
+
+const privateNavLinks = [
   { to: "/dashboard", label: "Dashboard", icon: BarChart3 },
+  { to: "/signaler", label: "Signaler", icon: Plus },
 ];
 
 export function Header() {
-  const [open, setOpen] = useState(false);
   const location = useLocation();
-  const { user, profile, signOut } = useAuth();
+  const { user, signOut } = useAuth();
+
+  const navLinks = user ? [...publicNavLinks, ...privateNavLinks] : publicNavLinks;
 
   const handleSignOut = async () => {
     await signOut();
@@ -35,7 +38,8 @@ export function Header() {
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-1 md:flex">
+        {/* Navigation desktop - cachée sur mobile */}
+        <nav className="hidden items-center gap-1 lg:flex">
           {navLinks.map((link) => (
             <Link key={link.to} to={link.to}>
               <Button
@@ -50,15 +54,13 @@ export function Header() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-2 md:flex">
+        {/* Desktop actions */}
+        <div className="hidden items-center gap-2 lg:flex">
           {user ? (
-            <>
-              <span className="text-sm text-muted-foreground">{profile?.full_name}</span>
-              <Button variant="outline" size="sm" className="gap-2" onClick={handleSignOut}>
-                <LogOut className="h-4 w-4" />
-                Déconnexion
-              </Button>
-            </>
+            <Button variant="outline" size="sm" className="gap-2" onClick={handleSignOut}>
+              <LogOut className="h-4 w-4" />
+              Déconnexion
+            </Button>
           ) : (
             <>
               <Link to="/connexion">
@@ -77,43 +79,16 @@ export function Header() {
           )}
         </div>
 
-        <Sheet open={open} onOpenChange={setOpen}>
-          <SheetTrigger asChild className="md:hidden">
-            <Button variant="ghost" size="icon">
-              <Menu className="h-5 w-5" />
+        {/* Mobile - Juste le bouton de déconnexion si connecté */}
+        <div className="flex items-center gap-2 lg:hidden">
+          {user && (
+            <Button variant="outline" size="sm" className="gap-2" onClick={handleSignOut}>
+              <LogOut className="h-4 w-4" />
             </Button>
-          </SheetTrigger>
-          <SheetContent side="right" className="w-72">
-            <SheetTitle className="font-display">Navigation</SheetTitle>
-            <nav className="mt-6 flex flex-col gap-2">
-              {navLinks.map((link) => (
-                <Link key={link.to} to={link.to} onClick={() => setOpen(false)}>
-                  <Button
-                    variant={location.pathname === link.to ? "default" : "ghost"}
-                    className="w-full justify-start gap-2"
-                  >
-                    {link.icon && <link.icon className="h-4 w-4" />}
-                    {link.label}
-                  </Button>
-                </Link>
-              ))}
-              <div className="my-4 border-t" />
-              {user ? (
-                <Button variant="outline" className="w-full gap-2" onClick={() => { handleSignOut(); setOpen(false); }}>
-                  <LogOut className="h-4 w-4" />
-                  Déconnexion
-                </Button>
-              ) : (
-                <Link to="/connexion" onClick={() => setOpen(false)}>
-                  <Button variant="outline" className="w-full gap-2">
-                    <User className="h-4 w-4" />
-                    Connexion
-                  </Button>
-                </Link>
-              )}
-            </nav>
-          </SheetContent>
-        </Sheet>
+          )}
+        </div>
+
+
       </div>
     </header>
   );

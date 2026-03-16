@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Hôte : 127.0.0.1
--- Généré le : mer. 11 mars 2026 à 09:20
+-- Généré le : jeu. 12 mars 2026 à 14:26
 -- Version du serveur : 11.6.2-MariaDB
 -- Version de PHP : 8.2.4
 
@@ -37,16 +37,31 @@ CREATE TABLE `comments` (
   `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp() COMMENT 'Dernière modification'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- --------------------------------------------------------
+
 --
--- Déchargement des données de la table `comments`
+-- Structure de la table `director_requests`
 --
 
-INSERT INTO `comments` (`id`, `report_id`, `user_id`, `content`, `is_admin_comment`, `created_at`, `updated_at`) VALUES
-('590e8400-e29b-41d4-a716-446655440001', '580e8400-e29b-41d4-a716-446655440001', '550e8400-e29b-41d4-a716-446655440002', 'Moi aussi j\'ai remarqué ce problème, il est vraiment grave!', 0, '2026-03-09 15:43:47', '2026-03-09 15:43:47'),
-('590e8400-e29b-41d4-a716-446655440002', '580e8400-e29b-41d4-a716-446655440001', '550e8400-e29b-41d4-a716-446655440003', 'Nous avons pris en charge ce dossier. Travaux prévus la semaine prochaine.', 1, '2026-03-09 15:43:47', '2026-03-09 15:43:47'),
-('590e8400-e29b-41d4-a716-446655440003', '580e8400-e29b-41d4-a716-446655440003', '550e8400-e29b-41d4-a716-446655440004', 'Cela doit être une priorité absolue!', 0, '2026-03-09 15:43:47', '2026-03-09 15:43:47'),
-('590e8400-e29b-41d4-a716-446655440004', '580e8400-e29b-41d4-a716-446655440002', '550e8400-e29b-41d4-a716-446655440001', 'Problème aussi sur la route à côté', 0, '2026-03-09 15:43:47', '2026-03-09 15:43:47'),
-('590e8400-e29b-41d4-a716-446655440005', '580e8400-e29b-41d4-a716-446655440004', '550e8400-e29b-41d4-a716-446655440002', 'Merci pour la réparation rapide!', 0, '2026-03-09 15:43:47', '2026-03-09 15:43:47');
+CREATE TABLE `director_requests` (
+  `id` varchar(36) NOT NULL COMMENT 'UUID de la demande',
+  `user_id` varchar(36) NOT NULL COMMENT 'Utilisateur qui a fait la demande',
+  `category` enum('road','lighting','flood','waste','traffic','water','electricity','infrastructure') NOT NULL COMMENT 'Catégorie d''intervention',
+  `department` varchar(255) NOT NULL COMMENT 'Département',
+  `commune` varchar(255) NOT NULL COMMENT 'Commune/Ville',
+  `status` enum('pending','approved','rejected') DEFAULT 'pending' COMMENT 'Statut de la demande',
+  `created_at` timestamp NULL DEFAULT current_timestamp() COMMENT 'Date de création',
+  `reviewed_at` timestamp NULL DEFAULT NULL COMMENT 'Date de validation/rejet',
+  `reviewed_by` varchar(36) DEFAULT NULL COMMENT 'Super admin qui a validé/rejeté'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Déchargement des données de la table `director_requests`
+--
+
+INSERT INTO `director_requests` (`id`, `user_id`, `category`, `department`, `commune`, `status`, `created_at`, `reviewed_at`, `reviewed_by`) VALUES
+('4ad981ba-fb00-4f22-86e7-c0f35d5e512e', 'ab73cac0-57c6-4e60-b9cb-465deda9770d', 'waste', 'Collines', 'Savalou', 'approved', '2026-03-11 14:56:23', '2026-03-11 14:59:29', 'd693e39f-0d7b-4886-a3df-309b48f416c5'),
+('5b7fcb40-947e-432e-8d2f-b1f4587654e7', '23eaafc5-fe5b-444c-8b7d-6d5c414ecdd4', 'infrastructure', 'Couffo', 'Lalo', 'approved', '2026-03-12 13:17:32', '2026-03-12 13:18:24', 'd693e39f-0d7b-4886-a3df-309b48f416c5');
 
 -- --------------------------------------------------------
 
@@ -70,11 +85,11 @@ CREATE TABLE `profiles` (
 --
 
 INSERT INTO `profiles` (`id`, `user_id`, `full_name`, `avatar_url`, `phone`, `city`, `created_at`, `updated_at`) VALUES
-('560e8400-e29b-41d4-a716-446655440001', '550e8400-e29b-41d4-a716-446655440001', 'Marco Mendes', NULL, '+229 95 12 34 56', 'Cotonou', '2026-03-09 15:43:46', '2026-03-09 15:43:46'),
-('560e8400-e29b-41d4-a716-446655440002', '550e8400-e29b-41d4-a716-446655440002', 'Marie Hounkpodji', NULL, '+229 94 56 78 90', 'Abomey-Calavi', '2026-03-09 15:43:46', '2026-03-09 15:43:46'),
-('560e8400-e29b-41d4-a716-446655440003', '550e8400-e29b-41d4-a716-446655440003', 'Admin CityFix', NULL, '+229 98 00 00 00', 'Cotonou', '2026-03-09 15:43:46', '2026-03-09 15:43:46'),
-('560e8400-e29b-41d4-a716-446655440004', '550e8400-e29b-41d4-a716-446655440004', 'Jean Dupont', NULL, '+229 97 11 22 33', 'Parakou', '2026-03-09 15:43:46', '2026-03-09 15:43:46'),
-('812bd189-49ae-418c-b82b-3620b321774c', '41baee96-6dda-410c-a589-f2835863d19d', 'vino', NULL, NULL, NULL, '2026-03-10 22:17:56', '2026-03-10 22:17:56');
+('64a9de42-6305-4668-8126-6ff760788228', 'd693e39f-0d7b-4886-a3df-309b48f416c5', 'vino', NULL, NULL, NULL, '2026-03-11 14:41:19', '2026-03-11 14:41:19'),
+('7fee69b8-ecaa-4f9c-a18a-0244262101b4', 'ab73cac0-57c6-4e60-b9cb-465deda9770d', 'HOUESSOU maruis', NULL, NULL, 'Savalou', '2026-03-11 14:56:23', '2026-03-11 14:56:23'),
+('82f83fde-ea3b-4160-bd36-6e9d1db96ad7', 'fa07e0bd-5278-4133-8daa-dd7756e9d0af', 'pipi', NULL, NULL, NULL, '2026-03-11 16:06:37', '2026-03-11 16:06:37'),
+('b88cc418-d014-4769-9f88-cc202da8c338', '35d57c71-ae17-4e6f-8393-bcbda383f6ca', 'JEAN', NULL, NULL, NULL, '2026-03-12 13:20:31', '2026-03-12 13:20:31'),
+('bceec8c4-c73c-4a9a-8b9b-d1a2ac12eea5', '23eaafc5-fe5b-444c-8b7d-6d5c414ecdd4', 'houssou paul', NULL, NULL, 'Lalo', '2026-03-12 13:17:32', '2026-03-12 13:17:32');
 
 -- --------------------------------------------------------
 
@@ -102,16 +117,6 @@ CREATE TABLE `reports` (
   `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp() COMMENT 'Dernière modification'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Déchargement des données de la table `reports`
---
-
-INSERT INTO `reports` (`id`, `user_id`, `title`, `description`, `category`, `status`, `address`, `city`, `latitude`, `longitude`, `image_url`, `assigned_to`, `votes_count`, `comments_count`, `resolved_at`, `created_at`, `updated_at`) VALUES
-('580e8400-e29b-41d4-a716-446655440001', '550e8400-e29b-41d4-a716-446655440001', 'Route dégradée', 'La route à Cotonou près de la gare est en très mauvais état avec des nids de poule importants', 'road', 'reported', 'Avenue Jean Paul II, Cotonou', 'Cotonou', 6.49533000, 2.43833000, NULL, NULL, 5, 2, NULL, '2026-03-09 15:43:46', '2026-03-09 15:43:46'),
-('580e8400-e29b-41d4-a716-446655440002', '550e8400-e29b-41d4-a716-446655440002', 'Éclairage public défaillant', 'Les lampadaires de la rue ne fonctionnent plus depuis 2 semaines', 'lighting', 'in_progress', 'Rue de la Gare, Abomey-Calavi', 'Abomey-Calavi', 6.45611000, 2.34056000, NULL, '550e8400-e29b-41d4-a716-446655440004', 3, 1, NULL, '2026-03-09 15:43:46', '2026-03-09 15:43:46'),
-('580e8400-e29b-41d4-a716-446655440003', '550e8400-e29b-41d4-a716-446655440001', 'Inondation zone habitée', 'Les pluies ont causé une inondation dans le quartier qui affecte 20+ familles', 'flood', 'reported', 'Quartier Akodessewa, Cotonou', 'Cotonou', 6.50278000, 2.45139000, NULL, NULL, 12, 5, NULL, '2026-03-09 15:43:46', '2026-03-09 15:43:46'),
-('580e8400-e29b-41d4-a716-446655440004', '550e8400-e29b-41d4-a716-446655440002', 'Tuyauterie eau cassée', 'Une conduite d\'eau principale est rompue causant du gaspillage', 'water', 'resolved', 'Avenue de la Paix, Abomey-Calavi', 'Abomey-Calavi', 6.44889000, 2.32639000, NULL, '550e8400-e29b-41d4-a716-446655440004', 8, 3, NULL, '2026-03-09 15:43:46', '2026-03-09 15:43:46');
-
 -- --------------------------------------------------------
 
 --
@@ -133,11 +138,11 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`id`, `email`, `password_hash`, `created_at`, `updated_at`, `is_active`, `email_verified`) VALUES
-('41baee96-6dda-410c-a589-f2835863d19d', 'vivikoko@gmail.com', '$2a$10$iFFY8hweRMtgQ4vNANeTyOvQwg2R4kMpnd6nlRyGWIFeCGuN3GZ6i', '2026-03-10 22:17:55', '2026-03-10 22:17:55', 1, 1),
-('550e8400-e29b-41d4-a716-446655440001', 'marco@example.com', '$2b$10$hashedpassword1', '2026-03-09 15:43:46', '2026-03-09 15:43:46', 1, 1),
-('550e8400-e29b-41d4-a716-446655440002', 'marie@example.com', '$2b$10$hashedpassword2', '2026-03-09 15:43:46', '2026-03-09 15:43:46', 1, 1),
-('550e8400-e29b-41d4-a716-446655440003', 'admin@cityfix.com', '$2b$10$hashedpassword3', '2026-03-09 15:43:46', '2026-03-09 15:43:46', 1, 1),
-('550e8400-e29b-41d4-a716-446655440004', 'jean.dupont@example.com', '$2b$10$hashedpassword4', '2026-03-09 15:43:46', '2026-03-09 15:43:46', 1, 1);
+('23eaafc5-fe5b-444c-8b7d-6d5c414ecdd4', 'paul@gmail.com', '$2a$10$5eGDGmdysPtiA0L4W12ewOqUiYtci/CEls50jJc1e..Ivnumc3.um', '2026-03-12 13:17:30', '2026-03-12 13:17:30', 1, 1),
+('35d57c71-ae17-4e6f-8393-bcbda383f6ca', 'jean@gmail.com', '$2a$10$WYyCFRvwSIB8tYhydOSwLOfPhTL0UDOBjqHvtNIbRSGnu2D2.hb.i', '2026-03-12 13:20:31', '2026-03-12 13:20:31', 1, 1),
+('ab73cac0-57c6-4e60-b9cb-465deda9770d', 'maruis@gmail.com', '$2a$10$aoi4SiZAR3pEcQBAGHU8Z.3azM3HKi3P6pu4uVD4srN0p3sIeVbq6', '2026-03-11 14:56:23', '2026-03-11 14:56:23', 1, 1),
+('d693e39f-0d7b-4886-a3df-309b48f416c5', 'vivikoko@gmail.com', '$2a$10$gQv53aSgJJi.Rd/Y7FT6.OJBFwg6EmMgmQc8XAahEzUnAoNpCtcV.', '2026-03-11 14:41:19', '2026-03-11 14:41:19', 1, 1),
+('fa07e0bd-5278-4133-8daa-dd7756e9d0af', 'pipi@gmail.com', '$2a$10$hZyfoWoI70Id9ykGtOcIh.xTq.uOgilmz.ITmgTBhbfQ.yCy1n8Ma', '2026-03-11 16:06:36', '2026-03-11 16:06:36', 1, 1);
 
 -- --------------------------------------------------------
 
@@ -158,11 +163,11 @@ CREATE TABLE `user_roles` (
 --
 
 INSERT INTO `user_roles` (`id`, `user_id`, `role`, `city`, `created_at`) VALUES
-('570e8400-e29b-41d4-a716-446655440001', '550e8400-e29b-41d4-a716-446655440001', 'super_admin', NULL, '2026-03-09 15:43:46'),
-('570e8400-e29b-41d4-a716-446655440002', '550e8400-e29b-41d4-a716-446655440002', 'citizen', NULL, '2026-03-09 15:43:46'),
-('570e8400-e29b-41d4-a716-446655440003', '550e8400-e29b-41d4-a716-446655440003', 'citizen', 'Cotonou', '2026-03-09 15:43:46'),
-('570e8400-e29b-41d4-a716-446655440004', '550e8400-e29b-41d4-a716-446655440004', 'municipal_admin', 'Parakou', '2026-03-09 15:43:46'),
-('ade08c06-61ce-4e49-9f66-7c8a97f10e8e', '41baee96-6dda-410c-a589-f2835863d19d', 'citizen', NULL, '2026-03-10 22:17:56');
+('0120b93a-3c51-4e78-a7fb-fae4607f9bce', '35d57c71-ae17-4e6f-8393-bcbda383f6ca', 'citizen', NULL, '2026-03-12 13:20:31'),
+('1237e0cd-5808-4ebb-bff2-c392535a8f95', 'ab73cac0-57c6-4e60-b9cb-465deda9770d', 'municipal_admin', 'Savalou', '2026-03-11 14:56:23'),
+('7dbe13ab-2ff6-4dad-8456-b994684c3c41', 'd693e39f-0d7b-4886-a3df-309b48f416c5', 'super_admin', NULL, '2026-03-11 14:41:19'),
+('cfe24333-2c0c-4349-85ab-8cdf380643ae', '23eaafc5-fe5b-444c-8b7d-6d5c414ecdd4', 'municipal_admin', 'Lalo', '2026-03-12 13:17:32'),
+('eacccf20-d5b4-40a5-9cc1-3a901c0f1117', 'fa07e0bd-5278-4133-8daa-dd7756e9d0af', 'citizen', NULL, '2026-03-11 16:06:38');
 
 -- --------------------------------------------------------
 
@@ -178,18 +183,6 @@ CREATE TABLE `votes` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
--- Déchargement des données de la table `votes`
---
-
-INSERT INTO `votes` (`id`, `report_id`, `user_id`, `created_at`) VALUES
-('5a0e8400-e29b-41d4-a716-446655440001', '580e8400-e29b-41d4-a716-446655440001', '550e8400-e29b-41d4-a716-446655440002', '2026-03-09 15:43:47'),
-('5a0e8400-e29b-41d4-a716-446655440002', '580e8400-e29b-41d4-a716-446655440001', '550e8400-e29b-41d4-a716-446655440004', '2026-03-09 15:43:47'),
-('5a0e8400-e29b-41d4-a716-446655440003', '580e8400-e29b-41d4-a716-446655440003', '550e8400-e29b-41d4-a716-446655440002', '2026-03-09 15:43:47'),
-('5a0e8400-e29b-41d4-a716-446655440004', '580e8400-e29b-41d4-a716-446655440003', '550e8400-e29b-41d4-a716-446655440004', '2026-03-09 15:43:47'),
-('5a0e8400-e29b-41d4-a716-446655440005', '580e8400-e29b-41d4-a716-446655440002', '550e8400-e29b-41d4-a716-446655440001', '2026-03-09 15:43:47'),
-('5a0e8400-e29b-41d4-a716-446655440006', '580e8400-e29b-41d4-a716-446655440002', '550e8400-e29b-41d4-a716-446655440002', '2026-03-09 15:43:47');
-
---
 -- Index pour les tables déchargées
 --
 
@@ -201,6 +194,17 @@ ALTER TABLE `comments`
   ADD KEY `idx_report_id` (`report_id`),
   ADD KEY `idx_user_id` (`user_id`),
   ADD KEY `idx_created_at` (`created_at`);
+
+--
+-- Index pour la table `director_requests`
+--
+ALTER TABLE `director_requests`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_user_id` (`user_id`),
+  ADD KEY `idx_status` (`status`),
+  ADD KEY `idx_department` (`department`),
+  ADD KEY `idx_commune` (`commune`),
+  ADD KEY `director_requests_ibfk_2` (`reviewed_by`);
 
 --
 -- Index pour la table `profiles`
@@ -258,6 +262,13 @@ ALTER TABLE `votes`
 ALTER TABLE `comments`
   ADD CONSTRAINT `comments_ibfk_1` FOREIGN KEY (`report_id`) REFERENCES `reports` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `comments_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+--
+-- Contraintes pour la table `director_requests`
+--
+ALTER TABLE `director_requests`
+  ADD CONSTRAINT `director_requests_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `director_requests_ibfk_2` FOREIGN KEY (`reviewed_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
 
 --
 -- Contraintes pour la table `profiles`

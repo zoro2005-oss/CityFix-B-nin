@@ -17,6 +17,7 @@ export interface Report {
   category: ReportCategory;
   status: ReportStatus;
   imageUrl?: string;
+  audioUrl?: string;
   latitude: number;
   longitude: number;
   city: string;

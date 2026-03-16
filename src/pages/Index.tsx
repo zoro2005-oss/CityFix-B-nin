@@ -4,7 +4,9 @@ import { Button } from "@/components/ui/button";
 import { StatsCards } from "@/components/reports/StatsCards";
 import { ReportCard } from "@/components/reports/ReportCard";
 import { useReports } from "@/hooks/useReports";
-import { MapPin, ArrowRight, Shield, Zap, BarChart3, Users, ChevronRight } from "lucide-react";
+import { ScrollReveal, StaggerContainer, StaggerItem } from "@/components/animations/ScrollReveal";
+import { RotatingText } from "@/components/animations/RotatingText";
+import { MapPin, ArrowRight, Shield, Zap, BarChart3, Users, ChevronRight, Star, MessageSquare, ThumbsUp } from "lucide-react";
 import { motion } from "framer-motion";
 
 const fadeUp = {
@@ -20,6 +22,30 @@ const features = [
   { icon: Zap, title: "Traitement rapide", description: "Les autorités reçoivent les signalements en temps réel." },
   { icon: Shield, title: "Suivi transparent", description: "Suivez l'avancement de la résolution de chaque problème." },
   { icon: BarChart3, title: "Statistiques", description: "Analysez les données pour mieux comprendre votre ville." },
+];
+
+const testimonials = [
+  {
+    name: "Marie K.",
+    location: "Cotonou",
+    avatar: "👩",
+    rating: 5,
+    comment: "Grâce à CityFix, j'ai pu signaler un problème d'éclairage dans mon quartier. Résolu en 48h !"
+  },
+  {
+    name: "Jean-Paul D.",
+    location: "Porto-Novo",
+    avatar: "👨",
+    rating: 5,
+    comment: "Une application vraiment utile pour améliorer notre cadre de vie. Je recommande !"
+  },
+  {
+    name: "Amina S.",
+    location: "Parakou",
+    avatar: "👩‍💼",
+    rating: 5,
+    comment: "J'adore pouvoir suivre l'évolution des signalements. C'est transparent et efficace."
+  }
 ];
 
 export default function Index() {
@@ -44,7 +70,20 @@ export default function Index() {
               initial="hidden" animate="visible" variants={fadeUp} custom={1}
             >
               Améliorons nos villes,{" "}
-              <span className="text-gradient">ensemble</span>
+              <RotatingText 
+                words={[
+                  "unis",
+                  "solidaires",
+                  "collectivement",
+                  "conjointement",
+                  "groupés",
+                  "main dans la main",
+                  "tous ensemble",
+                  "d'une seule voix"
+                ]}
+                interval={2000}
+                className="text-gradient"
+              />
             </motion.h1>
 
             <motion.p
@@ -78,63 +117,64 @@ export default function Index() {
 
       {/* Stats */}
       <section className="container -mt-4 mb-16">
-        <StatsCards />
+        <ScrollReveal>
+          <StatsCards />
+        </ScrollReveal>
       </section>
 
       {/* Features */}
       <section className="container mb-20">
-        <div className="mb-10 text-center">
+        <ScrollReveal className="mb-10 text-center">
           <h2 className="font-display text-3xl font-bold">Comment ça marche ?</h2>
           <p className="mt-2 text-muted-foreground">Une plateforme simple et efficace pour tous</p>
-        </div>
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {features.map((f, i) => (
-            <motion.div
-              key={f.title}
-              className="group rounded-2xl border bg-card p-6 transition-all hover:shadow-lg hover:border-primary/30"
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true }}
-              variants={fadeUp}
-              custom={i}
-            >
-              <div className="mb-4 inline-flex rounded-xl bg-primary/10 p-3">
-                <f.icon className="h-6 w-6 text-primary" />
+        </ScrollReveal>
+        <StaggerContainer className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4" staggerDelay={0.1}>
+          {features.map((f) => (
+            <StaggerItem key={f.title}>
+              <div className="group rounded-2xl border bg-card p-6 transition-all hover:shadow-lg hover:border-primary/30 h-full">
+                <div className="mb-4 inline-flex rounded-xl bg-primary/10 p-3">
+                  <f.icon className="h-6 w-6 text-primary" />
+                </div>
+                <h3 className="mb-2 font-display text-lg font-semibold">{f.title}</h3>
+                <p className="text-sm text-muted-foreground">{f.description}</p>
               </div>
-              <h3 className="mb-2 font-display text-lg font-semibold">{f.title}</h3>
-              <p className="text-sm text-muted-foreground">{f.description}</p>
-            </motion.div>
+            </StaggerItem>
           ))}
-        </div>
+        </StaggerContainer>
       </section>
 
       {/* Recent reports */}
       <section className="container mb-20">
-        <div className="mb-8 flex items-center justify-between">
-          <div>
-            <h2 className="font-display text-3xl font-bold">Signalements récents</h2>
-            <p className="mt-1 text-muted-foreground">Les derniers problèmes signalés par les citoyens</p>
+        <ScrollReveal>
+          <div className="mb-8 flex items-center justify-between">
+            <div>
+              <h2 className="font-display text-3xl font-bold">Signalements récents</h2>
+              <p className="mt-1 text-muted-foreground">Les derniers problèmes signalés par les citoyens</p>
+            </div>
+            <Link to="/carte">
+              <Button variant="ghost" className="gap-1">
+                Voir tout <ChevronRight className="h-4 w-4" />
+              </Button>
+            </Link>
           </div>
-          <Link to="/carte">
-            <Button variant="ghost" className="gap-1">
-              Voir tout <ChevronRight className="h-4 w-4" />
-            </Button>
-          </Link>
-        </div>
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        </ScrollReveal>
+        <StaggerContainer className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" staggerDelay={0.08}>
           {reports.slice(0, 6).map((report) => (
-            <ReportCard key={report.id} report={report} />
+            <StaggerItem key={report.id}>
+              <ReportCard report={report} />
+            </StaggerItem>
           ))}
           {reports.length === 0 && (
             <p className="col-span-full text-center text-muted-foreground py-8">
               Aucun signalement pour le moment. Soyez le premier à signaler !
             </p>
           )}
-        </div>
+        </StaggerContainer>
       </section>
 
       {/* CTA */}
       <section className="container mb-20">
+        <ScrollReveal>
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-secondary to-secondary/80 p-10 text-secondary-foreground md:p-16">
           <div className="relative z-10 mx-auto max-w-2xl text-center">
             <Users className="mx-auto mb-4 h-12 w-12 opacity-80" />
@@ -153,6 +193,98 @@ export default function Index() {
               </Link>
             </div>
           </div>
+        </div>
+        </ScrollReveal>
+      </section>
+
+      {/* Testimonials */}
+      <section className="container mb-20">
+        <ScrollReveal className="mb-10 text-center">
+          <h2 className="font-display text-3xl font-bold">Ce que disent nos utilisateurs</h2>
+          <p className="mt-2 text-muted-foreground">Découvrez les retours d'expérience de la communauté CityFix</p>
+        </ScrollReveal>
+        <StaggerContainer className="grid gap-6 md:grid-cols-2 lg:grid-cols-3" staggerDelay={0.1}>
+          {testimonials.map((testimonial, index) => (
+            <StaggerItem key={index}>
+              <motion.div 
+                className="rounded-2xl border bg-card p-6 transition-all hover:shadow-lg hover:border-primary/30 h-full"
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: index * 0.1 }}
+              >
+                <div className="flex items-center gap-3 mb-4">
+                  <span className="text-3xl">{testimonial.avatar}</span>
+                  <div>
+                    <h4 className="font-semibold">{testimonial.name}</h4>
+                    <p className="text-sm text-muted-foreground">{testimonial.location}</p>
+                  </div>
+                </div>
+                <div className="flex gap-1 mb-3">
+                  {[...Array(testimonial.rating)].map((_, i) => (
+                    <Star key={i} className="h-4 w-4 fill-warning text-warning" />
+                  ))}
+                </div>
+                <p className="text-sm text-muted-foreground italic">
+                  "{testimonial.comment}"
+                </p>
+              </motion.div>
+            </StaggerItem>
+          ))}
+        </StaggerContainer>
+      </section>
+
+      {/* FAQ */}
+      <section className="container mb-20">
+        <ScrollReveal className="mb-10 text-center">
+          <h2 className="font-display text-3xl font-bold">Questions fréquentes</h2>
+          <p className="mt-2 text-muted-foreground">Tout ce que vous devez savoir sur CityFix Bénin</p>
+        </ScrollReveal>
+        <div className="mx-auto max-w-3xl space-y-4">
+          <StaggerContainer staggerDelay={0.1}>
+            <StaggerItem>
+              <div className="rounded-xl border bg-card p-6">
+                <div className="flex items-start gap-3">
+                  <MessageSquare className="h-5 w-5 text-primary mt-0.5" />
+                  <div>
+                    <h3 className="font-semibold mb-2">Comment faire un signalement ?</h3>
+                    <p className="text-sm text-muted-foreground">
+                      Cliquez sur "Signaler un problème", prenez une photo, ajoutez une description et la localisation. 
+                      Votre signalement sera envoyé aux autorités compétentes.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </StaggerItem>
+            <StaggerItem>
+              <div className="rounded-xl border bg-card p-6">
+                <div className="flex items-start gap-3">
+                  <ThumbsUp className="h-5 w-5 text-primary mt-0.5" />
+                  <div>
+                    <h3 className="font-semibold mb-2">Est-ce gratuit ?</h3>
+                    <p className="text-sm text-muted-foreground">
+                      Oui, CityFix Bénin est entièrement gratuit pour tous les citoyens. 
+                      L'application est financée par les municipalités partenaires.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </StaggerItem>
+            <StaggerItem>
+              <div className="rounded-xl border bg-card p-6">
+                <div className="flex items-start gap-3">
+                  <Shield className="h-5 w-5 text-primary mt-0.5" />
+                  <div>
+                    <h3 className="font-semibold mb-2">Qui voit mes signalements ?</h3>
+                    <p className="text-sm text-muted-foreground">
+                      Vos signalements sont visibles par tous les utilisateurs et les autorités municipales. 
+                      Vous pouvez suivre leur évolution en temps réel.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </StaggerItem>
+          </StaggerContainer>
         </div>
       </section>
     </Layout>

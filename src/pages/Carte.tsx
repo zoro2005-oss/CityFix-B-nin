@@ -7,6 +7,7 @@ import { useReports } from "@/hooks/useReports";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ScrollReveal, StaggerContainer, StaggerItem } from "@/components/animations/ScrollReveal";
 import { CATEGORY_LABELS, CATEGORY_ICONS, ReportCategory, ReportStatus, STATUS_LABELS } from "@/types/report";
 import { Filter, List, MapIcon, Loader2, Search } from "lucide-react";
 
@@ -53,7 +54,7 @@ export default function Carte() {
   return (
     <Layout>
       <div className="container py-6">
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <ScrollReveal className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="font-display text-3xl font-bold">Carte des signalements</h1>
             <p className="text-sm text-muted-foreground">{filtered.length} problèmes trouvés</p>
@@ -66,9 +67,10 @@ export default function Carte() {
               <List className="h-4 w-4" /> Liste
             </Button>
           </div>
-        </div>
+        </ScrollReveal>
 
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <ScrollReveal delay={0.1}>
+          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1 max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
@@ -91,49 +93,58 @@ export default function Carte() {
             </SelectContent>
           </Select>
         </div>
+        </ScrollReveal>
 
-        <div className="mb-6 flex flex-wrap items-center gap-3">
-          <Filter className="h-4 w-4 text-muted-foreground" />
-          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-            <SelectTrigger className="w-[180px]"><SelectValue placeholder="Catégorie" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Toutes catégories</SelectItem>
-              {(Object.entries(CATEGORY_LABELS) as [ReportCategory, string][]).map(([k, v]) => (
-                <SelectItem key={k} value={k}>{CATEGORY_ICONS[k]} {v}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-[160px]"><SelectValue placeholder="Statut" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Tous statuts</SelectItem>
-              {(Object.entries(STATUS_LABELS) as [ReportStatus, string][]).map(([k, v]) => (
-                <SelectItem key={k} value={k}>{v}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={cityFilter} onValueChange={setCityFilter}>
-            <SelectTrigger className="w-[160px]"><SelectValue placeholder="Ville" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Toutes villes</SelectItem>
-              {CITIES.map((c) => (<SelectItem key={c} value={c}>{c}</SelectItem>))}
-            </SelectContent>
-          </Select>
-        </div>
+        <ScrollReveal delay={0.15}>
+          <div className="mb-6 flex flex-wrap items-center gap-3">
+            <Filter className="h-4 w-4 text-muted-foreground" />
+            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+              <SelectTrigger className="w-[180px]"><SelectValue placeholder="Catégorie" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Toutes catégories</SelectItem>
+                {(Object.entries(CATEGORY_LABELS) as [ReportCategory, string][]).map(([k, v]) => (
+                  <SelectItem key={k} value={k}>{CATEGORY_ICONS[k]} {v}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-[160px]"><SelectValue placeholder="Statut" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Tous statuts</SelectItem>
+                {(Object.entries(STATUS_LABELS) as [ReportStatus, string][]).map(([k, v]) => (
+                  <SelectItem key={k} value={k}>{v}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={cityFilter} onValueChange={setCityFilter}>
+              <SelectTrigger className="w-[160px]"><SelectValue placeholder="Ville" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Toutes villes</SelectItem>
+                {CITIES.map((c) => (<SelectItem key={c} value={c}>{c}</SelectItem>))}
+              </SelectContent>
+            </Select>
+          </div>
+        </ScrollReveal>
 
         {isLoading ? (
           <div className="flex items-center justify-center py-20">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
         ) : view === "map" ? (
-          <MapView reports={filtered} height="600px" />
+          <ScrollReveal delay={0.2}>
+            <MapView reports={filtered} height="600px" />
+          </ScrollReveal>
         ) : (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((r) => (<ReportCard key={r.id} report={r} />))}
+          <StaggerContainer className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" staggerDelay={0.08}>
+            {filtered.map((r) => (
+              <StaggerItem key={r.id}>
+                <ReportCard report={r} />
+              </StaggerItem>
+            ))}
             {filtered.length === 0 && (
               <p className="col-span-full text-center text-muted-foreground py-12">Aucun signalement trouvé</p>
             )}
-          </div>
+          </StaggerContainer>
         )}
       </div>
     </Layout>
