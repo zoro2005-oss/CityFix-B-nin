@@ -1,6 +1,19 @@
 // Client API pour le backend MySQL
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
+// Fonction utilitaire pour normaliser les dates et convertir snake_case → camelCase
+function normalizeReportDates(reports: any[]) {
+  return reports.map(report => ({
+    ...report,
+    createdAt: report.created_at ? new Date(report.created_at).toISOString() : new Date().toISOString(),
+    imageUrl: report.image_url,
+    audioUrl: report.audio_url,
+    votesCount: report.votes_count,
+    commentsCount: report.comments_count,
+    authorName: report.reporter_name || "Anonyme"
+  }));
+}
+
 export const api = {
   // ============================================================
   // AUTHENTIFICATION
@@ -112,7 +125,8 @@ export const api = {
       throw new Error('Failed to get reports');
     }
 
-    return await response.json();
+    const data = await response.json();
+    return normalizeReportDates(data);
   },
 
   async getReport(id: string) {

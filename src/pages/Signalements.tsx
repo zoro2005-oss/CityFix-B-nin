@@ -5,19 +5,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { useReports } from "@/hooks/useReports";
+import { useReportsBackend } from "@/hooks/useReportsBackend";
 import { ReportCard } from "@/components/reports/ReportCard";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "@/components/animations/ScrollReveal";
 import { CATEGORY_LABELS, STATUS_LABELS, type ReportCategory, type ReportStatus } from "@/types/report";
 import { Search, Filter, MapPin, Loader2, List } from "lucide-react";
 
 export default function Signalements() {
-  const { data: reports, isLoading } = useReports();
+  const { reports, loading } = useReportsBackend();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<ReportCategory | "all">("all");
   const [selectedStatus, setSelectedStatus] = useState<ReportStatus | "all">("all");
 
-  const filteredReports = reports?.filter((report) => {
+  const filteredReports = (reports || []).filter((report) => {
     const matchesSearch =
       report.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       report.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -144,7 +144,7 @@ export default function Signalements() {
         <ScrollReveal delay={0.2}>
         <div className="mb-4 flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
-            {isLoading ? (
+            {loading ? (
               "Chargement..."
             ) : (
               <>
@@ -164,7 +164,7 @@ export default function Signalements() {
         </ScrollReveal>
 
         {/* Reports Grid */}
-        {isLoading ? (
+        {loading ? (
           <div className="flex items-center justify-center py-20">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>

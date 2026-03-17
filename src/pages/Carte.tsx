@@ -3,7 +3,7 @@ import { Layout } from "@/components/layout/Layout";
 import { MapView } from "@/components/map/MapView";
 import { ReportCard } from "@/components/reports/ReportCard";
 import { CITIES } from "@/data/mockReports";
-import { useReports } from "@/hooks/useReports";
+import { useReportsBackend } from "@/hooks/useReportsBackend";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -18,7 +18,7 @@ export default function Carte() {
   const [cityFilter, setCityFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [sortBy, setSortBy] = useState<string>("date_desc");
-  const { data: reports = [], isLoading } = useReports();
+  const { reports, loading } = useReportsBackend();
 
   const filtered = reports
     .filter((r) => {
@@ -126,7 +126,7 @@ export default function Carte() {
           </div>
         </ScrollReveal>
 
-        {isLoading ? (
+        {loading ? (
           <div className="flex items-center justify-center py-20">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>

@@ -1,7 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Report, CATEGORY_ICONS, CATEGORY_LABELS } from "@/types/report";
 import { StatusBadge } from "./StatusBadge";
-import { ThumbsUp, MessageCircle, MapPin, Clock, Mic } from "lucide-react";
+import { ThumbsUp, MessageCircle, MapPin, Clock, Mic, Play, Pause } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
 import { useVote } from "@/hooks/useVote";
@@ -9,11 +9,15 @@ import { useAuth } from "@/hooks/useAuthBackend";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
+import { useState } from "react";
 
 export function ReportCard({ report }: { report: Report }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { hasVoted, toggleVote, isLoading } = useVote(report.id);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
 
   const handleVote = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -30,7 +34,7 @@ export function ReportCard({ report }: { report: Report }) {
       onClick={() => navigate(`/signalements/${report.id}`)}
     >
       {report.imageUrl && (
-        <div className="relative h-48 overflow-hidden">
+        <div className="relative h-52 overflow-hidden">
           <img
             src={report.imageUrl}
             alt={report.title}
@@ -60,9 +64,27 @@ export function ReportCard({ report }: { report: Report }) {
           {report.description}
         </p>
 
-        <div className="mb-3 flex items-center gap-1 text-xs text-muted-foreground">
+        {/* Lecteur audio si présent */}
+        {report.audioUrl && (
+          <div className="mb-3 p-3 bg-muted/50 rounded-lg">
+            <div className="flex items-center gap-2 mb-2">
+              <Mic className="h-4 w-4 text-primary" />
+              <span className="text-xs font-medium">Note audio</span>
+            </div>
+            <audio
+              controls
+              src={report.audioUrl}
+              className="w-full h-8"
+              onPlay={() => setIsPlaying(true)}
+              onPause={() => setIsPlaying(false)}
+              onEnded={() => setIsPlaying(false)}
+            />
+          </div>
+        )}
+
+        <div className="mb-4 flex items-center gap-1 text-xs text-muted-foreground">
           <MapPin className="h-3 w-3" />
-          <span>{report.address}</span>
+          <span className="line-clamp-1">{report.address}, {report.city}</span>
         </div>
 
         <div className="flex items-center justify-between text-sm">
@@ -87,7 +109,17 @@ export function ReportCard({ report }: { report: Report }) {
           </div>
           <span className="flex items-center gap-1 text-xs text-muted-foreground">
             <Clock className="h-3 w-3" />
-            {formatDistanceToNow(new Date(report.createdAt), { addSuffix: true, locale: fr })}
+            {(() => {
+              try {
+                const date = new Date(report.createdAt);
+                if (isNaN(date.getTime())) {
+                  return 'Date invalide';
+                }
+                return formatDistanceToNow(date, { addSuffix: true, locale: fr });
+              } catch (error) {
+                return 'Date invalide';
+              }
+            })()}
           </span>
         </div>
       </CardContent>

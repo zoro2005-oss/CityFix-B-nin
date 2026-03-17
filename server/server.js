@@ -1051,6 +1051,22 @@ app.get('/users/director-request', authenticateToken, async (req, res) => {
 });
 
 // ============================================================
+// GESTION D'ERREUR GLOBALE POUR MULTER
+// ============================================================
+app.use((err, req, res, next) => {
+  if (err instanceof multer.MulterError) {
+    return res.status(400).json({
+      error: err.message
+    });
+  }
+  
+  // Gérer les autres erreurs
+  res.status(500).json({
+    error: "Erreur serveur"
+  });
+});
+
+// ============================================================
 // Démarrer le serveur
 // ============================================================
 const PORT = process.env.PORT || 3001;

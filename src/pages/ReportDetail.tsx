@@ -3,7 +3,7 @@ import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/reports/StatusBadge";
 import { CommentsList } from "@/components/comments/CommentsList";
-import { useReports } from "@/hooks/useReports";
+import { useReportsBackend } from "@/hooks/useReportsBackend";
 import { useVote } from "@/hooks/useVote";
 import { useAuth } from "@/hooks/useAuthBackend";
 import { ScrollReveal } from "@/components/animations/ScrollReveal";
@@ -15,6 +15,7 @@ import {
   ThumbsUp,
   MessageCircle,
   User,
+  Mic,
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -26,8 +27,8 @@ export default function ReportDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { data: reports = [], isLoading } = useReports();
-  const report = reports.find((r) => r.id === id);
+  const { reports, loading } = useReportsBackend();
+  const report = reports?.find((r) => r.id === id);
   const { hasVoted, toggleVote, isLoading: isVoting } = useVote(id!);
 
   const handleVote = () => {
@@ -38,7 +39,7 @@ export default function ReportDetail() {
     toggleVote();
   };
 
-  if (isLoading) {
+  if (loading) {
     return (
       <Layout>
         <div className="flex items-center justify-center py-20">
@@ -112,10 +113,20 @@ export default function ReportDetail() {
                   </span>
                   <span className="flex items-center gap-1">
                     <Clock className="h-4 w-4" />
-                    {formatDistanceToNow(new Date(report.createdAt), {
-                      addSuffix: true,
-                      locale: fr,
-                    })}
+                    {(() => {
+                      try {
+                        const date = new Date(report.createdAt);
+                        if (isNaN(date.getTime())) {
+                          return 'Date invalide';
+                        }
+                        return formatDistanceToNow(date, {
+                          addSuffix: true,
+                          locale: fr,
+                        });
+                      } catch (error) {
+                        return 'Date invalide';
+                      }
+                    })()}
                   </span>
                   <span className="flex items-center gap-1">
                     <User className="h-4 w-4" />
@@ -126,6 +137,21 @@ export default function ReportDetail() {
                 <p className="whitespace-pre-wrap text-base leading-relaxed">
                   {report.description}
                 </p>
+
+                {/* Lecteur audio si présent */}
+                {report.audioUrl && (
+                  <div className="mt-6 p-4 bg-muted/50 rounded-lg">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Mic className="h-5 w-5 text-primary" />
+                      <span className="font-medium">Note audio du signalement</span>
+                    </div>
+                    <audio
+                      controls
+                      src={report.audioUrl}
+                      className="w-full"
+                    />
+                  </div>
+                )}
               </div>
             </ScrollReveal>
 
@@ -170,7 +196,15 @@ export default function ReportDetail() {
                     {report.city}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {report.latitude.toFixed(6)}, {report.longitude.toFixed(6)}
+                    {(() => {
+                      try {
+                        const lat = typeof report.latitude === 'string' ? parseFloat(report.latitude) : report.latitude;
+                        const lng = typeof report.longitude === 'string' ? parseFloat(report.longitude) : report.longitude;
+                        return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+                      } catch (error) {
+                        return 'Coordonnées non disponibles';
+                      }
+                    })()}
                   </p>
                 </div>
               </div>

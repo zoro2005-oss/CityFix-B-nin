@@ -47,6 +47,11 @@ export function ReportForm() {
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      // Vérifier la taille du fichier (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error("Fichier trop lourd ! La taille maximale est de 5MB");
+        return;
+      }
       setImageFile(file);
       const reader = new FileReader();
       reader.onloadend = () => setImagePreview(reader.result as string);
@@ -100,6 +105,19 @@ export function ReportForm() {
     if (mediaRecorder && isRecording) {
       mediaRecorder.stop();
       setIsRecording(false);
+      
+      // Vérifier la taille de l'audio après l'enregistrement
+      const checkAudioSize = () => {
+        if (audioBlob && audioBlob.size > 5 * 1024 * 1024) {
+          toast.error("Audio trop lourd ! La taille maximale est de 5MB");
+          setAudioBlob(null);
+          setAudioUrl(null);
+          return false;
+        }
+        return true;
+      };
+      
+      setTimeout(() => checkAudioSize(), 100);
       toast.success("Enregistrement terminé");
     }
   };
@@ -119,28 +137,7 @@ export function ReportForm() {
 
     setLoading(true);
     try {
-      let imageUrl: string | null = null;
-      let audioDataUrl: string | null = null;
-
-      // Convertir l'image en Base64 si présente
-      if (imageFile) {
-        imageUrl = await new Promise((resolve) => {
-          const reader = new FileReader();
-          reader.onloadend = () => resolve(reader.result as string);
-          reader.readAsDataURL(imageFile!);
-        });
-      }
-
-      // Convertir l'audio en Base64 si présent
-      if (audioBlob) {
-        audioDataUrl = await new Promise((resolve) => {
-          const reader = new FileReader();
-          reader.onloadend = () => resolve(reader.result as string);
-          reader.readAsDataURL(audioBlob!);
-        });
-      }
-
-      // Envoi vers le backend MySQL
+      // Création du FormData avec les vrais fichiers
       const formData = new FormData();
       formData.append('title', title);
       formData.append('description', description);
@@ -150,26 +147,60 @@ export function ReportForm() {
       formData.append('latitude', (latitude ?? 6.3703).toString());
       formData.append('longitude', (longitude ?? 2.3912).toString());
       
-      if (imageUrl) formData.append('image_url', imageUrl);
-      if (audioDataUrl) formData.append('audio_url', audioDataUrl);
+      // Ajouter l'image comme fichier si présente
+      if (imageFile) {
+        formData.append('image_url', imageFile);
+      }
+      
+      // Ajouter l'audio comme fichier Blob si présent
+      if (audioBlob) {
+        formData.append('audio_url', audioBlob, 'recording.webm');
+      }
 
-      const response = await fetch('http://localhost:3001/api/reports', {
+      // Récupérer le token d'authentification
+      let authToken = localStorage.getItem('authToken');
+      
+      // Si pas de token dans localStorage, vérifier si connecté via cookies
+      if (!authToken) {
+        try {
+          const profileResponse = await fetch('http://localhost:3001/users/profile', {
+            credentials: 'include',
+          });
+          if (profileResponse.ok) {
+            // Utilisateur connecté via cookies - on utilise un header spécial
+            authToken = 'cookie-auth';
+          }
+        } catch (err) {
+          console.error('Erreur vérification auth:', err);
+        }
+      }
+
+      const response = await fetch('http://localhost:3001/reports', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+          'Authorization': authToken ? `Bearer ${authToken}` : '',
         },
         body: formData,
       });
 
+      // DEBUG: Afficher la réponse brute du serveur
+      const responseText = await response.text();
+      console.log("=== RÉPONSE SERVEUR (DEBUG) ===");
+      console.log("Status:", response.status);
+      console.log("Headers Content-Type:", response.headers.get('content-type'));
+      console.log("Contenu brut:", responseText);
+      console.log("===============================");
+
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Erreur lors de l\'envoi');
+        throw new Error(responseText.substring(0, 300));
       }
+
+      const data = JSON.parse(responseText);
 
       toast.success("Signalement envoyé avec succès !", {
         description: "Les autorités seront notifiées.",
       });
-      navigate("/carte");
+      navigate("/mes-signalements");
     } catch (err: any) {
       toast.error(err.message || "Erreur lors de l'envoi");
     } finally {

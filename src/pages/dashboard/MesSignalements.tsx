@@ -2,19 +2,32 @@ import { ScrollReveal } from "@/components/animations/ScrollReveal";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useReports } from "@/hooks/useReports";
+import { useReportsBackend } from "@/hooks/useReportsBackend";
 import { useAuth } from "@/hooks/useAuthBackend";
 import { CATEGORY_LABELS, CATEGORY_ICONS, STATUS_LABELS } from "@/types/report";
-import { FileText, MapPin, Calendar, ChevronRight } from "lucide-react";
+import { FileText, MapPin, Calendar, ChevronRight, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
+import { useNavigate } from "react-router-dom";
 
 export default function MesSignalements() {
-  const { data: reports = [] } = useReports();
+  const { reports, loading } = useReportsBackend();
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   // Filtrer uniquement les signalements de l'utilisateur connecté
-  const userReports = reports.filter(report => report.user_id === user?.id);
+  const userReports = (reports || []).filter(report => (report as any).user_id === user?.id);
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-center py-16">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <span className="ml-3 text-muted-foreground">Chargement des signalements...</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -48,7 +61,10 @@ export default function MesSignalements() {
         <div className="grid gap-4">
           {userReports.map((report, index) => (
             <ScrollReveal key={report.id} delay={index * 0.05}>
-              <Card className="hover:shadow-md transition-shadow cursor-pointer">
+              <Card 
+                className="hover:shadow-md transition-shadow cursor-pointer"
+                onClick={() => navigate(`/mes-signalements/${report.id}`)}
+              >
                 <CardContent className="p-6">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex items-start gap-4 flex-1">
@@ -76,7 +92,7 @@ export default function MesSignalements() {
                           </span>
                           <span className="flex items-center gap-1">
                             <Calendar className="h-3 w-3" />
-                            {format(new Date(report.created_at), 'dd MMMM yyyy', { locale: fr })}
+                            {format(new Date(report.createdAt), 'dd MMMM yyyy', { locale: fr })}
                           </span>
                         </div>
                       </div>

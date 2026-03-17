@@ -11,6 +11,8 @@ import Dashboard from "./pages/Dashboard";
 import Connexion from "./pages/Connexion";
 import ReportDetail from "./pages/ReportDetail";
 import Signalements from "./pages/Signalements";
+import MesSignalements from "./pages/dashboard/MesSignalements";
+import MonSignalementDetail from "./pages/dashboard/MonSignalementDetail";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -27,6 +29,8 @@ const App = () => (
             <Route path="/signaler" element={<Signaler />} />
             <Route path="/carte" element={<Carte />} />
             <Route path="/signalements" element={<Signalements />} />
+            <Route path="/mes-signalements" element={<MesSignalements />} />
+            <Route path="/mes-signalements/:id" element={<MonSignalementDetail />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/connexion" element={<Connexion />} />
             <Route path="/signalements/:id" element={<ReportDetail />} />

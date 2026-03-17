@@ -3,10 +3,10 @@ import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 import { StatsCards } from "@/components/reports/StatsCards";
 import { ReportCard } from "@/components/reports/ReportCard";
-import { useReports } from "@/hooks/useReports";
+import { useReportsBackend } from "@/hooks/useReportsBackend";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "@/components/animations/ScrollReveal";
 import { RotatingText } from "@/components/animations/RotatingText";
-import { MapPin, ArrowRight, Shield, Zap, BarChart3, Users, ChevronRight, Star, MessageSquare, ThumbsUp } from "lucide-react";
+import { MapPin, ArrowRight, Shield, Zap, BarChart3, Users, ChevronRight, Star, MessageSquare, ThumbsUp, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
 
 const fadeUp = {
@@ -49,7 +49,12 @@ const testimonials = [
 ];
 
 export default function Index() {
-  const { data: reports = [] } = useReports();
+  const { reports, loading } = useReportsBackend();
+
+  // Trier les signalements par date décroissante et prendre les 6 premiers
+  const recentReports = reports ? [...reports].sort((a, b) => 
+    new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  ).slice(0, 6) : [];
 
   return (
     <Layout>
@@ -151,25 +156,31 @@ export default function Index() {
               <h2 className="font-display text-3xl font-bold">Signalements récents</h2>
               <p className="mt-1 text-muted-foreground">Les derniers problèmes signalés par les citoyens</p>
             </div>
-            <Link to="/carte">
+            <Link to="/signalements">
               <Button variant="ghost" className="gap-1">
                 Voir tout <ChevronRight className="h-4 w-4" />
               </Button>
             </Link>
           </div>
         </ScrollReveal>
-        <StaggerContainer className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" staggerDelay={0.08}>
-          {reports.slice(0, 6).map((report) => (
-            <StaggerItem key={report.id}>
-              <ReportCard report={report} />
-            </StaggerItem>
-          ))}
-          {reports.length === 0 && (
-            <p className="col-span-full text-center text-muted-foreground py-8">
-              Aucun signalement pour le moment. Soyez le premier à signaler !
-            </p>
-          )}
-        </StaggerContainer>
+        {loading ? (
+          <div className="flex items-center justify-center py-20">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          </div>
+        ) : (
+          <StaggerContainer className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" staggerDelay={0.08}>
+            {recentReports.map((report) => (
+              <StaggerItem key={report.id}>
+                <ReportCard report={report} />
+              </StaggerItem>
+            ))}
+            {recentReports.length === 0 && (
+              <p className="col-span-full text-center text-muted-foreground py-8">
+                Aucun signalement pour le moment. Soyez le premier à signaler !
+              </p>
+            )}
+          </StaggerContainer>
+        )}
       </section>
 
       {/* CTA */}
