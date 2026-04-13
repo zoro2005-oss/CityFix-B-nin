@@ -76,7 +76,7 @@ export default function Index() {
             >
               Améliorons nos villes,{" "}
               <RotatingText 
-                words={[
+                texts={[
                   "unis",
                   "solidaires",
                   "collectivement",

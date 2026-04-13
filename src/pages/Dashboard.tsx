@@ -8,7 +8,7 @@ import { StatusBadge } from "@/components/reports/StatusBadge";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "@/components/animations/ScrollReveal";
 import { CATEGORY_LABELS, CATEGORY_ICONS, ReportCategory, STATUS_LABELS } from "@/types/report";
 import { useReports } from "@/hooks/useReports";
-import { useAuth } from "@/hooks/useAuthBackend";
+import { useCitizenAuth } from "@/hooks/useCitizenAuth";
 import { api } from "@/integrations/api/client";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { Loader2, Users, Clock, CheckCircle, XCircle, UserX, Building2, AlertCircle, FileText, User, Settings, HelpCircle, Home, BarChart3 } from "lucide-react";
@@ -19,8 +19,9 @@ import MonProfil from "./dashboard/MonProfil";
 import Parametres from "./dashboard/Parametres";
 import AideSupport from "./dashboard/AideSupport";
 import DashboardMunicipalAdmin from "./dashboard/municipal/Dashboard";
-import DashboardSuperAdmin from "./dashboard/superadmin/Dashboard";
-import GestionDemandes from "./dashboard/superadmin/GestionDemandes";
+// Super Admin components are now in separate route system
+// import SuperAdminDashboard from "./superadmin/Dashboard";
+// import SuperAdminGestionDemandes from "./superadmin/GestionDemandes";
 
 interface DirectorRequest {
   id: string;
@@ -50,7 +51,7 @@ type SuperAdminTab = 'overview' | 'requests' | 'reports' | 'profile' | 'settings
 
 export default function Dashboard() {
   const { data: reports = [], isLoading } = useReports();
-  const { user, directorRequest, token, loading: authLoading } = useAuth();
+  const { user, token, loading: authLoading } = useCitizenAuth();
   const [directorRequests, setDirectorRequests] = useState<DirectorRequest[]>([]);
   const [adminStats, setAdminStats] = useState<AdminStats | null>(null);
   const [loadingRequests, setLoadingRequests] = useState(false);
@@ -84,13 +85,13 @@ export default function Dashboard() {
     }
   };
 
-  // Charger les demandes de dirigeants pour super_admin
+  // Charger les demandes de dirigeants pour municipal_admin
   useEffect(() => {
-    if (userRole === 'super_admin' && token) {
+    if (userRole === 'municipal_admin' && token) {
       loadDirectorRequests();
       loadAdminStats();
-    } else if (userRole === 'municipal_admin' && token) {
-      loadAdminStats();
+    } else if (userRole === 'citizen' && token) {
+      // Les citoyens n'ont pas besoin de stats admin
     }
   }, [userRole, token]);
 
@@ -149,38 +150,10 @@ export default function Dashboard() {
   };
 
   // Si l'utilisateur est citoyen avec une demande en attente
-  if (userRole === 'citizen' && directorRequest?.status === 'pending') {
-    return (
-      <Layout>
-        <div className="container py-8">
-          <ScrollReveal>
-            <Card className="max-w-lg mx-auto">
-              <CardHeader className="text-center">
-                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-yellow-100">
-                  <Clock className="h-8 w-8 text-yellow-600" />
-                </div>
-                <CardTitle className="font-display text-2xl">Demande en attente</CardTitle>
-              </CardHeader>
-              <CardContent className="text-center space-y-4">
-                <p className="text-muted-foreground">
-                  Votre demande de compte dirigeant est en cours de traitement.
-                </p>
-                <div className="bg-muted rounded-lg p-4 text-left space-y-2">
-                  <p><span className="font-medium">Catégorie :</span> {CATEGORY_LABELS[directorRequest.category as ReportCategory]}</p>
-                  <p><span className="font-medium">Département :</span> {directorRequest.department}</p>
-                  <p><span className="font-medium">Commune :</span> {directorRequest.commune}</p>
-                  <p><span className="font-medium">Statut :</span> <span className="text-yellow-600">En attente</span></p>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Un administrateur examinera votre demande et vous recevrez une notification.
-                </p>
-              </CardContent>
-            </Card>
-          </ScrollReveal>
-        </div>
-      </Layout>
-    );
-  }
+  // TODO: Implémenter la logique directorRequest quand nécessaire
+  // if (userRole === 'citizen' && directorRequest?.status === 'pending') {
+  //   ...
+  // }
 
   // Si l'utilisateur n'est pas admin, afficher le dashboard avec sidebar
   if (userRole === 'citizen') {
@@ -274,97 +247,6 @@ export default function Dashboard() {
               </div>
               
               {renderContent()}
-            </div>
-          </main>
-        </div>
-      </Layout>
-    );
-  }
-
-  // Dashboard Super Admin avec sidebar
-  if (userRole === 'super_admin') {
-    const superAdminMenu = [
-      { id: 'overview' as SuperAdminTab, label: 'Vue d\'ensemble', icon: BarChart3 },
-      { id: 'requests' as SuperAdminTab, label: 'Demandes', icon: Users },
-      { id: 'reports' as SuperAdminTab, label: 'Signalements', icon: FileText },
-      { id: 'profile' as SuperAdminTab, label: 'Mon Profil', icon: User },
-      { id: 'settings' as SuperAdminTab, label: 'Paramètres', icon: Settings },
-    ];
-
-    const renderSuperAdminContent = () => {
-      switch (superAdminActiveTab) {
-        case 'overview':
-          return <DashboardSuperAdmin />;
-        case 'requests':
-          return <GestionDemandes directorRequests={directorRequests} loadingRequests={loadingRequests} onApprove={handleApproveRequest} onReject={handleRejectRequest} />;
-        case 'reports':
-          return <MesSignalements />;
-        case 'profile':
-          return <MonProfil />;
-        case 'settings':
-          return <Parametres />;
-        default:
-          return null;
-      }
-    };
-
-    return (
-      <Layout>
-        <div className="flex h-[calc(100vh-4rem)] overflow-hidden">
-          {/* Sidebar gauche - FIXE */}
-          <aside className="w-64 bg-card border-r hidden md:flex flex-col flex-shrink-0 overflow-y-auto">
-            <div className="p-6 space-y-4">
-              <div>
-                <h3 className="text-sm font-medium text-muted-foreground mb-3">Navigation</h3>
-                <nav className="space-y-1">
-                  {superAdminMenu.map((item) => (
-                    <Button
-                      key={item.id}
-                      variant={superAdminActiveTab === item.id ? 'default' : 'ghost'}
-                      className="w-full justify-start gap-2"
-                      onClick={() => setSuperAdminActiveTab(item.id)}
-                    >
-                      <item.icon className="h-4 w-4" />
-                      {item.label}
-                    </Button>
-                  ))}
-                </nav>
-              </div>
-              
-              {/* Résumé rapide */}
-              <div className="pt-4 border-t space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground">Statut</span>
-                  <Badge variant="secondary">Super Admin</Badge>
-                </div>
-              </div>
-            </div>
-          </aside>
-
-          {/* Contenu principal - SCROLLABLE */}
-          <main className="flex-1 overflow-y-auto p-6 md:p-8 pb-24 md:pb-8">
-            <div className="max-w-5xl mx-auto space-y-6">
-              {renderSuperAdminContent()}
-            </div>
-
-            {/* Navigation mobile - Barre fixe en bas */}
-            <div className="md:hidden fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-xl border-t z-40">
-              <div className="flex overflow-x-auto scrollbar-hide">
-                {superAdminMenu.map((item) => (
-                  <button
-                    key={item.id}
-                    onClick={() => setSuperAdminActiveTab(item.id)}
-                    className={`flex-shrink-0 flex-1 min-w-[70px] flex flex-col items-center justify-center py-3 px-2 transition-colors ${
-                      superAdminActiveTab === item.id
-                        ? 'text-primary bg-primary/10'
-                        : 'text-muted-foreground hover:bg-accent/50'
-                    }`}
-                  >
-                    <item.icon className="h-5 w-5 mb-1" />
-                    <span className="text-xs text-center whitespace-nowrap">{item.label}</span>
-                  </button>
-                ))}
-              </div>
             </div>
           </main>
         </div>

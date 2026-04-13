@@ -8,7 +8,7 @@ import {
   HelpCircle,
   LogOut
 } from "lucide-react";
-import { useAuth } from "@/hooks/useAuthBackend";
+import { useCitizenAuth } from "@/hooks/useCitizenAuth";
 import { toast } from "sonner";
 
 interface DashboardSidebarProps {
@@ -17,7 +17,7 @@ interface DashboardSidebarProps {
 
 export function DashboardSidebar({ onSignOut }: DashboardSidebarProps) {
   const location = useLocation();
-  const { signOut } = useAuth();
+  const { signOut } = useCitizenAuth();
 
   const menuItems = [
     { to: "/dashboard", label: "Vue d'ensemble", icon: FileText },
@@ -37,7 +37,7 @@ export function DashboardSidebar({ onSignOut }: DashboardSidebarProps) {
   return (
     <div className="flex h-full flex-col">
       {/* Logo */}
-      <div className="border-b px-6 py-4">
+      <div className="border-b border-primary/20 px-6 py-4">
         <h2 className="font-display text-lg font-bold">Dashboard</h2>
       </div>
 
@@ -60,10 +60,10 @@ export function DashboardSidebar({ onSignOut }: DashboardSidebarProps) {
       </nav>
 
       {/* Déconnexion */}
-      <div className="border-t p-3">
+      <div className="border-t border-primary/20 p-3">
         <Button
           variant="outline"
-          className="w-full justify-start gap-3 text-destructive hover:text-destructive"
+          className="w-full justify-start gap-3 text-destructive hover:text-destructive hover:bg-destructive/10"
           onClick={handleSignOut}
         >
           <LogOut className="h-4 w-4" />

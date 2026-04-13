@@ -5,7 +5,7 @@ import { Trash2 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
 import type { Comment } from "@/hooks/useComments";
-import { useAuth } from "@/hooks/useAuthBackend";
+import { useCitizenAuth } from "@/hooks/useCitizenAuth";
 
 export function CommentItem({
   comment,
@@ -14,7 +14,7 @@ export function CommentItem({
   comment: Comment;
   onDelete: (id: string) => void;
 }) {
-  const { user } = useAuth();
+  const { user } = useCitizenAuth();
   const canDelete = user?.id === comment.user_id;
 
   return (

@@ -5,7 +5,7 @@ import { ThumbsUp, MessageCircle, MapPin, Clock, Mic, Play, Pause } from "lucide
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
 import { useVote } from "@/hooks/useVote";
-import { useAuth } from "@/hooks/useAuthBackend";
+import { useCitizenAuth } from "@/hooks/useCitizenAuth";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
@@ -13,7 +13,7 @@ import { useState } from "react";
 
 export function ReportCard({ report }: { report: Report }) {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user } = useCitizenAuth();
   const { hasVoted, toggleVote, isLoading } = useVote(report.id);
   const [isPlaying, setIsPlaying] = useState(false);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);

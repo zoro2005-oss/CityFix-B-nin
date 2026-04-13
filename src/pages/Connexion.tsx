@@ -10,7 +10,7 @@ import { ScrollReveal, ScaleReveal } from "@/components/animations/ScrollReveal"
 import { BENIN_DEPARTMENTS, BENIN_COMMUNES, DIRECTOR_CATEGORIES, type BeninDepartment, type DirectorCategory } from "@/data/beninLocations";
 import { MapPin, Mail, Lock, User, Loader2, Users, Building2, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
-import { useAuth } from "@/hooks/useAuthBackend";
+import { useCitizenAuth } from "@/hooks/useCitizenAuth";
 import { motion, AnimatePresence } from "framer-motion";
 
 type UserType = "none" | "simple" | "director";
@@ -36,7 +36,7 @@ export default function Connexion() {
   const [directorCommune, setDirectorCommune] = useState("");
   const [showModal, setShowModal] = useState(false);
 
-  const { signIn, signUp, user } = useAuth();
+  const { signIn, signUp, user } = useCitizenAuth();
   const navigate = useNavigate();
 
   if (user) {
@@ -50,7 +50,7 @@ export default function Connexion() {
     const { error } = await signIn(loginEmail, loginPassword);
     setLoading(false);
     if (error) {
-      toast.error(error.message === "Invalid login credentials" ? "Email ou mot de passe incorrect" : error.message);
+      toast.error(error || "Email ou mot de passe incorrect");
     } else {
       toast.success("Connexion réussie !");
       navigate("/");
@@ -67,7 +67,7 @@ export default function Connexion() {
     const { error } = await signUp(regEmail, regPassword, regName);
     setLoading(false);
     if (error) {
-      toast.error(error.message);
+      toast.error(error || "Erreur lors de l'inscription");
     } else {
       toast.success("Compte créé ! Vérifiez votre email pour confirmer votre inscription.");
     }
@@ -228,8 +228,12 @@ export default function Connexion() {
                         </div>
                       </div>
                       <Button type="submit" className="w-full" disabled={loading}>
-                        {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        Se connecter
+                        <span className="flex items-center justify-center gap-2">
+                          <span style={{ display: loading ? "inline-block" : "none" }}>
+                            <Loader2 className="animate-spin h-4 w-4" />
+                          </span>
+                          <span>{loading ? "Connexion..." : "Se connecter"}</span>
+                        </span>
                       </Button>
                     </form>
                   </TabsContent>
@@ -258,8 +262,12 @@ export default function Connexion() {
                         </div>
                       </div>
                       <Button type="submit" className="w-full" disabled={loading}>
-                        {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        Créer un compte
+                        <span className="flex items-center justify-center gap-2">
+                          <span style={{ display: loading ? "inline-block" : "none" }}>
+                            <Loader2 className="animate-spin h-4 w-4" />
+                          </span>
+                          <span>{loading ? "Inscription..." : "Créer un compte"}</span>
+                        </span>
                       </Button>
                     </form>
                   </TabsContent>
@@ -311,8 +319,12 @@ export default function Connexion() {
                         </div>
                       </div>
                       <Button type="submit" className="w-full" disabled={loading}>
-                        {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        Se connecter
+                        <span className="flex items-center justify-center gap-2">
+                          <span style={{ display: loading ? "inline-block" : "none" }}>
+                            <Loader2 className="animate-spin h-4 w-4" />
+                          </span>
+                          <span>{loading ? "Connexion..." : "Se connecter"}</span>
+                        </span>
                       </Button>
                     </form>
                   </TabsContent>
@@ -440,8 +452,12 @@ export default function Connexion() {
                   </div>
 
                   <Button type="submit" className="w-full" disabled={loading}>
-                    {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Envoyer la demande
+                    <span className="flex items-center justify-center gap-2">
+                      <span style={{ display: loading ? "inline-block" : "none" }}>
+                        <Loader2 className="animate-spin h-4 w-4" />
+                      </span>
+                      <span>{loading ? "Envoi en cours..." : "Envoyer la demande"}</span>
+                    </span>
                   </Button>
                 </form>
                   </TabsContent>

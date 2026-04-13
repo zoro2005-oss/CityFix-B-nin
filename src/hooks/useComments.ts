@@ -1,6 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "./useAuthBackend";
+import { useCitizenAuth } from "./useCitizenAuth";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -23,46 +22,54 @@ export type Comment = {
 };
 
 export function useComments(reportId: string) {
-  const { user } = useAuth();
+  const { token } = useCitizenAuth();
   const queryClient = useQueryClient();
 
   const { data: comments = [], isLoading } = useQuery({
     queryKey: ["comments", reportId],
     queryFn: async (): Promise<Comment[]> => {
-      const { data, error } = await supabase
-        .from("comments")
-        .select("*, profiles!comments_user_id_fkey(full_name, avatar_url)")
-        .eq("report_id", reportId)
-        .order("created_at", { ascending: true });
+      const response = await fetch(`http://localhost:3001/reports/${reportId}/comments`, {
+        headers: {
+          "Authorization": `Bearer ${token}`,
+        },
+      });
 
-      if (error) {
-        // Fallback sans le join si erreur
-        const { data: fallback, error: err2 } = await supabase
-          .from("comments")
-          .select("*")
-          .eq("report_id", reportId)
-          .order("created_at", { ascending: true });
-        if (err2) throw err2;
-        return (fallback ?? []).map((c) => mapComment(c, null));
+      if (!response.ok) {
+        throw new Error("Failed to fetch comments");
       }
 
-      return (data ?? []).map((c: any) => mapComment(c, c.profiles));
+      const data = await response.json();
+      return data.map((c: any) => ({
+        id: c.id,
+        content: c.content,
+        created_at: c.created_at,
+        user_id: c.user_id,
+        is_admin_comment: c.is_admin_comment,
+        author_name: c.author_name ?? "Anonyme",
+        author_avatar: undefined,
+      }));
     },
   });
 
   const addComment = useMutation({
     mutationFn: async (content: string) => {
-      if (!user) throw new Error("Non connecté");
+      if (!token) throw new Error("Non connecté");
       
       // Validation côté client
       const validated = commentSchema.parse({ content });
 
-      const { error } = await supabase.from("comments").insert({
-        content: validated.content,
-        report_id: reportId,
-        user_id: user.id,
+      const response = await fetch(`http://localhost:3001/reports/${reportId}/comments`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify({ content: validated.content }),
       });
-      if (error) throw error;
+
+      if (!response.ok) {
+        throw new Error("Failed to add comment");
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["comments", reportId] });
@@ -80,11 +87,16 @@ export function useComments(reportId: string) {
 
   const deleteComment = useMutation({
     mutationFn: async (commentId: string) => {
-      const { error } = await supabase
-        .from("comments")
-        .delete()
-        .eq("id", commentId);
-      if (error) throw error;
+      const response = await fetch(`http://localhost:3001/comments/${commentId}`, {
+        method: "DELETE",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to delete comment");
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["comments", reportId] });
@@ -100,17 +112,5 @@ export function useComments(reportId: string) {
     addComment: addComment.mutate,
     deleteComment: deleteComment.mutate,
     isAdding: addComment.isPending,
-  };
-}
-
-function mapComment(c: any, profile: any): Comment {
-  return {
-    id: c.id,
-    content: c.content,
-    created_at: c.created_at,
-    user_id: c.user_id,
-    is_admin_comment: c.is_admin_comment,
-    author_name: profile?.full_name ?? "Anonyme",
-    author_avatar: profile?.avatar_url ?? undefined,
   };
 }

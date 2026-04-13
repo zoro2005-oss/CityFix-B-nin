@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useReportsBackend } from "@/hooks/useReportsBackend";
-import { useAuth } from "@/hooks/useAuthBackend";
+import { useCitizenAuth } from "@/hooks/useCitizenAuth";
 import { CATEGORY_LABELS, CATEGORY_ICONS, STATUS_LABELS } from "@/types/report";
 import { FileText, MapPin, Calendar, ChevronRight, Loader2 } from "lucide-react";
 import { format } from "date-fns";
@@ -12,7 +12,7 @@ import { useNavigate } from "react-router-dom";
 
 export default function MesSignalements() {
   const { reports, loading } = useReportsBackend();
-  const { user } = useAuth();
+  const { user } = useCitizenAuth();
   const navigate = useNavigate();
 
   // Filtrer uniquement les signalements de l'utilisateur connecté

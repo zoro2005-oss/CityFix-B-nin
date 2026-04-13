@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "./useAuthBackend";
+import { useCitizenAuth } from "./useCitizenAuth";
 import { toast } from "sonner";
 
 export function useVote(reportId: string) {
-  const { user } = useAuth();
+  const { user } = useCitizenAuth();
   const queryClient = useQueryClient();
 
   const { data: hasVoted = false } = useQuery({

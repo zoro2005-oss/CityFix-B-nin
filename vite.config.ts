@@ -8,6 +8,7 @@ export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
     port: 8080,
+    strictPort: true, // Force l'utilisation du port 8080
     hmr: {
       overlay: false,
     },

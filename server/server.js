@@ -181,23 +181,33 @@ app.post('/auth/signin', async (req, res) => {
       return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
     }
 
-    // Créer un JWT token
+    // Récupérer le rôle depuis la table user_roles
+    const [roles] = await connection.query(
+      'SELECT role FROM user_roles WHERE user_id = ? LIMIT 1',
+      [user.id]
+    );
+
+    const userRole = roles.length > 0 ? roles[0].role : 'citizen';
+
+    // Créer un JWT token avec le role inclus
     const token = jwt.sign(
-      { id: user.id, email: user.email },
+      { id: user.id, email: user.email, role: userRole },
       JWT_SECRET,
       { expiresIn: '7d' }
     );
 
     await connection.release();
 
+    // Inclure le rôle dans la réponse JSON
     res.json({
       success: true,
       message: 'Connexion réussie',
+      role: userRole,
       token: token,
       user: {
         id: user.id,
         email: user.email,
-        full_name: user.full_name
+        full_name: user.full_name || ''
       }
     });
 
@@ -214,22 +224,35 @@ app.get('/users/profile', authenticateToken, async (req, res) => {
   try {
     const connection = await pool.getConnection();
 
+    // Récupérer les infos de base
     const [users] = await connection.query(
-      `SELECT u.id, u.email, p.full_name, p.phone, p.city, p.avatar_url, ur.role
+      `SELECT u.id, u.email, p.full_name, p.phone, p.city, p.avatar_url
        FROM users u
        LEFT JOIN profiles p ON u.id = p.user_id
-       LEFT JOIN user_roles ur ON u.id = ur.user_id
        WHERE u.id = ?`,
+      [req.user.id]
+    );
+
+    if (users.length === 0) {
+      await connection.release();
+      return res.status(404).json({ error: 'Utilisateur non trouvé' });
+    }
+
+    // Récupérer TOUS les rôles de l'utilisateur
+    const [roles] = await connection.query(
+      `SELECT role, city FROM user_roles WHERE user_id = ?`,
       [req.user.id]
     );
 
     await connection.release();
 
-    if (users.length === 0) {
-      return res.status(404).json({ error: 'Utilisateur non trouvé' });
-    }
-
-    res.json(users[0]);
+    const user = users[0];
+    
+    // Ajouter les rôles à la réponse
+    res.json({
+      ...user,
+      roles: roles || [] // Tableau des rôles
+    });
 
   } catch (error) {
     console.error('Error getting profile:', error);
@@ -746,9 +769,51 @@ app.get('/admin/director-requests', authenticateToken, async (req, res) => {
 });
 
 // ============================================================
+// DIRIGEANTS - Récupérer une demande (Super Admin)
+// ============================================================
+app.get('/admin/director-requests/:id', authenticateToken, async (req, res) => {
+  try {
+    const connection = await pool.getConnection();
+
+    // Vérifier que l'utilisateur est super_admin
+    const [roles] = await connection.query(
+      'SELECT role FROM user_roles WHERE user_id = ?',
+      [req.user.id]
+    );
+
+    if (roles.length === 0 || roles[0].role !== 'super_admin') {
+      await connection.release();
+      return res.status(403).json({ error: 'Accès non autorisé' });
+    }
+
+    // Récupérer la demande avec les infos de l'utilisateur
+    const [requests] = await connection.query(
+      `SELECT dr.*, u.email, p.full_name, p.phone
+       FROM director_requests dr
+       LEFT JOIN users u ON dr.user_id = u.id
+       LEFT JOIN profiles p ON u.id = p.user_id
+       WHERE dr.id = ?`,
+      [req.params.id]
+    );
+
+    await connection.release();
+
+    if (requests.length === 0) {
+      return res.status(404).json({ error: 'Demande non trouvée' });
+    }
+
+    res.json(requests[0]);
+
+  } catch (error) {
+    console.error('Error getting director request:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============================================================
 // DIRIGEANTS - Valider une demande (Super Admin)
 // ============================================================
-app.put('/admin/director-requests/:id/approve', authenticateToken, async (req, res) => {
+app.post('/admin/director-requests/:id/approve', authenticateToken, async (req, res) => {
   try {
     const connection = await pool.getConnection();
 
@@ -804,7 +869,7 @@ app.put('/admin/director-requests/:id/approve', authenticateToken, async (req, r
 // ============================================================
 // DIRIGEANTS - Rejeter une demande (Super Admin)
 // ============================================================
-app.put('/admin/director-requests/:id/reject', authenticateToken, async (req, res) => {
+app.post('/admin/director-requests/:id/reject', authenticateToken, async (req, res) => {
   try {
     const connection = await pool.getConnection();
 
@@ -952,6 +1017,68 @@ app.get('/admin/stats', authenticateToken, async (req, res) => {
   } catch (error) {
     console.error('Error getting admin stats:', error);
     res.status(500).json({ error: error.message });
+  }
+});
+
+// ============================================================
+// ADMIN - Recherche globale (Super Admin)
+// ============================================================
+app.get('/admin/search', authenticateToken, async (req, res) => {
+  try {
+    const connection = await pool.getConnection();
+
+    // Vérifier que l'utilisateur est super_admin
+    const [roles] = await connection.query(
+      'SELECT role FROM user_roles WHERE user_id = ?',
+      [req.user.id]
+    );
+
+    if (roles.length === 0 || roles[0].role !== 'super_admin') {
+      await connection.release();
+      return res.status(403).json({ error: 'Accès non autorisé' });
+    }
+
+    const { q } = req.query;
+    
+    if (!q || q.length < 2) {
+      await connection.release();
+      return res.json([]);
+    }
+    
+    const searchTerm = `%${q}%`;
+    
+    // Rechercher dans les signalements (LIMIT 10)
+    const [reports] = await connection.query(
+      `SELECT id, title, city, category, status 
+       FROM reports 
+       WHERE title LIKE ? OR description LIKE ? OR city LIKE ?
+       LIMIT 10`,
+      [searchTerm, searchTerm, searchTerm]
+    );
+    
+    // Rechercher dans les utilisateurs (LIMIT 10)
+    const [users] = await connection.query(
+      `SELECT u.id, p.full_name as name, u.email, ur.role 
+       FROM users u
+       LEFT JOIN profiles p ON u.id = p.user_id
+       LEFT JOIN user_roles ur ON u.id = ur.user_id
+       WHERE p.full_name LIKE ? OR u.email LIKE ?
+       LIMIT 10`,
+      [searchTerm, searchTerm]
+    );
+    
+    await connection.release();
+    
+    // Formater les résultats
+    const formattedResults = [
+      ...reports.map(r => ({ type: 'report', ...r })),
+      ...users.map(u => ({ type: 'user', ...u }))
+    ];
+    
+    res.json(formattedResults);
+  } catch (error) {
+    console.error('Erreur recherche:', error);
+    res.status(500).json({ error: 'Erreur lors de la recherche' });
   }
 });
 

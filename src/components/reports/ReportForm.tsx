@@ -7,14 +7,15 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CATEGORY_LABELS, CATEGORY_ICONS, ReportCategory } from "@/types/report";
-import { CITIES } from "@/data/mockReports";
-import { Camera, MapPin, Send, Loader2, Mic, StopCircle, Play, Trash2 } from "lucide-react";
+import { BENIN_CITIES, CITIES_LIST } from "@/data/beninCities";
+import { LocationPickerMap } from "@/components/map/LocationPickerMap";
+import { Camera, MapPin, Send, Loader2, Mic, StopCircle, Play, Trash2, Crosshair, Navigation } from "lucide-react";
 import { toast } from "sonner";
-import { useAuth } from "@/hooks/useAuthBackend";
+import { useCitizenAuth } from "@/hooks/useCitizenAuth";
 import { api } from "@/integrations/api/client";
 
 export function ReportForm() {
-  const { user } = useAuth();
+  const { user } = useCitizenAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -22,16 +23,19 @@ export function ReportForm() {
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<ReportCategory | "">("");
   const [city, setCity] = useState("");
-  const [address, setAddress] = useState("");
-  const [description, setDescription] = useState("");
+  const [neighborhood, setNeighborhood] = useState("");
   const [latitude, setLatitude] = useState<number | null>(null);
   const [longitude, setLongitude] = useState<number | null>(null);
+  const [description, setDescription] = useState("");
   
   // États pour l'audio
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
+  
+  // Mode de saisie de la description
+  const [descriptionMode, setDescriptionMode] = useState<"text" | "audio">("text");
 
   if (!user) {
     return (
@@ -68,10 +72,46 @@ export function ReportForm() {
       (pos) => {
         setLatitude(pos.coords.latitude);
         setLongitude(pos.coords.longitude);
-        toast.success("Position GPS obtenue !");
+        toast.success("Position GPS obtenue ! 📍");
       },
       () => toast.error("Impossible d'obtenir votre position")
     );
+  };
+
+  // Gérer le changement de ville
+  const handleCityChange = (selectedCity: string) => {
+    setCity(selectedCity);
+    setNeighborhood(""); // Réinitialiser le quartier
+    
+    // Si la ville a des coordonnées, centrer la carte automatiquement
+    const cityData = BENIN_CITIES[selectedCity];
+    if (cityData) {
+      setLatitude(cityData.lat);
+      setLongitude(cityData.lng);
+      toast.info(`📍 ${selectedCity} sélectionné`);
+    }
+  };
+
+  // Gérer le changement de quartier
+  const handleNeighborhoodChange = (selectedNeighborhood: string) => {
+    setNeighborhood(selectedNeighborhood);
+    
+    // Si la ville et le quartier ont des coordonnées, les utiliser
+    const cityData = BENIN_CITIES[city];
+    if (cityData && cityData.neighborhoods) {
+      // Pour l'instant, on utilise les coordonnées de la ville
+      // On pourra affiner plus tard avec des coordonnées spécifiques par quartier
+      setLatitude(cityData.lat);
+      setLongitude(cityData.lng);
+      toast.success(`📍 Quartier ${selectedNeighborhood} sélectionné`);
+    }
+  };
+
+  // Gérer la sélection manuelle sur la carte
+  const handleMapLocationSelect = (lat: number, lng: number) => {
+    setLatitude(lat);
+    setLongitude(lng);
+    toast.success("📍 Position mise à jour sur la carte");
   };
 
   // Démarrer l'enregistrement audio
@@ -128,10 +168,25 @@ export function ReportForm() {
     setAudioUrl(null);
   };
 
+  // Basculer le mode de description
+  const toggleDescriptionMode = (mode: "text" | "audio") => {
+    setDescriptionMode(mode);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!category || !city) {
       toast.error("Veuillez remplir tous les champs obligatoires");
+      return;
+    }
+
+    // Vérifier que la description a un contenu (texte ou audio)
+    if (descriptionMode === "text" && !description.trim()) {
+      toast.error("Veuillez entrer une description textuelle");
+      return;
+    }
+    if (descriptionMode === "audio" && !audioBlob) {
+      toast.error("Veuillez enregistrer une description audio");
       return;
     }
 
@@ -143,7 +198,7 @@ export function ReportForm() {
       formData.append('description', description);
       formData.append('category', category as string);
       formData.append('city', city);
-      formData.append('address', address || "Non spécifiée");
+      formData.append('address', neighborhood || "Non spécifié");
       formData.append('latitude', (latitude ?? 6.3703).toString());
       formData.append('longitude', (longitude ?? 2.3912).toString());
       
@@ -243,12 +298,12 @@ export function ReportForm() {
             </div>
             <div className="space-y-2">
               <Label>Ville *</Label>
-              <Select value={city} onValueChange={setCity}>
+              <Select value={city} onValueChange={handleCityChange}>
                 <SelectTrigger>
                   <SelectValue placeholder="Choisir une ville" />
                 </SelectTrigger>
                 <SelectContent>
-                  {CITIES.map((c) => (
+                  {CITIES_LIST.map((c) => (
                     <SelectItem key={c} value={c}>{c}</SelectItem>
                   ))}
                 </SelectContent>
@@ -257,23 +312,181 @@ export function ReportForm() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="address">Adresse / Lieu</Label>
-            <div className="relative">
-              <MapPin className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-              <Input id="address" className="pl-9" placeholder="Ex: Carrefour Ganhi, près de la pharmacie" value={address} onChange={e => setAddress(e.target.value)} />
+            <Label htmlFor="description">Description *</Label>
+            
+            {/* Sélecteur de mode */}
+            <div className="flex gap-2 mb-3">
+              <Button
+                type="button"
+                variant={descriptionMode === "text" ? "default" : "outline"}
+                size="sm"
+                onClick={() => toggleDescriptionMode("text")}
+                className="flex-1 gap-2"
+              >
+                ✏️ Texte
+              </Button>
+              <Button
+                type="button"
+                variant={descriptionMode === "audio" ? "default" : "outline"}
+                size="sm"
+                onClick={() => toggleDescriptionMode("audio")}
+                className="flex-1 gap-2"
+              >
+                🎤 Audio
+              </Button>
             </div>
+
+            {/* Zone de texte */}
+            {descriptionMode === "text" && (
+              <Textarea
+                id="description"
+                placeholder="Décrivez le problème en détail..."
+                rows={4}
+                required
+                value={description}
+                onChange={e => setDescription(e.target.value)}
+              />
+            )}
+
+            {/* Enregistreur audio */}
+            {descriptionMode === "audio" && (
+              <div className="space-y-2 p-3 bg-muted/50 rounded-lg border border-muted">
+                {!audioUrl ? (
+                  <Button
+                    type="button"
+                    variant={isRecording ? "destructive" : "outline"}
+                    className="w-full gap-2"
+                    onClick={isRecording ? stopRecording : startRecording}
+                  >
+                    {isRecording ? (
+                      <>
+                        <StopCircle className="h-4 w-4" />
+                        Arrêter l'enregistrement
+                      </>
+                    ) : (
+                      <>
+                        <Mic className="h-4 w-4" />
+                        Démarrer l'enregistrement audio
+                      </>
+                    )}
+                  </Button>
+                ) : (
+                  <div className="flex items-center gap-3">
+                    <audio controls src={audioUrl!} className="flex-1 h-10" />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={deleteAudio}
+                      className="text-destructive hover:text-destructive"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                )}
+                {isRecording && (
+                  <p className="text-sm text-destructive font-medium animate-pulse flex items-center gap-2">
+                    <span className="inline-block w-2 h-2 bg-red-500 rounded-full"></span>
+                    🔴 Enregistrement en cours...
+                  </p>
+                )}
+                {audioUrl && (
+                  <p className="text-xs text-green-600 font-medium">
+                    ✓ Note audio enregistrée
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Message d'aide */}
+            <p className="text-xs text-muted-foreground">
+              {descriptionMode === "text" && "📝 Décrivez votre signalement par écrit"}
+              {descriptionMode === "audio" && "🎙️ Enregistrez une description vocale"}
+            </p>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="description">Description *</Label>
-            <Textarea
-              id="description"
-              placeholder="Décrivez le problème en détail..."
-              rows={4}
-              required
-              value={description}
-              onChange={e => setDescription(e.target.value)}
+          {/* Section Ville et Quartier */}
+          {city && (
+            <div className="space-y-3 p-4 bg-muted/30 rounded-lg border border-muted">
+              <div className="flex items-center gap-2">
+                <MapPin className="h-5 w-5 text-primary" />
+                <h3 className="font-semibold text-sm">Localisation du signalement</h3>
+              </div>
+              
+              {/* Quartier - affiché seulement si une ville est sélectionnée */}
+              {BENIN_CITIES[city]?.neighborhoods && (
+                <div className="space-y-2">
+                  <Label htmlFor="neighborhood">Quartier *</Label>
+                  <Select value={neighborhood} onValueChange={handleNeighborhoodChange}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choisir un quartier dans la carte" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {BENIN_CITIES[city].neighborhoods.map((q) => (
+                        <SelectItem key={q} value={q}>{q}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    💡 Sélectionnez un quartier ou cliquez directement sur la carte
+                  </p>
+                </div>
+              )}
+
+              {!BENIN_CITIES[city]?.neighborhoods && (
+                <p className="text-xs text-muted-foreground italic">
+                  📍 Cliquez sur la carte pour sélectionner la position exacte
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Section de localisation */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <Label>Localisation GPS</Label>
+              <Button 
+                type="button" 
+                variant="outline" 
+                size="sm" 
+                onClick={handleGetLocation}
+                className="gap-2"
+              >
+                <Navigation className="h-4 w-4" />
+                Géolocalisation auto.
+              </Button>
+            </div>
+
+            {/* Carte interactive */}
+            <LocationPickerMap
+              latitude={latitude}
+              longitude={longitude}
+              city={city}
+              neighborhood={neighborhood}
+              onLocationSelect={handleMapLocationSelect}
+              height="350px"
+              showCityMarkers={true} // Affiche les quartiers sur la carte
             />
+
+            {/* Informations de position */}
+            {latitude && longitude && (
+              <div className="p-3 bg-muted/50 rounded-lg border border-muted">
+                <p className="text-sm font-medium mb-1">📍 Position actuelle :</p>
+                <p className="text-xs text-muted-foreground">
+                  Latitude: {latitude.toFixed(6)}, Longitude: {longitude.toFixed(6)}
+                </p>
+                {city && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Ville: {city}
+                    {neighborhood && ` • Quartier: ${neighborhood}`}
+                  </p>
+                )}
+              </div>
+            )}
+
+            <p className="text-xs text-muted-foreground">
+              💡 Cliquez sur la carte pour sélectionner manuellement une position ou utilisez la géolocalisation automatique
+            </p>
           </div>
 
           <div className="space-y-2">
@@ -298,58 +511,6 @@ export function ReportForm() {
                 )}
               </label>
             </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label>Note Audio (optionnel)</Label>
-            <div className="flex items-center gap-3">
-              {!audioUrl ? (
-                <Button
-                  type="button"
-                  variant={isRecording ? "destructive" : "outline"}
-                  className="gap-2"
-                  onClick={isRecording ? stopRecording : startRecording}
-                >
-                  {isRecording ? (
-                    <>
-                      <StopCircle className="h-4 w-4" />
-                      Arrêter l'enregistrement
-                    </>
-                  ) : (
-                    <>
-                      <Mic className="h-4 w-4" />
-                      Enregistrer une note audio
-                    </>
-                  )}
-                </Button>
-              ) : (
-                <div className="flex items-center gap-3 w-full p-3 bg-muted rounded-lg">
-                  <audio controls src={audioUrl!} className="flex-1" />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={deleteAudio}
-                    className="text-destructive hover:text-destructive"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              )}
-            </div>
-            {isRecording && (
-              <p className="text-sm text-destructive animate-pulse">
-                🎙️ Enregistrement en cours...
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label>Localisation GPS</Label>
-            <Button type="button" variant="outline" className="w-full gap-2" onClick={handleGetLocation}>
-              <MapPin className="h-4 w-4" />
-              {latitude ? `📍 ${latitude.toFixed(4)}, ${longitude?.toFixed(4)}` : "Utiliser ma position actuelle"}
-            </Button>
           </div>
 
           <Button type="submit" className="w-full gap-2" size="lg" disabled={loading}>

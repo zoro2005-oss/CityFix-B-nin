@@ -5,7 +5,7 @@ import { StatusBadge } from "@/components/reports/StatusBadge";
 import { CommentsList } from "@/components/comments/CommentsList";
 import { useReportsBackend } from "@/hooks/useReportsBackend";
 import { useVote } from "@/hooks/useVote";
-import { useAuth } from "@/hooks/useAuthBackend";
+import { useCitizenAuth } from "@/hooks/useCitizenAuth";
 import { ScrollReveal } from "@/components/animations/ScrollReveal";
 import { CATEGORY_ICONS, CATEGORY_LABELS } from "@/types/report";
 import {
@@ -26,7 +26,7 @@ import { Loader2 } from "lucide-react";
 export default function ReportDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user } = useCitizenAuth();
   const { reports, loading } = useReportsBackend();
   const report = reports?.find((r) => r.id === id);
   const { hasVoted, toggleVote, isLoading: isVoting } = useVote(id!);

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { useAuth } from "@/hooks/useAuthBackend";
+import { useCitizenAuth } from "@/hooks/useCitizenAuth";
 import { Send } from "lucide-react";
 
 export function CommentForm({
@@ -11,7 +11,7 @@ export function CommentForm({
   onSubmit: (content: string) => void;
   isLoading: boolean;
 }) {
-  const { user } = useAuth();
+  const { user } = useCitizenAuth();
   const [content, setContent] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {

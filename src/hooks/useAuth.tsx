@@ -1,82 +1,183 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import type { User, Session } from "@supabase/supabase-js";
+import { createContext, useContext, useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+
+// ── Types ──────────────────────────────────────────────────────────────────────
+
+export type UserRole = "citizen" | "municipal_admin" | "super_admin";
+
+export interface User {
+  id: string;
+  email: string;
+  full_name?: string;
+  role?: UserRole;
+  phone?: string;
+  city?: string;
+}
 
 interface AuthContextType {
   user: User | null;
-  session: Session | null;
+  role: UserRole | null;
+  token: string | null;
   loading: boolean;
-  profile: { full_name: string; avatar_url: string | null; city: string | null } | null;
-  signUp: (email: string, password: string, fullName: string) => Promise<{ error: any }>;
-  signIn: (email: string, password: string) => Promise<{ error: any }>;
-  signOut: () => Promise<void>;
+  directorRequest?: any; // À implémenter plus tard si besoin
+  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signUp: (email: string, password: string, fullName: string) => Promise<{ error: string | null }>;
+  signOut: () => void;
+  isSuperAdmin: () => boolean;
+  isCitizen: () => boolean;
 }
+
+// ── Contexte ───────────────────────────────────────────────────────────────────
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [profile, setProfile] = useState<AuthContextType["profile"]>(null);
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
-  useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        setTimeout(() => fetchProfile(session.user.id), 0);
-      } else {
-        setProfile(null);
-      }
-    });
+// ── Provider (UN SEUL pour toute l'app) ───────────────────────────────────────
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.user) fetchProfile(session.user.id);
-      setLoading(false);
-    });
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  // Lecture synchrone du localStorage pour éviter le flash au premier render
+  const [user, setUser] = useState<User | null>(() => {
+    try {
+      const stored = localStorage.getItem("user");
+      return stored ? JSON.parse(stored) : null;
+    } catch {
+      return null;
+    }
+  });
 
-    return () => subscription.unsubscribe();
-  }, []);
+  const [role, setRole] = useState<UserRole | null>(() => {
+    return localStorage.getItem("role") as UserRole | null;
+  });
 
-  const fetchProfile = async (userId: string) => {
-    const { data } = await supabase
-      .from("profiles")
-      .select("full_name, avatar_url, city")
-      .eq("user_id", userId)
-      .single();
-    if (data) setProfile(data);
-  };
+  const [token, setToken] = useState<string | null>(() => {
+    return localStorage.getItem("token");
+  });
 
-  const signUp = async (email: string, password: string, fullName: string) => {
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { full_name: fullName },
-        emailRedirectTo: window.location.origin,
-      },
-    });
-    return { error };
-  };
+  const [loading, setLoading] = useState(false);
 
+  const navigate = useNavigate();
+
+  // ── Connexion ────────────────────────────────────────────────────────────────
   const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return { error };
+    try {
+      setLoading(true);
+      const res = await fetch(`${API_URL}/auth/signin`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setLoading(false);
+        return { error: data.error || "Email ou mot de passe incorrect" };
+      }
+
+      // Récupérer le profil pour connaître le rôle
+      const profileRes = await fetch(`${API_URL}/users/profile`, {
+        headers: { "Authorization": `Bearer ${data.token}` },
+      });
+
+      let userRole: UserRole = "citizen";
+      
+      if (profileRes.ok) {
+        const profile = await profileRes.json();
+        const adminRole = profile.roles?.find(
+          (r: any) => r.role === 'super_admin' || r.role === 'municipal_admin'
+        );
+        userRole = adminRole?.role || "citizen";
+      }
+
+      // Vérification : si on est sur /superadmin et que le rôle n'est pas super_admin
+      if (window.location.pathname.includes("/superadmin") && userRole !== "super_admin") {
+        setLoading(false);
+        return { error: "Accès réservé aux super administrateurs" };
+      }
+
+      // Sauvegarder la session
+      _saveSession(data.token, data.user, userRole);
+      setLoading(false);
+
+      // Redirection selon le rôle
+      if (userRole === "super_admin") {
+        navigate("/superadmin/dashboard");
+      } else {
+        navigate("/");
+      }
+
+      return { error: null };
+    } catch {
+      setLoading(false);
+      return { error: "Erreur réseau. Vérifiez votre connexion." };
+    }
   };
 
-  const signOut = async () => {
-    await supabase.auth.signOut();
+  // ── Inscription ──────────────────────────────────────────────────────────────
+  const signUp = async (email: string, password: string, fullName: string) => {
+    try {
+      setLoading(true);
+      const res = await fetch(`${API_URL}/auth/signup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, full_name: fullName }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setLoading(false);
+        return { error: data.error || "Erreur lors de l'inscription" };
+      }
+
+      _saveSession(data.token, data.user, "citizen");
+      setLoading(false);
+      navigate("/");
+      return { error: null };
+    } catch {
+      setLoading(false);
+      return { error: "Erreur réseau. Vérifiez votre connexion." };
+    }
+  };
+
+  // ── Déconnexion ──────────────────────────────────────────────────────────────
+  const signOut = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    localStorage.removeItem("role");
+    setUser(null);
+    setToken(null);
+    setRole(null);
+    navigate("/connexion");
+  };
+
+  // ── Helpers ──────────────────────────────────────────────────────────────────
+  const isSuperAdmin = () => role === "super_admin";
+  const isCitizen    = () => role === "citizen" || role === "municipal_admin" || role === null;
+
+  // ── Sauvegarde session ───────────────────────────────────────────────────────
+  const _saveSession = (tok: string, u: User, r: UserRole) => {
+    localStorage.setItem("token", tok);
+    localStorage.setItem("user", JSON.stringify(u));
+    localStorage.setItem("role", r);
+    setToken(tok);
+    setUser(u);
+    setRole(r);
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, profile, signUp, signIn, signOut }}>
+    <AuthContext.Provider value={{
+      user, role, token, loading, directorRequest: undefined,
+      signIn, signUp, signOut,
+      isSuperAdmin, isCitizen,
+    }}>
       {children}
     </AuthContext.Provider>
   );
 }
+
+// ── Hook unique exporté ────────────────────────────────────────────────────────
 
 export function useAuth() {
   const ctx = useContext(AuthContext);

@@ -1,7 +1,8 @@
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { MapPin, Plus, User, BarChart3, LogOut, List } from "lucide-react";
-import { useAuth } from "@/hooks/useAuthBackend";
+import { useCitizenAuth } from "@/hooks/useCitizenAuth";
 import { toast } from "sonner";
 
 const publicNavLinks = [
@@ -17,13 +18,43 @@ const privateNavLinks = [
 
 export function Header() {
   const location = useLocation();
-  const { user, signOut } = useAuth();
+  const { user, signOut } = useCitizenAuth();
 
   const navLinks = user ? [...publicNavLinks, ...privateNavLinks] : publicNavLinks;
 
   const handleSignOut = async () => {
     await signOut();
     toast.success("Déconnexion réussie");
+  };
+
+  const getRoleBadge = (role?: string) => {
+    if (!role) return null;
+    
+    if (role === "municipal_admin") {
+      return (
+        <div className="inline-flex items-center gap-1.5 bg-gradient-to-r from-indigo-500 to-purple-500 text-white px-3 py-1 rounded-full text-xs font-bold shadow-md">
+          <span>🏛️ MUNICIPAL ADMIN</span>
+        </div>
+      );
+    }
+    
+    if (role === "citizen") {
+      return (
+        <div className="inline-flex items-center gap-1.5 bg-gradient-to-r from-green-400 to-emerald-500 text-white px-3 py-1 rounded-full text-xs font-bold shadow-md">
+          <span>👥 CITOYEN</span>
+        </div>
+      );
+    }
+    
+    if (role === "super_admin") {
+      return (
+        <div className="inline-flex items-center gap-1.5 bg-gradient-to-r from-red-500 to-pink-600 text-white px-3 py-1 rounded-full text-xs font-bold shadow-md animate-pulse">
+          <span>🛡️ SUPER ADMIN</span>
+        </div>
+      );
+    }
+    
+    return null;
   };
 
   return (
@@ -57,10 +88,20 @@ export function Header() {
         {/* Desktop actions */}
         <div className="hidden items-center gap-2 lg:flex">
           {user ? (
-            <Button variant="outline" size="sm" className="gap-2" onClick={handleSignOut}>
-              <LogOut className="h-4 w-4" />
-              Déconnexion
-            </Button>
+            <>
+              <div className="flex items-center gap-3 border-r pr-4 bg-gradient-to-r from-gray-50 to-blue-50 px-4 py-2 rounded-lg shadow-sm">
+                <div className="flex flex-col items-end">
+                  <p className="text-sm font-bold text-gray-900">
+                    {user.full_name || user.email}
+                  </p>
+                  {getRoleBadge(user.role)}
+                </div>
+              </div>
+              <Button variant="outline" size="sm" className="gap-2" onClick={handleSignOut}>
+                <LogOut className="h-4 w-4" />
+                Déconnexion
+              </Button>
+            </>
           ) : (
             <>
               <Link to="/connexion">
@@ -82,9 +123,17 @@ export function Header() {
         {/* Mobile - Juste le bouton de déconnexion si connecté */}
         <div className="flex items-center gap-2 lg:hidden">
           {user && (
-            <Button variant="outline" size="sm" className="gap-2" onClick={handleSignOut}>
-              <LogOut className="h-4 w-4" />
-            </Button>
+            <>
+              <div className="text-right hidden sm:block bg-gradient-to-r from-gray-50 to-blue-50 px-3 py-1.5 rounded-lg shadow-sm">
+                <p className="text-xs font-bold text-gray-900">
+                  {user.full_name || user.email}
+                </p>
+                {getRoleBadge(user.role)}
+              </div>
+              <Button variant="outline" size="sm" className="gap-2" onClick={handleSignOut}>
+                <LogOut className="h-4 w-4" />
+              </Button>
+            </>
           )}
         </div>
 

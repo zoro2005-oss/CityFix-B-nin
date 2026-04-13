@@ -1,0 +1,378 @@
+import { useNavigate, useLocation } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { 
+  LayoutDashboard, 
+  ClipboardList, 
+  UserCheck, 
+  BarChart3,
+  Users,
+  Settings,
+  LogOut,
+  X,
+  MapPin,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  CheckCircle,
+  XCircle,
+  Building2
+} from "lucide-react";
+import { toast } from "sonner";
+import { useState } from "react";
+
+interface Stats {
+  directorRequests?: number;
+}
+
+interface SidebarProps {
+  isOpen: boolean;
+  onClose: () => void;
+  stats?: Stats | null;
+}
+
+export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [openMenus, setOpenMenus] = useState<{[key: string]: boolean}>({
+    signalements: false,
+    agences: false,
+  });
+
+  const handleLogout = () => {
+    localStorage.removeItem("authToken");
+    localStorage.removeItem("userRole");
+    localStorage.removeItem("userId");
+    toast.success("Déconnexion réussie");
+    navigate("/superadmin");
+    onClose();
+  };
+
+  const toggleMenu = (menu: string) => {
+    setOpenMenus(prev => ({ ...prev, [menu]: !prev[menu] }));
+  };
+
+  // Vérifier si un sous-menu est actif
+  const isSignalementsActive = 
+    location.pathname === "/superadmin/signalements" ||
+    location.pathname.includes("/superadmin/signalements/");
+  
+  const isAgencesActive = 
+    location.pathname === "/superadmin/agences" ||
+    location.pathname.includes("/superadmin/agences/");
+
+  const navItems = [
+    {
+      icon: LayoutDashboard,
+      label: "Tableau de bord",
+      path: "/superadmin/dashboard",
+      active: location.pathname === "/superadmin/dashboard",
+    },
+    {
+      icon: ClipboardList,
+      label: "Signalements",
+      path: "/superadmin/signalements",
+      active: location.pathname === "/superadmin/signalements",
+    },
+    {
+      icon: UserCheck,
+      label: "Agences de service",
+      path: "/superadmin/agences",
+      active: location.pathname === "/superadmin/agences" || location.pathname.includes("/superadmin/agences/"),
+      badge: stats?.directorRequests ?? 0,
+    },
+    {
+      icon: Users,
+      label: "Utilisateurs",
+      path: "/superadmin/utilisateurs",
+      active: location.pathname === "/superadmin/utilisateurs",
+    },
+    {
+      icon: BarChart3,
+      label: "Statistiques",
+      path: "/superadmin/statistiques",
+      active: location.pathname === "/superadmin/statistiques",
+    },
+    {
+      icon: Settings,
+      label: "Paramètres",
+      path: "/superadmin/parametres",
+      active: location.pathname === "/superadmin/parametres",
+    },
+  ];
+
+  return (
+    <>
+      {/* Overlay pour mobile */}
+      {isOpen && (
+        <div 
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          onClick={onClose}
+        />
+      )}
+
+      {/* Sidebar */}
+      <aside className={`fixed left-0 top-0 h-full w-64 bg-card shadow-xl border-r border-primary/20 transform transition-transform duration-300 z-50 ${
+        isOpen ? 'translate-x-0' : '-translate-x-full'
+      } lg:translate-x-0`}>
+        
+        {/* Header */}
+        <div className="p-6 border-b border-primary/20">
+          <div className="flex items-center justify-between">
+            {/* Logo CityFix Benin - IDENTIQUE au site principal */}
+            <div className="flex items-center gap-2">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary flex-shrink-0 shadow-lg">
+                <MapPin className="h-5 w-5 text-primary-foreground" />
+              </div>
+              <div>
+                <span className="font-display text-xl font-bold tracking-tight text-foreground block">
+                  CityFix <span className="text-primary">Bénin</span>
+                </span>
+                <span className="text-xs text-muted-foreground font-medium block mt-0.5">
+                  Super Admin
+                </span>
+              </div>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onClose}
+              className="lg:hidden"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+
+        {/* Navigation */}
+        <nav className="p-4 space-y-2">
+          {/* Tableau de bord */}
+          <button
+            onClick={() => {
+              navigate("/superadmin/dashboard");
+              onClose();
+            }}
+            className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
+              location.pathname === "/superadmin/dashboard"
+                ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-md' 
+                : 'text-foreground hover:bg-primary/10'
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <LayoutDashboard className={`h-5 w-5 ${location.pathname === "/superadmin/dashboard" ? 'text-white' : 'text-muted-foreground'}`} />
+              <span className="font-medium">Tableau de bord</span>
+            </div>
+          </button>
+
+          {/* Signalements - Menu déroulant OPTIMISÉ */}
+          <div>
+            <button
+              onClick={() => toggleMenu('signalements')}
+              className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
+                isSignalementsActive 
+                  ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-md' 
+                  : 'text-foreground hover:bg-primary/10'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <ClipboardList className={`h-5 w-5 ${isSignalementsActive ? 'text-white' : 'text-muted-foreground'}`} />
+                <span className="font-medium">Signalements</span>
+              </div>
+              <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${openMenus.signalements || isSignalementsActive ? 'rotate-0' : '-rotate-90'}`} />
+            </button>
+            
+            {/* Sous-menu avec animation fluide */}
+            <div className={`overflow-hidden transition-all duration-200 ease-in-out ${
+              openMenus.signalements || isSignalementsActive ? 'max-h-48 opacity-100 mt-2' : 'max-h-0 opacity-0'
+            }`}>
+              <div className="ml-4 space-y-1">
+                <button
+                  onClick={() => {
+                    navigate("/superadmin/signalements?filter=pending");
+                    onClose();
+                  }}
+                  className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-colors ${
+                    location.pathname === "/superadmin/signalements" && location.search === "?filter=pending"
+                      ? 'bg-primary/20 text-primary font-semibold border-l-2 border-primary'
+                      : 'text-foreground hover:bg-primary/10'
+                  }`}
+                >
+                  <Clock className="w-4 h-4" />
+                  En attente
+                </button>
+                <button
+                  onClick={() => {
+                    navigate("/superadmin/signalements?filter=validated");
+                    onClose();
+                  }}
+                  className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-colors ${
+                    location.pathname === "/superadmin/signalements" && location.search === "?filter=validated"
+                      ? 'bg-primary/20 text-primary font-semibold border-l-2 border-primary'
+                      : 'text-foreground hover:bg-primary/10'
+                  }`}
+                >
+                  <CheckCircle className="w-4 h-4" />
+                  Validé
+                </button>
+                <button
+                  onClick={() => {
+                    navigate("/superadmin/signalements?filter=rejected");
+                    onClose();
+                  }}
+                  className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-colors ${
+                    location.pathname === "/superadmin/signalements" && location.search === "?filter=rejected"
+                      ? 'bg-primary/20 text-primary font-semibold border-l-2 border-primary'
+                      : 'text-foreground hover:bg-primary/10'
+                  }`}
+                >
+                  <XCircle className="w-4 h-4" />
+                  Rejeté
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Agences - Menu déroulant OPTIMISÉ */}
+          <div>
+            <button
+              onClick={() => toggleMenu('agences')}
+              className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
+                isAgencesActive 
+                  ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-md' 
+                  : 'text-foreground hover:bg-primary/10'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <UserCheck className={`h-5 w-5 ${isAgencesActive ? 'text-white' : 'text-muted-foreground'}`} />
+                <span className="font-medium">Agence</span>
+              </div>
+              <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${openMenus.agences || isAgencesActive ? 'rotate-0' : '-rotate-90'}`} />
+              {stats?.directorRequests !== undefined && stats.directorRequests > 0 && (
+                <span className={`px-2 py-1 rounded-full text-xs font-bold ${
+                  isAgencesActive ? 'bg-white text-primary' : 'bg-primary text-white'
+                }`}>
+                  {stats.directorRequests}
+                </span>
+              )}
+            </button>
+            
+            {/* Sous-menu avec animation fluide */}
+            <div className={`overflow-hidden transition-all duration-200 ease-in-out ${
+              openMenus.agences || isAgencesActive ? 'max-h-48 opacity-100 mt-2' : 'max-h-0 opacity-0'
+            }`}>
+              <div className="ml-4 space-y-1">
+                <button
+                  onClick={() => {
+                    navigate("/superadmin/agences?filter=pending");
+                    onClose();
+                  }}
+                  className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-colors ${
+                    location.search === "?filter=pending"
+                      ? 'bg-primary/20 text-primary font-semibold border-l-2 border-primary'
+                      : 'text-foreground hover:bg-primary/10'
+                  }`}
+                >
+                  <Clock className="w-4 h-4" />
+                  En attente
+                </button>
+                <button
+                  onClick={() => {
+                    navigate("/superadmin/agences?filter=validated");
+                    onClose();
+                  }}
+                  className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-colors ${
+                    location.search === "?filter=validated"
+                      ? 'bg-primary/20 text-primary font-semibold border-l-2 border-primary'
+                      : 'text-foreground hover:bg-primary/10'
+                  }`}
+                >
+                  <CheckCircle className="w-4 h-4" />
+                  Validé
+                </button>
+                <button
+                  onClick={() => {
+                    navigate("/superadmin/agences?filter=rejected");
+                    onClose();
+                  }}
+                  className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-colors ${
+                    location.search === "?filter=rejected"
+                      ? 'bg-primary/20 text-primary font-semibold border-l-2 border-primary'
+                      : 'text-foreground hover:bg-primary/10'
+                  }`}
+                >
+                  <XCircle className="w-4 h-4" />
+                  Rejeté
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Utilisateurs */}
+          <button
+            onClick={() => {
+              navigate("/superadmin/utilisateurs");
+              onClose();
+            }}
+            className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
+              location.pathname === "/superadmin/utilisateurs"
+                ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-md' 
+                : 'text-foreground hover:bg-primary/10'
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <Users className={`h-5 w-5 ${location.pathname === "/superadmin/utilisateurs" ? 'text-white' : 'text-muted-foreground'}`} />
+              <span className="font-medium">Utilisateurs</span>
+            </div>
+          </button>
+
+          {/* Statistiques */}
+          <button
+            onClick={() => {
+              navigate("/superadmin/statistiques");
+              onClose();
+            }}
+            className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
+              location.pathname === "/superadmin/statistiques"
+                ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-md' 
+                : 'text-foreground hover:bg-primary/10'
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <BarChart3 className={`h-5 w-5 ${location.pathname === "/superadmin/statistiques" ? 'text-white' : 'text-muted-foreground'}`} />
+              <span className="font-medium">Statistiques</span>
+            </div>
+          </button>
+
+          {/* Paramètres */}
+          <button
+            onClick={() => {
+              navigate("/superadmin/parametres");
+              onClose();
+            }}
+            className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
+              location.pathname === "/superadmin/parametres"
+                ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-md' 
+                : 'text-foreground hover:bg-primary/10'
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <Settings className={`h-5 w-5 ${location.pathname === "/superadmin/parametres" ? 'text-white' : 'text-muted-foreground'}`} />
+              <span className="font-medium">Paramètres</span>
+            </div>
+          </button>
+        </nav>
+
+        {/* Logout */}
+        <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-primary/20">
+          <Button
+            onClick={handleLogout}
+            variant="outline"
+            className="w-full gap-2 border-destructive/30 text-destructive hover:bg-destructive/10"
+          >
+            <LogOut className="h-4 w-4" />
+            Déconnexion
+          </Button>
+        </div>
+      </aside>
+    </>
+  );
+}
