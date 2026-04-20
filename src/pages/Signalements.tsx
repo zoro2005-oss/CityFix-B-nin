@@ -17,7 +17,16 @@ export default function Signalements() {
   const [selectedCategory, setSelectedCategory] = useState<ReportCategory | "all">("all");
   const [selectedStatus, setSelectedStatus] = useState<ReportStatus | "all">("all");
 
-  const filteredReports = (reports || []).filter((report) => {
+  // Filtrer UNIQUEMENT les signalements validés (confirmed, resolved, in_progress)
+  // On ne montre pas les pending/rejected au public
+  const validatedReports = (reports || []).filter(r => 
+    r.status === 'confirmed' || 
+    r.status === 'resolved' || 
+    r.status === 'in_progress'
+  );
+
+  // Appliquer les filtres de recherche sur les signalements validés
+  const filteredReports = validatedReports.filter((report) => {
     const matchesSearch =
       report.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       report.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -30,7 +39,14 @@ export default function Signalements() {
   });
 
   const categories = Object.entries(CATEGORY_LABELS) as [ReportCategory, string][];
-  const statuses = Object.entries(STATUS_LABELS) as [ReportStatus, string][];
+  
+  // Options de statut visibles publiquement uniquement
+  // On n'affiche pas "pending", "reported" ou "rejected" car ce sont des statuts internes
+  const statusOptions = [
+    { value: "all", label: "Tous les statuts" },
+    { value: "confirmed", label: "Confirmé" },
+    { value: "resolved", label: "Résolu" },
+  ];
 
   return (
     <Layout>
@@ -87,10 +103,9 @@ export default function Signalements() {
                   onChange={(e) => setSelectedStatus(e.target.value as ReportStatus | "all")}
                   className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
                 >
-                  <option value="all">Tous les statuts</option>
-                  {statuses.map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {label}
+                  {statusOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
                     </option>
                   ))}
                 </select>

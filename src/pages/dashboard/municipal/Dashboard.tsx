@@ -1,12 +1,12 @@
 import { ScrollReveal } from "@/components/animations/ScrollReveal";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useReports } from "@/hooks/useReports";
-import { CATEGORY_ICONS, STATUS_LABELS } from "@/types/report";
-import { FileText, MapPin, Calendar, CheckCircle, XCircle, Clock } from "lucide-react";
-import { format } from "date-fns";
-import { fr } from "date-fns/locale";
+import { SignalementCard } from "@/components/dashboard/SignalementCard";
+import { useMunicipalReports } from "@/hooks/useMunicipalReports";
+import { useCitizenAuth } from "@/hooks/useCitizenAuth";
+import { FileText, CheckCircle, Clock } from "lucide-react";
+import { toast } from "sonner";
+import { useState } from "react";
 
 interface ZoneReport {
   id: string;
@@ -15,16 +15,85 @@ interface ZoneReport {
   status: string;
   createdAt: string;
   city: string;
+  description?: string;
+  imageUrl?: string;
 }
 
 export default function DashboardMunicipalAdmin() {
-  const { data: reports = [] } = useReports();
+  const { reports: zoneReports, loading, refetch, updateStatus } = useMunicipalReports();
+  const { user } = useCitizenAuth();
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+
+  // Status label mapping
+  const statusLabelMap: Record<string, string> = {
+    reported: "Signalé",
+    pending: "En attente",
+    in_progress: "En cours",
+    confirmed: "Confirmé",
+    resolved: "Résolu",
+    rejected: "Rejeté"
+  };
+
+  // Status badge color mapping
+  const getStatusBadgeClass = (status: string) => {
+    const baseClass = "inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold transition-all";
+    const statusClasses: Record<string, string> = {
+      reported: "bg-yellow-100 text-yellow-800 border border-yellow-200",
+      pending: "bg-amber-100 text-amber-800 border border-amber-200",
+      in_progress: "bg-blue-100 text-blue-800 border border-blue-200",
+      confirmed: "bg-green-100 text-green-800 border border-green-200",
+      resolved: "bg-emerald-500 text-white border border-emerald-600",
+      rejected: "bg-red-100 text-red-800 border border-red-200"
+    };
+    return `${baseClass} ${statusClasses[status] || statusClasses.reported}`;
+  };
 
   // Stats de la zone
-  const zoneReports = reports;
-  const pendingCount = zoneReports.filter(r => r.status === 'reported').length;
+  const confirmedCount = zoneReports.filter(r => r.status === 'confirmed').length;
   const inProgressCount = zoneReports.filter(r => r.status === 'in_progress').length;
   const resolvedCount = zoneReports.filter(r => r.status === 'resolved').length;
+
+  // Filtrer par sections workflow
+  const reportsToHandle = zoneReports.filter(r => r.status === 'confirmed'); // À traiter
+  const reportsInProgress = zoneReports.filter(r => r.status === 'in_progress'); // En cours
+  const reportsResolved = zoneReports.filter(r => r.status === 'resolved'); // Résolus
+
+  console.log('📊 Zone Reports:', zoneReports);
+  console.log('👤 User:', user);
+  console.log('✅ Confirmed:', confirmedCount, reportsToHandle);
+
+  // Mettre à jour le statut vers "resolved"
+  const handleResolve = async (reportId: string) => {
+    if (!user) return;
+    
+    try {
+      setUpdatingId(reportId);
+      await updateStatus(reportId, 'resolved');
+      toast.success("✅ Signalement marqué comme résolu");
+    } catch (error: any) {
+      toast.error(error.message || "Erreur lors de la mise à jour");
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  // Mettre à jour le statut vers "in_progress"
+  const handleInProgress = async (reportId: string) => {
+    if (!user) return;
+    
+    try {
+      setUpdatingId(reportId);
+      await updateStatus(reportId, 'in_progress');
+      toast.success("🔧 Signalement marqué comme en cours");
+    } catch (error: any) {
+      toast.error(error.message || "Erreur lors de la mise à jour");
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  // Report Card Component (now using the centralized SignalementCard)
+  // This is no longer needed - we use SignalementCard from components/dashboard
 
   return (
     <div className="space-y-6">
@@ -60,8 +129,8 @@ export default function DashboardMunicipalAdmin() {
                 <Clock className="h-6 w-6 text-yellow-600" />
               </div>
               <div>
-                <p className="font-display text-2xl font-bold">{pendingCount}</p>
-                <p className="text-sm text-muted-foreground">En attente</p>
+                <p className="font-display text-2xl font-bold">{confirmedCount}</p>
+                <p className="text-sm text-muted-foreground">À traiter</p>
               </div>
             </CardContent>
           </Card>
@@ -96,45 +165,158 @@ export default function DashboardMunicipalAdmin() {
         </ScrollReveal>
       </div>
 
-      {/* Derniers signalements */}
+      {/* SECTION 1: SIGNALEMENTS À TRAITER (confirmed) */}
       <ScrollReveal delay={0.4}>
-        <Card>
-          <CardHeader>
-            <CardTitle>Derniers signalements</CardTitle>
+        <Card className="border-2 shadow-lg border-yellow-200">
+          <CardHeader className="bg-gradient-to-r from-yellow-50 to-amber-50 border-b">
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="text-xl font-display flex items-center gap-2">
+                  <span className="text-2xl">📋</span>
+                  Signalements à traiter
+                </CardTitle>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {confirmedCount} signalement{confirmedCount !== 1 ? 's' : ''} valides par le SuperAdmin
+                </p>
+              </div>
+              <Badge className="bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-1">
+                {confirmedCount}
+              </Badge>
+            </div>
           </CardHeader>
-          <CardContent>
-            {zoneReports.length === 0 ? (
-              <p className="text-center text-muted-foreground py-8">Aucun signalement dans votre zone</p>
+          <CardContent className="p-0">
+            {loading ? (
+              <div className="flex items-center justify-center py-12">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+              </div>
+            ) : reportsToHandle.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-12 text-center">
+                <CheckCircle className="h-12 w-12 text-green-500 mb-3" />
+                <p className="text-muted-foreground">Aucun signalement à traiter pour le moment</p>
+              </div>
             ) : (
-              <div className="space-y-4">
-                {zoneReports.slice(0, 5).map((report) => (
-                  <div key={report.id} className="flex items-start justify-between gap-4 p-4 rounded-lg border bg-card hover:bg-accent/50 transition-colors">
-                    <div className="flex items-start gap-3 flex-1">
-                      <div className="flex h-10 w-10 rounded-lg bg-primary/10 items-center justify-center flex-shrink-0">
-                        {CATEGORY_ICONS[report.category as keyof typeof CATEGORY_ICONS]}
-                      </div>
-                      <div className="flex-1">
-                        <h4 className="font-medium mb-1">{report.title}</h4>
-                        <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                          <span className="flex items-center gap-1">
-                            <MapPin className="h-3 w-3" />
-                            {report.city}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <Calendar className="h-3 w-3" />
-                            {report.createdAt ? format(new Date(report.createdAt), 'dd MMM yyyy', { locale: fr }) : 'Date inconnue'}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                    <Badge variant={
-                      report.status === 'resolved' ? 'default' :
-                      report.status === 'in_progress' ? 'secondary' :
-                      'outline'
-                    }>
-                      {STATUS_LABELS[report.status as keyof typeof STATUS_LABELS]}
-                    </Badge>
-                  </div>
+              <div className="grid gap-4 p-6">
+                {reportsToHandle.map((report) => (
+                  <SignalementCard
+                    key={report.id}
+                    id={report.id}
+                    title={report.title}
+                    description={report.description}
+                    category={report.category}
+                    status={report.status}
+                    city={report.city}
+                    createdAt={report.createdAt}
+                    imageUrl={report.imageUrl}
+                    actionLabel="Prendre en charge"
+                    actionStatus="in_progress"
+                    onAction={() => handleInProgress(report.id)}
+                    isLoading={updatingId === report.id}
+                    showAction={true}
+                    statusLabelMap={statusLabelMap}
+                    getStatusBadgeClass={getStatusBadgeClass}
+                  />
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </ScrollReveal>
+
+      {/* SECTION 2: EN COURS DE TRAITEMENT (in_progress) */}
+      <ScrollReveal delay={0.5}>
+        <Card className="border-2 shadow-lg border-blue-200">
+          <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 border-b">
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="text-xl font-display flex items-center gap-2">
+                  <span className="text-2xl">🔧</span>
+                  En cours de traitement
+                </CardTitle>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {inProgressCount} signalement{inProgressCount !== 1 ? 's' : ''} en cours de résolution
+                </p>
+              </div>
+              <Badge className="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1">
+                {inProgressCount}
+              </Badge>
+            </div>
+          </CardHeader>
+          <CardContent className="p-0">
+            {reportsInProgress.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-12 text-center">
+                <Clock className="h-12 w-12 text-blue-400 mb-3" />
+                <p className="text-muted-foreground">Aucun signalement en cours</p>
+              </div>
+            ) : (
+              <div className="grid gap-4 p-6">
+                {reportsInProgress.map((report) => (
+                  <SignalementCard
+                    key={report.id}
+                    id={report.id}
+                    title={report.title}
+                    description={report.description}
+                    category={report.category}
+                    status={report.status}
+                    city={report.city}
+                    createdAt={report.createdAt}
+                    imageUrl={report.imageUrl}
+                    actionLabel="Marquer résolu"
+                    actionStatus="resolved"
+                    onAction={() => handleResolve(report.id)}
+                    isLoading={updatingId === report.id}
+                    showAction={true}
+                    statusLabelMap={statusLabelMap}
+                    getStatusBadgeClass={getStatusBadgeClass}
+                  />
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </ScrollReveal>
+
+      {/* SECTION 3: RÉSOLUS (resolved) */}
+      <ScrollReveal delay={0.6}>
+        <Card className="border-2 shadow-lg border-green-200">
+          <CardHeader className="bg-gradient-to-r from-green-50 to-emerald-50 border-b">
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="text-xl font-display flex items-center gap-2">
+                  <span className="text-2xl">✅</span>
+                  Résolus
+                </CardTitle>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {resolvedCount} signalement{resolvedCount !== 1 ? 's' : ''} resolus
+                </p>
+              </div>
+              <Badge className="bg-green-500 hover:bg-green-600 text-white px-3 py-1">
+                {resolvedCount}
+              </Badge>
+            </div>
+          </CardHeader>
+          <CardContent className="p-0">
+            {reportsResolved.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-12 text-center">
+                <FileText className="h-12 w-12 text-gray-400 mb-3" />
+                <p className="text-muted-foreground">Aucun signalement résolu pour le moment</p>
+              </div>
+            ) : (
+              <div className="grid gap-4 p-6">
+                {reportsResolved.map((report) => (
+                  <SignalementCard
+                    key={report.id}
+                    id={report.id}
+                    title={report.title}
+                    description={report.description}
+                    category={report.category}
+                    status={report.status}
+                    city={report.city}
+                    createdAt={report.createdAt}
+                    imageUrl={report.imageUrl}
+                    showAction={false}
+                    statusLabelMap={statusLabelMap}
+                    getStatusBadgeClass={getStatusBadgeClass}
+                  />
                 ))}
               </div>
             )}

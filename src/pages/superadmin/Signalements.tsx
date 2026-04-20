@@ -20,6 +20,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSuperAdminAuth } from "@/hooks/useSuperAdminAuth";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 
 interface Report {
   id: string;
@@ -43,6 +45,12 @@ export default function SuperAdminSignalements() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"pending" | "validated" | "rejected">("pending");
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  
+  // Rejection modal state
+  const [showRejectModal, setShowRejectModal] = useState(false);
+  const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
+  const [rejectionReason, setRejectionReason] = useState("");
+  const [isRejecting, setIsRejecting] = useState(false);
 
   const filterOptions = [
     { key: "pending", label: "En attente" },
@@ -78,6 +86,8 @@ export default function SuperAdminSignalements() {
 
       if (response.ok) {
         const data = await response.json();
+        console.log("📊 REPORTS CHARGÉS:", data.length, "signalements");
+        console.log("📊 Détail des statuts:", data.map((r: any) => ({ id: r.id, status: r.status, title: r.title })));
         setReports(data);
       } else {
         toast.error("Impossible de charger les signalements");
@@ -91,50 +101,111 @@ export default function SuperAdminSignalements() {
   };
 
   const handleConfirm = async (reportId: string) => {
-    if (!token) return;
+    console.log("🔥 CLICK VALIDATE - ID:", reportId);
+    
+    if (!token) {
+      console.log("❌ PAS DE TOKEN");
+      return;
+    }
     
     try {
-      const response = await fetch(`http://localhost:3001/admin/reports/${reportId}/status`, {
+      const url = `http://localhost:3001/reports/${reportId}/validate`;
+      console.log("📡 FETCH URL:", url);
+      
+      const response = await fetch(url, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
         },
-        body: JSON.stringify({ status: "confirmed" }),
       });
+
+      console.log("✅ RESPONSE STATUS:", response.status);
 
       if (response.ok) {
         toast.success("✅ Signalement confirmé !");
+        console.log("🔄 RELOAD REPORTS...");
         loadReports();
       } else {
+        const errorData = await response.json();
+        console.log("❌ ERROR RESPONSE:", errorData);
         toast.error("Échec de la confirmation");
       }
     } catch (error) {
+      console.error("❌ ERREUR:", error);
       toast.error("Erreur lors de la confirmation");
     }
   };
 
-  const handleReject = async (reportId: string) => {
-    if (!token) return;
+  const handleReject = async (reportId: string, reason: string) => {
+    console.log("🔥 CLICK REJECT - ID:", reportId, "Reason:", reason);
+    
+    if (!token) {
+      console.log("❌ PAS DE TOKEN");
+      return;
+    }
     
     try {
-      const response = await fetch(`http://localhost:3001/admin/reports/${reportId}/status`, {
+      const url = `http://localhost:3001/reports/${reportId}/reject`;
+      console.log("📡 FETCH URL:", url);
+      
+      const response = await fetch(url, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
         },
-        body: JSON.stringify({ status: "rejected" }),
+        body: JSON.stringify({ rejection_reason: reason }),
       });
 
+      console.log("✅ RESPONSE STATUS:", response.status);
+
       if (response.ok) {
-        toast.success("❌ Signalement rejeté");
+        toast.success("❌ Signalement rejeté avec motif");
+        console.log("🔄 RELOAD REPORTS...");
         loadReports();
       } else {
+        const errorData = await response.json();
+        console.log("❌ ERROR RESPONSE:", errorData);
         toast.error("Échec du rejet");
       }
     } catch (error) {
+      console.error("❌ ERREUR:", error);
       toast.error("Erreur lors du rejet");
+    }
+  };
+
+  const handleConfirmReject = async () => {
+    console.log("🔍 handleConfirmReject called");
+    console.log("🔍 selectedReportId:", selectedReportId);
+    console.log("🔍 rejectionReason:", rejectionReason);
+    
+    if (!rejectionReason.trim()) {
+      toast.error("Veuillez écrire un motif de rejet");
+      return;
+    }
+    
+    if (rejectionReason.trim().length < 5) {
+      toast.error("Le motif doit contenir au moins 5 caractères");
+      return;
+    }
+    
+    if (!selectedReportId) {
+      toast.error("Erreur: aucun signalement sélectionné");
+      return;
+    }
+    
+    try {
+      setIsRejecting(true);
+      await handleReject(selectedReportId, rejectionReason.trim());
+      
+      // Reset modal
+      setShowRejectModal(false);
+      setRejectionReason("");
+      setSelectedReportId(null);
+    } catch (error) {
+      console.error("❌ Error in handleConfirmReject:", error);
+      toast.error("Erreur lors du rejet");
+    } finally {
+      setIsRejecting(false);
     }
   };
 
@@ -145,24 +216,39 @@ export default function SuperAdminSignalements() {
 
   // Filtrage avec useMemo pour optimiser les performances
   const filteredReports = useMemo(() => {
+    console.log("🔍 Filtrage - Filter actuel:", filter);
+    console.log("🔍 Total reports:", reports.length);
+    
+    let result: Report[] = [];
+    
     switch (filter) {
       case "pending":
-        return reports.filter(r => 
+        result = reports.filter(r => 
           r.status === "reported" || r.status === "pending"
         );
+        console.log("🔍 Filtre 'pending' - Trouvé:", result.length, "signalements");
+        console.log("🔍 Détail:", result.map(r => ({ id: r.id, status: r.status, title: r.title })));
+        break;
       case "validated":
-        return reports.filter(r => 
+        result = reports.filter(r => 
           r.status === "confirmed" || 
           r.status === "validated" || 
           r.status === "resolved"
         );
+        console.log("🔍 Filtre 'validated' - Trouvé:", result.length);
+        break;
       case "rejected":
-        return reports.filter(r => r.status === "rejected");
+        result = reports.filter(r => r.status === "rejected");
+        console.log("🔍 Filtre 'rejected' - Trouvé:", result.length);
+        break;
       default:
-        return reports.filter(r => 
+        result = reports.filter(r => 
           r.status === "reported" || r.status === "pending"
         );
+        console.log("🔍 Filtre default - Trouvé:", result.length);
     }
+    
+    return result;
   }, [reports, filter]);
 
   const getStatusBadge = (status: string) => {
@@ -377,7 +463,11 @@ export default function SuperAdminSignalements() {
                                 Valider
                               </button>
                               <button
-                                onClick={() => handleReject(report.id)}
+                                onClick={() => {
+                                  setSelectedReportId(report.id);
+                                  setRejectionReason("");
+                                  setShowRejectModal(true);
+                                }}
                                 className="flex items-center gap-1 px-3 py-1.5 bg-red-500 hover:bg-red-600 text-white text-xs font-medium rounded-lg transition-colors"
                                 title="Rejeter"
                               >
@@ -404,6 +494,72 @@ export default function SuperAdminSignalements() {
           )}
         </main>
       </div>
+      
+      {/* Rejection Modal */}
+      <Dialog open={showRejectModal} onOpenChange={setShowRejectModal}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-red-600">
+              <XCircle className="h-5 w-5" />
+              Rejeter le signalement
+            </DialogTitle>
+            <DialogDescription>
+              Veuillez indiquer le motif du rejet. Cette information sera visible par le citoyen.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="py-4">
+            <Textarea
+              placeholder="Expliquez pourquoi ce signalement est rejeté... (minimum 5 caractères)"
+              value={rejectionReason}
+              onChange={(e) => setRejectionReason(e.target.value)}
+              className="min-h-[120px] resize-none"
+              disabled={isRejecting}
+            />
+            <div className="mt-2 flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">
+                {rejectionReason.length} caractère{rejectionReason.length !== 1 ? 's' : ''}
+              </span>
+              {rejectionReason.length > 0 && rejectionReason.length < 5 && (
+                <span className="text-amber-600">
+                  Minimum 5 caractères requis
+                </span>
+              )}
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowRejectModal(false);
+                setRejectionReason("");
+                setSelectedReportId(null);
+              }}
+              disabled={isRejecting}
+            >
+              Annuler
+            </Button>
+            <Button
+              onClick={handleConfirmReject}
+              disabled={!rejectionReason.trim() || rejectionReason.trim().length < 5 || isRejecting}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              {isRejecting ? (
+                <>
+                  <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                  Rejet en cours...
+                </>
+              ) : (
+                <>
+                  <XCircle className="mr-2 h-4 w-4" />
+                  Confirmer le rejet
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
-  );
+  )
 }

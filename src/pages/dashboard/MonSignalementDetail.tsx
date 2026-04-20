@@ -3,7 +3,6 @@ import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/reports/StatusBadge";
 import { useReportsBackend } from "@/hooks/useReportsBackend";
-import { useCitizenAuth } from "@/hooks/useCitizenAuth";
 import { ScrollReveal } from "@/components/animations/ScrollReveal";
 import { CATEGORY_ICONS, CATEGORY_LABELS } from "@/types/report";
 import {
@@ -15,84 +14,21 @@ import {
   User,
   Mic,
   Edit2,
-  Save,
-  X,
+  AlertTriangle,
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
-import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
-import { useState } from "react";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 
 export default function MonSignalementDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { user } = useCitizenAuth();
   const { reports, loading } = useReportsBackend();
-  const [isEditing, setIsEditing] = useState(false);
-  const [editedTitle, setEditedTitle] = useState("");
-  const [editedDescription, setEditedDescription] = useState("");
-  const [editedAddress, setEditedAddress] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
 
   const report = reports?.find((r: any) => r.id === id);
 
-  // Initialiser les champs d'édition
-  useState(() => {
-    if (report) {
-      setEditedTitle(report.title);
-      setEditedDescription(report.description);
-      setEditedAddress(report.address);
-    }
-  });
-
-  const handleEdit = () => {
-    if (report) {
-      setEditedTitle(report.title);
-      setEditedDescription(report.description);
-      setEditedAddress(report.address);
-      setIsEditing(true);
-    }
-  };
-
-  const handleCancel = () => {
-    setIsEditing(false);
-  };
-
-  const handleSave = async () => {
-    if (!report || !user) return;
-
-    setIsSaving(true);
-    try {
-      const authToken = localStorage.getItem('authToken');
-      
-      const response = await fetch(`http://localhost:3001/reports/${id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': authToken ? `Bearer ${authToken}` : '',
-        },
-        body: JSON.stringify({
-          title: editedTitle,
-          description: editedDescription,
-          address: editedAddress,
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Erreur lors de la mise à jour');
-      }
-
-      toast.success("Signalement mis à jour avec succès !");
-      setIsEditing(false);
-    } catch (error: any) {
-      toast.error(error.message || "Erreur lors de l'enregistrement");
-    } finally {
-      setIsSaving(false);
-    }
+  const handleEditClick = () => {
+    navigate(`/signaler?edit=${id}`);
   };
 
   if (loading) {
@@ -183,45 +119,25 @@ export default function MonSignalementDetail() {
                   </div>
                   
                   {/* Bouton Modifier */}
-                  {!isEditing && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={handleEdit}
-                      className="gap-2"
-                    >
-                      <Edit2 className="h-4 w-4" />
-                      Modifier
-                    </Button>
-                  )}
+                  <Button
+                    className="gap-2"
+                    onClick={handleEditClick}
+                  >
+                    <Edit2 className="h-4 w-4" />
+                    Modifier
+                  </Button>
                 </div>
 
-                {/* Titre - Mode édition ou lecture */}
-                {isEditing ? (
-                  <Input
-                    value={editedTitle}
-                    onChange={(e) => setEditedTitle(e.target.value)}
-                    className="mb-3 text-3xl font-bold"
-                  />
-                ) : (
-                  <h1 className="mb-3 font-display text-3xl font-bold">
-                    {report.title}
-                  </h1>
-                )}
+                {/* Titre */}
+                <h1 className="mb-3 font-display text-3xl font-bold">
+                  {report.title}
+                </h1>
 
                 {/* Métadonnées */}
                 <div className="mb-4 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
                   <span className="flex items-center gap-1">
                     <MapPin className="h-4 w-4" />
-                    {isEditing ? (
-                      <Input
-                        value={editedAddress}
-                        onChange={(e) => setEditedAddress(e.target.value)}
-                        className="w-auto inline-block"
-                      />
-                    ) : (
-                      report.address
-                    )}
+                    {report.address}
                   </span>
                   <span className="flex items-center gap-1">
                     <Clock className="h-4 w-4" />
@@ -246,18 +162,10 @@ export default function MonSignalementDetail() {
                   </span>
                 </div>
 
-                {/* Description - Mode édition ou lecture */}
-                {isEditing ? (
-                  <Textarea
-                    value={editedDescription}
-                    onChange={(e) => setEditedDescription(e.target.value)}
-                    className="whitespace-pre-wrap text-base leading-relaxed min-h-[150px]"
-                  />
-                ) : (
-                  <p className="whitespace-pre-wrap text-base leading-relaxed">
-                    {report.description}
-                  </p>
-                )}
+                {/* Description */}
+                <p className="whitespace-pre-wrap text-base leading-relaxed">
+                  {report.description}
+                </p>
 
                 {/* Lecteur audio si présent */}
                 {report.audioUrl && (
@@ -274,28 +182,6 @@ export default function MonSignalementDetail() {
                   </div>
                 )}
 
-                {/* Boutons d'action en mode édition */}
-                {isEditing && (
-                  <div className="mt-6 flex gap-3">
-                    <Button
-                      onClick={handleSave}
-                      disabled={isSaving}
-                      className="gap-2"
-                    >
-                      <Save className="h-4 w-4" />
-                      Enregistrer
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={handleCancel}
-                      disabled={isSaving}
-                      className="gap-2"
-                    >
-                      <X className="h-4 w-4" />
-                      Annuler
-                    </Button>
-                  </div>
-                )}
               </div>
             </ScrollReveal>
 
@@ -367,6 +253,25 @@ export default function MonSignalementDetail() {
                     <StatusBadge status={report.status} />
                   </div>
                 </div>
+
+                {/* Motif du rejet - Visible uniquement si rejeté */}
+                {String(report.status).toLowerCase().includes('reject') && (
+                  <div className="pt-4 border-t">
+                    <div className="p-4 bg-red-50 border-l-4 border-red-500 rounded-r-lg">
+                      <div className="flex items-start gap-3">
+                        <AlertTriangle className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
+                        <div className="flex-1">
+                          <h4 className="font-semibold text-red-900 mb-1">
+                            ⚠️ Motif du rejet
+                          </h4>
+                          <p className="text-red-800 text-sm leading-relaxed">
+                            {report.rejectionReason || "Aucun motif fourni par l'administration"}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </ScrollReveal>
           </div>

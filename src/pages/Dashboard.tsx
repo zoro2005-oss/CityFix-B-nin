@@ -51,7 +51,7 @@ type SuperAdminTab = 'overview' | 'requests' | 'reports' | 'profile' | 'settings
 
 export default function Dashboard() {
   const { data: reports = [], isLoading } = useReports();
-  const { user, token, loading: authLoading } = useCitizenAuth();
+  const { user, role, token, loading: authLoading } = useCitizenAuth();
   const [directorRequests, setDirectorRequests] = useState<DirectorRequest[]>([]);
   const [adminStats, setAdminStats] = useState<AdminStats | null>(null);
   const [loadingRequests, setLoadingRequests] = useState(false);
@@ -60,7 +60,7 @@ export default function Dashboard() {
   const [superAdminActiveTab, setSuperAdminActiveTab] = useState<SuperAdminTab>('overview');
   const navigate = useNavigate();
 
-  const userRole = user?.role;
+  const userRole = role;
 
   // Fonctions de chargement (DOIVENT être avant useEffect)
   const loadDirectorRequests = async () => {
@@ -179,7 +179,7 @@ export default function Dashboard() {
             </>
           );
         case 'reports':
-          return <MesSignalements />;
+          return <MesSignalements showLayout={false} />;
         case 'profile':
           return <MonProfil />;
         case 'settings':
@@ -268,7 +268,7 @@ export default function Dashboard() {
         case 'overview':
           return <DashboardMunicipalAdmin />;
         case 'reports':
-          return <MesSignalements />;
+          return <MesSignalements showLayout={false} />;
         case 'profile':
           return <MonProfil />;
         case 'settings':
@@ -368,9 +368,9 @@ function DashboardCharts({ reports }: { reports: any[] }) {
   }, {} as Record<string, number>);
 
   const statusData = [
-    { name: "Signalé", value: statusCounts["reported"] || 0, color: "hsl(38, 92%, 50%)" },
-    { name: "En cours", value: statusCounts["in_progress"] || 0, color: "hsl(210, 80%, 50%)" },
-    { name: "Résolu", value: statusCounts["resolved"] || 0, color: "hsl(155, 45%, 28%)" },
+    { name: "En attente de validation", value: (statusCounts["reported"] || 0) + (statusCounts["pending"] || 0) + (statusCounts["in_progress"] || 0), color: "hsl(38, 92%, 50%)" },
+    { name: "Validé", value: statusCounts["confirmed"] || 0, color: "hsl(155, 45%, 28%)" },
+    { name: "Résolu", value: statusCounts["resolved"] || 0, color: "hsl(155, 65%, 38%)" },
     { name: "Rejeté", value: statusCounts["rejected"] || 0, color: "hsl(0, 72%, 51%)" },
   ].filter(s => s.value > 0);
 

@@ -8,7 +8,20 @@ export type ReportCategory =
   | "electricity"
   | "infrastructure";
 
-export type ReportStatus = "reported" | "in_progress" | "resolved" | "rejected";
+// Statuts des signalements
+// - pending: En attente de validation (nouveau statut initial)
+// - reported: Signalé (ancien statut, garder pour compatibilité)
+// - in_progress: En cours de traitement
+// - confirmed: Confirmé et visible publiquement
+// - resolved: Résolu et visible publiquement
+// - rejected: Rejeté, non visible publiquement
+export type ReportStatus = 
+  | "pending"
+  | "reported"
+  | "in_progress"
+  | "confirmed"
+  | "resolved"
+  | "rejected";
 
 export interface Report {
   id: string;
@@ -27,6 +40,8 @@ export interface Report {
   createdAt: string;
   authorName: string;
   authorAvatar?: string;
+  rejectionReason?: string; // Motif du rejet par le SuperAdmin
+  rejectionCount?: number; // Nombre de fois que le signalement a été rejeté
 }
 
 export const CATEGORY_LABELS: Record<ReportCategory, string> = {
@@ -52,8 +67,10 @@ export const CATEGORY_ICONS: Record<ReportCategory, string> = {
 };
 
 export const STATUS_LABELS: Record<ReportStatus, string> = {
+  pending: "En attente",
   reported: "Signalé",
   in_progress: "En cours",
+  confirmed: "Confirmé",
   resolved: "Résolu",
   rejected: "Rejeté",
 };

@@ -16,12 +16,17 @@ import {
   MessageCircle,
   User,
   Mic,
+  ExternalLink,
+  AlertTriangle,
+  Edit,
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
+import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+import "leaflet/dist/leaflet.css";
 
 export default function ReportDetail() {
   const { id } = useParams<{ id: string }>();
@@ -50,6 +55,7 @@ export default function ReportDetail() {
   }
 
   if (!report) {
+    
     return (
       <Layout>
         <div className="container py-12 text-center">
@@ -64,6 +70,8 @@ export default function ReportDetail() {
       </Layout>
     );
   }
+
+  // Vérifier les données du signalement
 
   return (
     <Layout>
@@ -138,6 +146,22 @@ export default function ReportDetail() {
                   {report.description}
                 </p>
 
+                {/* Bouton Modifier - Visible uniquement si rejeté */}
+                {report.status === 'rejected' && (
+                  <div className="mt-6">
+                    <button
+                      onClick={() => navigate(`/signaler?edit=${report.id}`)}
+                      className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-amber-500 hover:bg-amber-600 text-white font-semibold rounded-lg transition-colors shadow-md hover:shadow-lg"
+                    >
+                      <Edit className="h-5 w-5" />
+                      Modifier mon signalement
+                    </button>
+                    <p className="mt-2 text-xs text-center text-muted-foreground">
+                      Vous pouvez corriger et renvoyer votre signalement
+                    </p>
+                  </div>
+                )}
+
                 {/* Lecteur audio si présent */}
                 {report.audioUrl && (
                   <div className="mt-6 p-4 bg-muted/50 rounded-lg">
@@ -190,8 +214,11 @@ export default function ReportDetail() {
                   </div>
                 </div>
 
-                <div className="pt-4 space-y-2 border-t">
-                  <h4 className="text-sm font-semibold">Localisation</h4>
+                <div className="pt-4 space-y-3 border-t">
+                  <h4 className="text-sm font-semibold flex items-center gap-2">
+                    <MapPin className="h-4 w-4" />
+                    Localisation
+                  </h4>
                   <p className="text-sm text-muted-foreground">
                     {report.city}
                   </p>
@@ -206,6 +233,45 @@ export default function ReportDetail() {
                       }
                     })()}
                   </p>
+                  
+                  {/* Carte interactive */}
+                  {report.latitude && report.longitude && (
+                    <div className="mt-3 rounded-lg overflow-hidden border">
+                      <MapContainer
+                        center={[report.latitude, report.longitude]}
+                        zoom={15}
+                        scrollWheelZoom={false}
+                        style={{ height: '250px', width: '100%' }}
+                      >
+                        <TileLayer
+                          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                        />
+                        <Marker position={[report.latitude, report.longitude]}>
+                          <Popup>
+                            <div className="text-sm">
+                              <strong>{report.title}</strong>
+                              <br />
+                              {report.address}
+                            </div>
+                          </Popup>
+                        </Marker>
+                      </MapContainer>
+                    </div>
+                  )}
+                  
+                  {/* Bouton Google Maps */}
+                  {report.latitude && report.longitude && (
+                    <a
+                      href={`https://www.google.com/maps?q=${report.latitude},${report.longitude}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-center gap-2 w-full px-3 py-2 text-xs font-medium text-primary bg-primary/10 hover:bg-primary/20 rounded-lg transition-colors"
+                    >
+                      <ExternalLink className="h-3 w-3" />
+                      Ouvrir dans Google Maps
+                    </a>
+                  )}
                 </div>
               </div>
             </ScrollReveal>

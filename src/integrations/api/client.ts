@@ -1,18 +1,75 @@
 // Client API pour le backend MySQL
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
-// Fonction utilitaire pour normaliser les dates et convertir snake_case → camelCase
-function normalizeReportDates(reports: any[]) {
-  return reports.map(report => ({
-    ...report,
-    createdAt: report.created_at ? new Date(report.created_at).toISOString() : new Date().toISOString(),
-    imageUrl: report.image_url,
-    audioUrl: report.audio_url,
-    votesCount: report.votes_count,
-    commentsCount: report.comments_count,
-    authorName: report.reporter_name || "Anonyme"
-  }));
-}
+// ============================================================
+// NORMALISATION AUTOMATIQUE snake_case → camelCase
+// ============================================================
+
+/**
+ * Convertit récursivement tous les objets/arrays de snake_case vers camelCase
+ * Ex: { rejection_reason: "...", created_at: "..." } 
+ *    → { rejectionReason: "...", createdAt: "..." }
+ */
+export const normalizeKeys = (data: any): any => {
+  // Si c'est un array, traiter chaque élément
+  if (Array.isArray(data)) {
+    return data.map(normalizeKeys);
+  }
+
+  // Si c'est un objet, convertir toutes les clés
+  if (data !== null && typeof data === 'object') {
+    return Object.keys(data).reduce((acc: any, key) => {
+      // Convertir snake_case → camelCase
+      const camelKey = key.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase());
+      // Appliquer récursivement pour les objets imbriqués
+      acc[camelKey] = normalizeKeys(data[key]);
+      return acc;
+    }, {});
+  }
+
+  // Si c'est une valeur primitive (string, number, boolean, null), la retourner telle quelle
+  return data;
+};
+
+/**
+ * Normalise les dates après la conversion des clés
+ * S'assure que createdAt, updatedAt, etc. sont des ISO strings valides
+ */
+export const normalizeDates = (data: any): any => {
+  const normalized = normalizeKeys(data);
+  
+  // DEBUG: Vérifier la conversion pour les signalements rejetés
+  if (Array.isArray(normalized)) {
+    const rejectedSample = normalized.find((item: any) => item.status === 'rejected');
+    if (rejectedSample) {
+      console.log('✅ Normalisation API - Signalement rejeté:', {
+        avant: { status: 'rejected', rejection_reason: 'existe dans DB' },
+        apres: {
+          status: rejectedSample.status,
+          rejectionReason: rejectedSample.rejectionReason,
+        }
+      });
+    }
+  }
+  
+  // Si c'est un array de rapports
+  if (Array.isArray(normalized)) {
+    return normalized.map(item => ({
+      ...item,
+      createdAt: item.createdAt ? new Date(item.createdAt).toISOString() : new Date().toISOString(),
+    }));
+  }
+  
+  // Si c'est un seul rapport
+  if (normalized && normalized.createdAt) {
+    return {
+      ...normalized,
+      createdAt: new Date(normalized.createdAt).toISOString(),
+    };
+  }
+  
+  return normalized;
+};
 
 export const api = {
   // ============================================================
@@ -126,7 +183,7 @@ export const api = {
     }
 
     const data = await response.json();
-    return normalizeReportDates(data);
+    return normalizeDates(data);
   },
 
   async getReport(id: string) {
@@ -137,6 +194,55 @@ export const api = {
     }
 
     return await response.json();
+  },
+
+  // Récupérer les signalements de l'utilisateur connecté (tous statuts)
+  async getMyReports(token: string) {
+    console.log('API getMyReports: Appel avec token:', token.substring(0, 20) + '...');
+    
+    const response = await fetch(`${API_URL}/reports/my-reports`, {
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+
+    console.log('API getMyReports: Réponse status:', response.status);
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('API getMyReports: Erreur:', errorText);
+      throw new Error(`Failed to get my reports (${response.status}): ${errorText}`);
+    }
+
+    const data = await response.json();
+    console.log('API getMyReports: Données reçues:', data.length, 'signalements');
+    
+    return normalizeDates(data);
+  },
+
+  // 🔐 Récupérer les signalements du dashboard municipal admin
+  // Filtre automatiquement par ville et statuts validés
+  async getDashboardReports(token: string) {
+    console.log('🔐 API getDashboardReports: Appel avec token:', token.substring(0, 20) + '...');
+    
+    const response = await fetch(`${API_URL}/dashboard/reports`, {
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+
+    console.log('🔐 API getDashboardReports: Réponse status:', response.status);
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('🔐 API getDashboardReports: Erreur:', errorText);
+      throw new Error(`Failed to get dashboard reports (${response.status}): ${errorText}`);
+    }
+
+    const data = await response.json();
+    console.log('🔐 API getDashboardReports: Données reçues:', data.length, 'signalements');
+    
+    return normalizeDates(data);
   },
 
   async updateReport(token: string, id: string, data: any) {
@@ -322,6 +428,23 @@ export const api = {
     if (!response.ok) {
       const error = await response.json();
       throw new Error(error.error || 'Failed to update status');
+    }
+
+    return await response.json();
+  },
+
+  // 🔐 PRENDRE EN CHARGE UN SIGNALEMENT (Municipal Admin)
+  async claimReport(token: string, reportId: string) {
+    const response = await fetch(`${API_URL}/reports/${reportId}/claim`, {
+      method: 'PUT',
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Impossible de prendre en charge ce signalement');
     }
 
     return await response.json();

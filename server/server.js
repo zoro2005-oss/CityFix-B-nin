@@ -121,9 +121,13 @@ app.post('/auth/signup', async (req, res) => {
       [roleId, userId, 'citizen']
     );
 
-    // Créer un JWT token
+    // Créer un JWT token (AVEC ROLE INCLUS!)
     const token = jwt.sign(
-      { id: userId, email: email },
+      { 
+        id: userId, 
+        email: email,
+        role: 'citizen'  // ✅ IMPORTANT: inclure le rôle dans le JWT
+      },
       JWT_SECRET,
       { expiresIn: '7d' }
     );
@@ -137,7 +141,8 @@ app.post('/auth/signup', async (req, res) => {
       user: {
         id: userId,
         email: email,
-        full_name: full_name
+        full_name: full_name,
+        role: 'citizen'  // ✅ Inclure dans la réponse aussi
       }
     });
 
@@ -207,7 +212,8 @@ app.post('/auth/signin', async (req, res) => {
       user: {
         id: user.id,
         email: user.email,
-        full_name: user.full_name || ''
+        full_name: user.full_name || '',
+        role: userRole  // Include role in user object
       }
     });
 
@@ -327,7 +333,7 @@ app.post('/reports', authenticateToken, upload.fields([{ name: 'image_url' }, { 
       `INSERT INTO reports (
         id, user_id, title, description, category, status,
         address, city, latitude, longitude, image_url, audio_url
-      ) VALUES (?, ?, ?, ?, ?, 'reported', ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?)`,
       [reportId, req.user.id, title, description, category, address, city, latitude, longitude, imageDataUrl, audioDataUrl]
     );
 
@@ -356,43 +362,152 @@ app.post('/reports', authenticateToken, upload.fields([{ name: 'image_url' }, { 
 // ============================================================
 app.get('/reports', async (req, res) => {
   try {
-    const { city, category, status } = req.query;
-    const connection = await pool.getConnection();
+    const { status, city } = req.query;
+    
+    let sql = `SELECT r.*, p.full_name as reporter_name
+               FROM reports r
+               LEFT JOIN profiles p ON r.user_id = p.user_id
+               WHERE 1=1`;
+    const params = [];
 
-    let query = `SELECT r.*, p.full_name as reporter_name
-                 FROM reports r
-                 LEFT JOIN profiles p ON r.user_id = p.user_id`;
-    let params = [];
-
-    if (city || category || status) {
-      query += ' WHERE ';
-      const conditions = [];
-
-      if (city) {
-        conditions.push('r.city = ?');
-        params.push(city);
-      }
-      if (category) {
-        conditions.push('r.category = ?');
-        params.push(category);
-      }
-      if (status) {
-        conditions.push('r.status = ?');
-        params.push(status);
-      }
-
-      query += conditions.join(' AND ');
+    // 🔥 FILTRE PAR STATUT (si fourni)
+    if (status) {
+      sql += ` AND r.status = ?`;
+      params.push(status);
     }
 
-    query += ' ORDER BY r.created_at DESC';
+    // 🔥 FILTRE PAR VILLE (si fourni)
+    if (city) {
+      sql += ` AND r.city = ?`;
+      params.push(city);
+    }
 
-    const [reports] = await connection.query(query, params);
+    sql += ` ORDER BY r.created_at DESC`;
+
+    console.log("📋 GET /reports - Filtres:", { status, city });
+    console.log("🔍 SQL:", sql);
+
+    const [rows] = await pool.query(sql, params);
+    console.log("🔥 REPORTS RESULT:", rows.length);
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "DB error" });
+  }
+});
+
+// ============================================================
+// DASHBOARD SIGNALEMENTS - Pour Municipal Admin
+// Retourne UNIQUEMENT signalements VALIDÉS de sa ville
+// Sécurité: filtre automatique par rôle et ville
+// ============================================================
+app.get('/dashboard/reports', authenticateToken, async (req, res) => {
+  try {
+    console.log('🔐 GET /dashboard/reports - User ID:', req.user.id);
+    console.log('🔐 req.user full object:', req.user);
+    
+    const connection = await pool.getConnection();
+
+    // 1️⃣ Récupérer le rôle et la ville de l'utilisateur
+    const [userRoles] = await connection.query(
+      `SELECT role, city FROM user_roles WHERE user_id = ? LIMIT 1`,
+      [req.user.id]
+    );
+
+    console.log('🔍 userRoles query result:', userRoles);
+
+    if (!userRoles.length) {
+      await connection.release();
+      console.log('❌ Utilisateur sans rôle assigné');
+      return res.status(403).json({ error: 'Rôle non assigné' });
+    }
+
+    const role = userRoles[0]?.role;
+    const city = userRoles[0]?.city?.trim();
+    console.log('👤 User role:', role, 'city:', city);
+    console.log('🔍 ROLE DB:', role);
+    console.log('🔍 CITY DB:', city);
+    console.log('🔍 USER TOKEN:', req.user);
+    console.log('📊 Searching for reports with city:', city, 'and statuses: reported, pending, confirmed, in_progress, resolved');
+
+    // 2️⃣ Construire la requête selon le rôle
+    let sql = `SELECT r.*, p.full_name as reporter_name
+               FROM reports r
+               LEFT JOIN profiles p ON r.user_id = p.user_id
+               WHERE 1=1`;
+    const params = [];
+
+    if (role === 'municipal_admin') {
+      // 🔒 MUNICIPAL ADMIN: voir TOUS les signalements de sa ville (tous statuts sauf rejected)
+      sql += ` AND LOWER(TRIM(r.city)) = LOWER(TRIM(?)) AND r.status IN ('reported', 'pending', 'confirmed', 'in_progress', 'resolved')`;
+      params.push(city);
+      console.log('🏙️ Filter: MUNICIPAL_ADMIN - city:', city);
+    } else if (role === 'super_admin') {
+      // 📊 SUPER_ADMIN: voir tous les signalements VALIDÉS
+      sql += ` AND r.status IN ('confirmed', 'in_progress', 'resolved')`;
+      console.log('🔑 Filter: SUPER_ADMIN - all cities, validated only');
+    } else {
+      // ❌ Rôle non autorisé
+      await connection.release();
+      return res.status(403).json({ error: 'Rôle non autorisé pour ce dashboard' });
+    }
+
+    sql += ` ORDER BY r.created_at DESC`;
+
+    console.log('🔍 SQL Query:', sql);
+    console.log('🔍 SQL Params:', params);
+    const [reports] = await connection.query(sql, params);
+    
+    console.log('✅ Dashboard reports result:', reports.length, 'signalements trouvés');
+    if (reports.length === 0) {
+      console.log('⚠️  Aucun signalement trouvé. Vérification des données en base...');
+      // Debug: vérifier ce qui existe dans la DB
+      const [allReports] = await connection.query(
+        `SELECT DISTINCT city, status, COUNT(*) as count FROM reports GROUP BY city, status`
+      );
+      console.log('📊 Signalements en DB (par ville/statut):', allReports);
+    }
+    
     await connection.release();
 
     res.json(reports);
 
   } catch (error) {
-    console.error('Error getting reports:', error);
+    console.error('❌ Error getting dashboard reports:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============================================================
+// SIGNALEMENTS - Mes signalements (utilisateur connecté)
+// Retourne TOUS les statuts pour le citoyen connecté
+// IMPORTANT: Cette route DOIT être avant /reports/:id
+// ============================================================
+app.get('/reports/my-reports', authenticateToken, async (req, res) => {
+  try {
+    console.log('GET /reports/my-reports - User ID:', req.user.id);
+    
+    const connection = await pool.getConnection();
+
+    // Récupérer tous les signalements de l'utilisateur connecté
+    // sans filtrage de statut (inclut pending, rejected, etc.)
+    const [reports] = await connection.query(
+      `SELECT r.*, p.full_name as reporter_name
+       FROM reports r
+       LEFT JOIN profiles p ON r.user_id = p.user_id
+       WHERE r.user_id = ?
+       ORDER BY r.created_at DESC`,
+      [req.user.id]
+    );
+
+    await connection.release();
+
+    console.log('GET /reports/my-reports - Trouvé:', reports.length, 'signalements');
+
+    res.json(reports);
+
+  } catch (error) {
+    console.error('Error getting my reports:', error);
     res.status(500).json({ error: error.message });
   }
 });
@@ -427,40 +542,205 @@ app.get('/reports/:id', async (req, res) => {
 });
 
 // ============================================================
-// SIGNALEMENTS - Mettre à jour
+// SIGNALEMENTS - Valider (SuperAdmin)
+// ============================================================
+app.put('/reports/:id/validate', async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    await pool.query(
+      "UPDATE reports SET status = 'confirmed' WHERE id = ?",
+      [id]
+    );
+
+    console.log('✅ Signalement validé:', id);
+    res.json({ message: 'Signalement validé' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+// ============================================================
+// SIGNALEMENTS - Rejeter (SuperAdmin)
+// ============================================================
+app.put('/reports/:id/reject', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { rejection_reason } = req.body;
+
+    console.log('🔴 REJECT ID:', id);
+    console.log('📝 REASON:', rejection_reason);
+
+    const sql = `
+      UPDATE reports
+      SET 
+        status = 'rejected',
+        rejection_reason = ?,
+        rejection_count = IFNULL(rejection_count, 0) + 1
+      WHERE id = ?
+    `;
+
+    const [result] = await pool.execute(sql, [
+      rejection_reason || null,
+      id
+    ]);
+
+    console.log('✅ SQL RESULT:', result);
+
+    if (result.affectedRows === 0) {
+      console.log('❌ No rows affected - Report not found');
+      return res.status(404).json({
+        message: 'Signalement introuvable ou non modifié'
+      });
+    }
+
+    console.log('❌ Signalement rejeté:', id, 'Motif:', rejection_reason);
+    
+    return res.json({
+      message: 'Rejet effectué avec succès',
+      rejection_reason
+    });
+
+  } catch (err) {
+    console.error('🔴 REJECT ERROR:', err);
+
+    return res.status(500).json({
+      message: 'Échec du rejet',
+      error: err.message
+    });
+  }
+});
+
+// ============================================================
+// SIGNALEMENTS - Mettre à jour (Édition complète)
 // ============================================================
 app.put('/reports/:id', authenticateToken, async (req, res) => {
   try {
-    const { title, description, status } = req.body;
     const connection = await pool.getConnection();
-
+    
+    console.log('🔄 PUT /reports/:id - START');
+    console.log('📥 ID:', req.params.id);
+    console.log('📥 Body:', req.body);
+    console.log('📥 Headers:', req.headers['content-type']);
+    
     // Vérifier que c'est l'auteur ou un admin
     const [reports] = await connection.query(
-      'SELECT user_id FROM reports WHERE id = ?',
+      'SELECT user_id, status FROM reports WHERE id = ?',
       [req.params.id]
     );
 
     if (reports.length === 0) {
       await connection.release();
+      console.error('❌ Report not found:', req.params.id);
       return res.status(404).json({ error: 'Signalement non trouvé' });
     }
 
-    if (reports[0].user_id !== req.user.id) {
+    if (reports[0].user_id !== req.user.id && req.user.role !== 'super_admin') {
       await connection.release();
+      console.error('❌ Unauthorized:', req.user.id, 'vs', reports[0].user_id);
       return res.status(403).json({ error: 'Non autorisé' });
     }
 
-    await connection.query(
-      'UPDATE reports SET title = ?, description = ?, status = ? WHERE id = ?',
-      [title, description, status, req.params.id]
-    );
+    // Extraire les données du body
+    const { 
+      title, 
+      description, 
+      category, 
+      city, 
+      address,
+      latitude,
+      longitude
+    } = req.body;
+
+    console.log('📝 Extracted fields:', { title, description, category, city, address, latitude, longitude });
+
+    // Si le signalement était rejeté, le remettre en attente
+    const currentStatus = reports[0].status;
+    const newStatus = currentStatus === 'rejected' ? 'pending' : currentStatus;
+    
+    console.log('🔄 Status change:', currentStatus, '→', newStatus);
+
+    // Construire la requête UPDATE dynamique
+    const updateFields = [];
+    const updateValues = [];
+
+    if (title !== undefined) {
+      updateFields.push('title = ?');
+      updateValues.push(title);
+    }
+    if (description !== undefined) {
+      updateFields.push('description = ?');
+      updateValues.push(description);
+    }
+    if (category !== undefined) {
+      updateFields.push('category = ?');
+      updateValues.push(category);
+    }
+    if (city !== undefined) {
+      updateFields.push('city = ?');
+      updateValues.push(city);
+    }
+    if (address !== undefined) {
+      updateFields.push('address = ?');
+      updateValues.push(address);
+    }
+    if (latitude !== undefined) {
+      updateFields.push('latitude = ?');
+      updateValues.push(latitude);
+    }
+    if (longitude !== undefined) {
+      updateFields.push('longitude = ?');
+      updateValues.push(longitude);
+    }
+
+    // Toujours mettre à jour le statut (surtout si rejeté → pending)
+    updateFields.push('status = ?');
+    updateValues.push(newStatus);
+
+    // Si le signalement était rejeté, effacer le motif de rejet
+    if (currentStatus === 'rejected') {
+      updateFields.push('rejection_reason = NULL');
+    }
+
+    // Ajouter updated_at
+    updateFields.push('updated_at = NOW()');
+
+    // Ajouter l'ID à la fin
+    updateValues.push(req.params.id);
+
+    // Construire la requête SQL
+    const sql = `UPDATE reports SET ${updateFields.join(', ')} WHERE id = ?`;
+    
+    console.log('🔄 UPDATE SQL:', sql);
+    console.log('📝 Update values:', updateValues);
+
+    const [result] = await connection.execute(sql, updateValues);
+
+    console.log('📊 Result:', { affectedRows: result.affectedRows, changedRows: result.changedRows });
 
     await connection.release();
 
-    res.json({ success: true, message: 'Signalement mis à jour' });
+    if (result.affectedRows === 0) {
+      console.log('❌ No rows affected - Update failed');
+      return res.status(404).json({
+        error: 'Signalement introuvable ou non modifié',
+        details: { affectedRows: result.affectedRows, id: req.params.id }
+      });
+    }
+
+    console.log('✅ Signalement mis à jour avec succès:', req.params.id, 'Nouveau statut:', newStatus);
+    
+    res.json({ 
+      success: true, 
+      message: 'Signalement mis à jour avec succès',
+      id: req.params.id,
+      status: newStatus,
+      affectedRows: result.affectedRows
+    });
 
   } catch (error) {
-    console.error('Error updating report:', error);
+    console.error('❌ Error updating report:', error);
     res.status(500).json({ error: error.message });
   }
 });
@@ -736,18 +1016,12 @@ app.post('/auth/director-signup', async (req, res) => {
 // ============================================================
 app.get('/admin/director-requests', authenticateToken, async (req, res) => {
   try {
-    const connection = await pool.getConnection();
-
-    // Vérifier que l'utilisateur est super_admin
-    const [roles] = await connection.query(
-      'SELECT role FROM user_roles WHERE user_id = ?',
-      [req.user.id]
-    );
-
-    if (roles.length === 0 || roles[0].role !== 'super_admin') {
-      await connection.release();
+    // Vérifier que l'utilisateur est super_admin (rôle depuis le JWT token)
+    if (req.user.role !== 'super_admin') {
       return res.status(403).json({ error: 'Accès non autorisé' });
     }
+
+    const connection = await pool.getConnection();
 
     // Récupérer toutes les demandes
     const [requests] = await connection.query(
@@ -773,18 +1047,12 @@ app.get('/admin/director-requests', authenticateToken, async (req, res) => {
 // ============================================================
 app.get('/admin/director-requests/:id', authenticateToken, async (req, res) => {
   try {
-    const connection = await pool.getConnection();
-
-    // Vérifier que l'utilisateur est super_admin
-    const [roles] = await connection.query(
-      'SELECT role FROM user_roles WHERE user_id = ?',
-      [req.user.id]
-    );
-
-    if (roles.length === 0 || roles[0].role !== 'super_admin') {
-      await connection.release();
+    // Vérifier que l'utilisateur est super_admin (rôle depuis le JWT token)
+    if (req.user.role !== 'super_admin') {
       return res.status(403).json({ error: 'Accès non autorisé' });
     }
+
+    const connection = await pool.getConnection();
 
     // Récupérer la demande avec les infos de l'utilisateur
     const [requests] = await connection.query(
@@ -815,18 +1083,12 @@ app.get('/admin/director-requests/:id', authenticateToken, async (req, res) => {
 // ============================================================
 app.post('/admin/director-requests/:id/approve', authenticateToken, async (req, res) => {
   try {
-    const connection = await pool.getConnection();
-
-    // Vérifier que l'utilisateur est super_admin
-    const [roles] = await connection.query(
-      'SELECT role FROM user_roles WHERE user_id = ?',
-      [req.user.id]
-    );
-
-    if (roles.length === 0 || roles[0].role !== 'super_admin') {
-      await connection.release();
+    // Vérifier que l'utilisateur est super_admin (rôle depuis le JWT token)
+    if (req.user.role !== 'super_admin') {
       return res.status(403).json({ error: 'Accès non autorisé' });
     }
+
+    const connection = await pool.getConnection();
 
     // Récupérer la demande
     const [requests] = await connection.query(
@@ -871,18 +1133,12 @@ app.post('/admin/director-requests/:id/approve', authenticateToken, async (req, 
 // ============================================================
 app.post('/admin/director-requests/:id/reject', authenticateToken, async (req, res) => {
   try {
-    const connection = await pool.getConnection();
-
-    // Vérifier que l'utilisateur est super_admin
-    const [roles] = await connection.query(
-      'SELECT role FROM user_roles WHERE user_id = ?',
-      [req.user.id]
-    );
-
-    if (roles.length === 0 || roles[0].role !== 'super_admin') {
-      await connection.release();
+    // Vérifier que l'utilisateur est super_admin (rôle depuis le JWT token)
+    if (req.user.role !== 'super_admin') {
       return res.status(403).json({ error: 'Accès non autorisé' });
     }
+
+    const connection = await pool.getConnection();
 
     // Mettre à jour le statut de la demande
     await connection.query(
@@ -903,23 +1159,90 @@ app.post('/admin/director-requests/:id/reject', authenticateToken, async (req, r
 });
 
 // ============================================================
+// SIGNALEMENT - PRENDRE EN CHARGE (Municipal Admin)
+// Assign report to current user if not already assigned
+// ============================================================
+app.put('/reports/:id/claim', authenticateToken, async (req, res) => {
+  try {
+    const connection = await pool.getConnection();
+    const reportId = req.params.id;
+
+    console.log('🔐 PUT /reports/:id/claim - User ID:', req.user.id);
+
+    // 1️⃣ Récupérer le signalement
+    const [reports] = await connection.query(
+      'SELECT assigned_to, status, city FROM reports WHERE id = ?',
+      [reportId]
+    );
+
+    if (reports.length === 0) {
+      await connection.release();
+      return res.status(404).json({ error: 'Signalement introuvable' });
+    }
+
+    const report = reports[0];
+    console.log('📋 Report found - assigned_to:', report.assigned_to, 'status:', report.status);
+
+    // 2️⃣ Bloquer si déjà pris en charge
+    if (report.assigned_to !== null) {
+      await connection.release();
+      console.log('❌ Déjà pris par:', report.assigned_to);
+      return res.status(400).json({
+        error: 'Signalement déjà pris en charge par un autre administrateur'
+      });
+    }
+
+    // 3️⃣ Vérifier que c'est dans sa zone (double check sécurité)
+    const [roles] = await connection.query(
+      'SELECT city FROM user_roles WHERE user_id = ? AND role = ?',
+      [req.user.id, 'municipal_admin']
+    );
+
+    if (roles.length === 0 || roles[0].city !== report.city) {
+      await connection.release();
+      return res.status(403).json({
+        error: 'Ce signalement n\'est pas dans votre zone'
+      });
+    }
+
+    // 4️⃣ Assigner à l'admin connecté et mettre statut en cours
+    await connection.query(
+      `UPDATE reports 
+       SET assigned_to = ?, status = 'in_progress', updated_at = NOW()
+       WHERE id = ?`,
+      [req.user.id, reportId]
+    );
+
+    await connection.release();
+
+    console.log('✅ Signalement pris en charge par:', req.user.id);
+    res.json({
+      success: true,
+      message: 'Signalement pris en charge avec succès',
+      status: 'in_progress'
+    });
+
+  } catch (error) {
+    console.error('❌ Error claiming report:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============================================================
 // ADMIN - Mettre à jour le statut d'un signalement (Municipal Admin)
 // ============================================================
 app.put('/admin/reports/:id/status', authenticateToken, async (req, res) => {
   try {
     const { status } = req.body;
-    const connection = await pool.getConnection();
 
-    // Vérifier que l'utilisateur est admin
-    const [roles] = await connection.query(
-      'SELECT role, city FROM user_roles WHERE user_id = ?',
-      [req.user.id]
-    );
-
-    if (roles.length === 0 || !['municipal_admin', 'super_admin'].includes(roles[0].role)) {
-      await connection.release();
+    // Vérifier que l'utilisateur est admin (rôle depuis le JWT token)
+    const userRole = req.user.role;
+    
+    if (!userRole || !['municipal_admin', 'super_admin'].includes(userRole)) {
       return res.status(403).json({ error: 'Accès non autorisé' });
     }
+
+    const connection = await pool.getConnection();
 
     // Récupérer le signalement
     const [reports] = await connection.query(
@@ -933,9 +1256,16 @@ app.put('/admin/reports/:id/status', authenticateToken, async (req, res) => {
     }
 
     // Pour municipal_admin, vérifier que c'est dans sa ville
-    if (roles[0].role === 'municipal_admin' && roles[0].city !== reports[0].city) {
-      await connection.release();
-      return res.status(403).json({ error: 'Ce signalement n\'est pas dans votre zone' });
+    if (userRole === 'municipal_admin') {
+      const [roleData] = await connection.query(
+        'SELECT city FROM user_roles WHERE user_id = ? AND role = ? LIMIT 1',
+        [req.user.id, 'municipal_admin']
+      );
+      
+      if (roleData.length > 0 && roleData[0].city !== reports[0].city) {
+        await connection.release();
+        return res.status(403).json({ error: 'Ce signalement n\'est pas dans votre zone' });
+      }
     }
 
     // Mettre à jour le statut
@@ -959,28 +1289,32 @@ app.put('/admin/reports/:id/status', authenticateToken, async (req, res) => {
 // ============================================================
 app.get('/admin/stats', authenticateToken, async (req, res) => {
   try {
-    const connection = await pool.getConnection();
-
-    // Vérifier que l'utilisateur est admin
-    const [roles] = await connection.query(
-      'SELECT role, city FROM user_roles WHERE user_id = ?',
-      [req.user.id]
-    );
-
-    if (roles.length === 0 || !['municipal_admin', 'super_admin'].includes(roles[0].role)) {
-      await connection.release();
+    // Vérifier que l'utilisateur est admin (rôle depuis le JWT token)
+    const userRole = req.user.role;
+    
+    if (!userRole || !['municipal_admin', 'super_admin'].includes(userRole)) {
       return res.status(403).json({ error: 'Accès non autorisé' });
     }
 
-    const role = roles[0].role;
-    const city = roles[0].city;
+    const connection = await pool.getConnection();
+    const role = userRole;
+
+    // Récupérer la ville si municipal_admin
+    let city = null;
+    if (role === 'municipal_admin') {
+      const [roleData] = await connection.query(
+        'SELECT city FROM user_roles WHERE user_id = ?',
+        [req.user.id]
+      );
+      city = roleData[0]?.city;
+    }
 
     let stats = {};
 
     if (role === 'super_admin') {
       // Stats globales pour super_admin
       const [[totalReports]] = await connection.query('SELECT COUNT(*) as count FROM reports');
-      const [[pendingReports]] = await connection.query('SELECT COUNT(*) as count FROM reports WHERE status = "reported"');
+      const [[pendingReports]] = await connection.query('SELECT COUNT(*) as count FROM reports WHERE status IN ("pending", "reported")');
       const [[inProgressReports]] = await connection.query('SELECT COUNT(*) as count FROM reports WHERE status = "in_progress"');
       const [[resolvedReports]] = await connection.query('SELECT COUNT(*) as count FROM reports WHERE status = "resolved"');
       const [[totalUsers]] = await connection.query('SELECT COUNT(*) as count FROM users');
@@ -997,7 +1331,7 @@ app.get('/admin/stats', authenticateToken, async (req, res) => {
     } else {
       // Stats pour municipal_admin (sa ville uniquement)
       const [[totalReports]] = await connection.query('SELECT COUNT(*) as count FROM reports WHERE city = ?', [city]);
-      const [[pendingReports]] = await connection.query('SELECT COUNT(*) as count FROM reports WHERE city = ? AND status = "reported"', [city]);
+      const [[pendingReports]] = await connection.query('SELECT COUNT(*) as count FROM reports WHERE city = ? AND status IN ("pending", "reported")', [city]);
       const [[inProgressReports]] = await connection.query('SELECT COUNT(*) as count FROM reports WHERE city = ? AND status = "in_progress"', [city]);
       const [[resolvedReports]] = await connection.query('SELECT COUNT(*) as count FROM reports WHERE city = ? AND status = "resolved"', [city]);
 
@@ -1025,16 +1359,8 @@ app.get('/admin/stats', authenticateToken, async (req, res) => {
 // ============================================================
 app.get('/admin/search', authenticateToken, async (req, res) => {
   try {
-    const connection = await pool.getConnection();
-
-    // Vérifier que l'utilisateur est super_admin
-    const [roles] = await connection.query(
-      'SELECT role FROM user_roles WHERE user_id = ?',
-      [req.user.id]
-    );
-
-    if (roles.length === 0 || roles[0].role !== 'super_admin') {
-      await connection.release();
+    // Vérifier que l'utilisateur est super_admin (rôle depuis le JWT token)
+    if (req.user.role !== 'super_admin') {
       return res.status(403).json({ error: 'Accès non autorisé' });
     }
 
@@ -1087,18 +1413,12 @@ app.get('/admin/search', authenticateToken, async (req, res) => {
 // ============================================================
 app.get('/admin/users', authenticateToken, async (req, res) => {
   try {
-    const connection = await pool.getConnection();
-
-    // Vérifier que l'utilisateur est super_admin
-    const [roles] = await connection.query(
-      'SELECT role FROM user_roles WHERE user_id = ?',
-      [req.user.id]
-    );
-
-    if (roles.length === 0 || roles[0].role !== 'super_admin') {
-      await connection.release();
+    // Vérifier que l'utilisateur est super_admin (rôle depuis le JWT token)
+    if (req.user.role !== 'super_admin') {
       return res.status(403).json({ error: 'Accès non autorisé' });
     }
+
+    const connection = await pool.getConnection();
 
     const [users] = await connection.query(
       `SELECT u.id, u.email, u.is_active, u.created_at, p.full_name, p.city, ur.role
@@ -1123,18 +1443,12 @@ app.get('/admin/users', authenticateToken, async (req, res) => {
 // ============================================================
 app.put('/admin/users/:id/deactivate', authenticateToken, async (req, res) => {
   try {
-    const connection = await pool.getConnection();
-
-    // Vérifier que l'utilisateur est super_admin
-    const [roles] = await connection.query(
-      'SELECT role FROM user_roles WHERE user_id = ?',
-      [req.user.id]
-    );
-
-    if (roles.length === 0 || roles[0].role !== 'super_admin') {
-      await connection.release();
+    // Vérifier que l'utilisateur est super_admin (rôle depuis le JWT token)
+    if (req.user.role !== 'super_admin') {
       return res.status(403).json({ error: 'Accès non autorisé' });
     }
+
+    const connection = await pool.getConnection();
 
     await connection.query(
       'UPDATE users SET is_active = FALSE WHERE id = ?',

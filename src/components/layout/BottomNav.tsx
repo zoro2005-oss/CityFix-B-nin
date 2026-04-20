@@ -34,18 +34,20 @@ export function BottomNav() {
           </Button>
         </Link>
 
-        {/* Signaler - Plus gros bouton au centre */}
-        <Link to="/signaler" className="flex flex-col items-center justify-center py-2">
-          <div className="relative -top-4">
-            <Button
-              variant={location.pathname === "/signaler" ? "default" : "default"}
-              size="lg"
-              className="h-14 w-14 rounded-full shadow-lg"
-            >
-              <Plus className="h-7 w-7" />
-            </Button>
-          </div>
-        </Link>
+        {/* Signaler - Plus gros bouton au centre (caché pour municipal_admin) */}
+        {user?.role !== "municipal_admin" && (
+          <Link to="/signaler" className="flex flex-col items-center justify-center py-2">
+            <div className="relative -top-4">
+              <Button
+                variant={location.pathname === "/signaler" ? "default" : "default"}
+                size="lg"
+                className="h-14 w-14 rounded-full shadow-lg"
+              >
+                <Plus className="h-7 w-7" />
+              </Button>
+            </div>
+          </Link>
+        )}
 
         {/* Signalements */}
         <Link to="/signalements" className="flex flex-col items-center justify-center py-2">

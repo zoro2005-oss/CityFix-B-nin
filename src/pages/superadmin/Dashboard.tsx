@@ -46,23 +46,47 @@ export default function SuperAdminDashboard() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
+    // Si pas de token après le chargement, rediriger vers login
+    if (!loading && !token) {
+      console.warn("SuperAdminDashboard: Aucun token trouvé, redirection vers login");
+      navigate("/superadmin/login");
+      return;
+    }
+
     if (!loading && token) {
+      console.log("SuperAdminDashboard: Token trouvé, chargement des données");
       loadStats(token);
       loadChartData(token);
     }
-  }, [token, loading]);
+  }, [token, loading, navigate]);
 
   const loadStats = async (token: string) => {
     try {
+      // Vérifier que le token existe
+      if (!token) {
+        console.error("Token admin manquant");
+        navigate("/superadmin/login");
+        return;
+      }
+
+      console.log("Chargement des stats avec token:", token.substring(0, 20) + "...");
+      
       const response = await fetch("http://localhost:3001/admin/stats", {
         headers: {
           "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json",
         },
       });
+
+      console.log("Réponse /admin/stats:", response.status, response.statusText);
 
       if (response.ok) {
         const data = await response.json();
         setStats(data);
+      } else if (response.status === 403) {
+        console.error("403 Forbidden - Token invalide ou rôle insuffisant");
+        toast.error("Accès refusé. Veuillez vous reconnecter.");
+        navigate("/superadmin/login");
       } else {
         toast.error("Impossible de charger les statistiques");
       }

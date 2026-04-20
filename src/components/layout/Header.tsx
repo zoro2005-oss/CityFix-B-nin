@@ -1,4 +1,4 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MapPin, Plus, User, BarChart3, LogOut, List } from "lucide-react";
@@ -18,9 +18,28 @@ const privateNavLinks = [
 
 export function Header() {
   const location = useLocation();
-  const { user, signOut } = useCitizenAuth();
+  const navigate = useNavigate();
+  const { user, role, signOut } = useCitizenAuth();
+
+  // DEBUG: Check user role
+  console.log('🔍 HEADER - User:', user);
+  console.log('🔍 HEADER - User Role from hook:', role);
+  console.log('🔍 HEADER - User.role property:', user?.role);
+  console.log('🔍 HEADER - Is Municipal Admin (checking role):', role === 'municipal_admin' || user?.role === 'municipal_admin');
 
   const navLinks = user ? [...publicNavLinks, ...privateNavLinks] : publicNavLinks;
+  
+  // Filter out "Signaler" link for municipal_admin - check BOTH role sources
+  const isMunicipalAdmin = role === 'municipal_admin' || user?.role === 'municipal_admin';
+  console.log('🔍 HEADER - isMunicipalAdmin (final):', isMunicipalAdmin);
+  console.log('🔍 HEADER - navLinks before filter:', navLinks);
+
+  const filteredNavLinks = isMunicipalAdmin
+    ? navLinks.filter(link => link.to !== "/signaler")
+    : navLinks;
+  
+  console.log('🔍 HEADER - filteredNavLinks:', filteredNavLinks);
+  console.log('🔍 HEADER - Will show Signaler button:', !isMunicipalAdmin);
 
   const handleSignOut = async () => {
     await signOut();
@@ -71,7 +90,7 @@ export function Header() {
 
         {/* Navigation desktop - cachée sur mobile */}
         <nav className="hidden items-center gap-1 lg:flex">
-          {navLinks.map((link) => (
+          {filteredNavLinks.map((link) => (
             <Link key={link.to} to={link.to}>
               <Button
                 variant={location.pathname === link.to ? "default" : "ghost"}
@@ -110,12 +129,14 @@ export function Header() {
                   Connexion
                 </Button>
               </Link>
-              <Link to="/signaler">
-                <Button size="sm" className="gap-2">
-                  <Plus className="h-4 w-4" />
-                  Signaler
-                </Button>
-              </Link>
+              {!isMunicipalAdmin && (
+                <button onClick={() => navigate("/signaler")}>
+                  <Button size="sm" className="gap-2">
+                    <Plus className="h-4 w-4" />
+                    Signaler
+                  </Button>
+                </button>
+              )}
             </>
           )}
         </div>

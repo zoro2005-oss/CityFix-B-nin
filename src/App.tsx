@@ -16,6 +16,8 @@ import MonSignalementDetail from "./pages/dashboard/MonSignalementDetail";
 import Dashboard from "./pages/Dashboard";
 import Connexion from "./pages/Connexion";
 import ReportDetail from "./pages/ReportDetail";
+import SignalementDetail from "./pages/dashboard/municipal/SignalementDetail";
+import MunicipalSignalements from "./pages/dashboard/municipal/Signalements";
 import NotFound from "./pages/NotFound";
 
 import SuperAdminLogin from "./pages/superadmin/Login";
@@ -38,7 +40,7 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner />
-      <BrowserRouter>
+      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
 
         {/* UN SEUL bloc Routes racine */}
         <Routes>
@@ -85,6 +87,8 @@ const App = () => (
                 <Route path="/mes-signalements" element={<MesSignalements />} />
                 <Route path="/mes-signalements/:id" element={<MonSignalementDetail />} />
                 <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/dashboard/signalements" element={<MunicipalSignalements />} />
+                <Route path="/dashboard/signalement/:id" element={<SignalementDetail />} />
                 <Route path="/connexion" element={<Connexion />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>

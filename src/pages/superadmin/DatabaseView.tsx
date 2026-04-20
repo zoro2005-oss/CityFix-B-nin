@@ -223,7 +223,7 @@ export default function SuperAdminDatabaseView() {
               </CardHeader>
               <CardContent>
                 <div className="text-3xl font-bold">
-                  {reports.filter(r => r.status === "reported").length + 
+                  {reports.filter(r => r.status === "reported" || r.status === "pending").length + 
                    directorRequests.filter(r => r.status === "pending").length}
                 </div>
                 <p className="text-xs text-muted-foreground mt-2">

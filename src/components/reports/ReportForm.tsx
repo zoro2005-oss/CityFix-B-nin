@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,17 +9,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CATEGORY_LABELS, CATEGORY_ICONS, ReportCategory } from "@/types/report";
 import { BENIN_CITIES, CITIES_LIST } from "@/data/beninCities";
 import { LocationPickerMap } from "@/components/map/LocationPickerMap";
-import { Camera, MapPin, Send, Loader2, Mic, StopCircle, Play, Trash2, Crosshair, Navigation } from "lucide-react";
+import { Camera, MapPin, Send, Loader2, Mic, StopCircle, Play, Trash2, Crosshair, Navigation, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { useCitizenAuth } from "@/hooks/useCitizenAuth";
 import { api } from "@/integrations/api/client";
 
-export function ReportForm() {
-  const { user } = useCitizenAuth();
+export function ReportForm({ editReportId }: { editReportId?: string }) {
+  const { user, token } = useCitizenAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
+  
+  // États du formulaire
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [existingImageUrl, setExistingImageUrl] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<ReportCategory | "">("");
   const [city, setCity] = useState("");
@@ -36,6 +40,61 @@ export function ReportForm() {
   
   // Mode de saisie de la description
   const [descriptionMode, setDescriptionMode] = useState<"text" | "audio">("text");
+
+  // Charger les données du signalement si mode édition
+  const [rejectionCount, setRejectionCount] = useState(0);
+  const [rejectionReason, setRejectionReason] = useState<string | null>(null);
+  
+  useEffect(() => {
+    if (editReportId && token) {
+      setIsEditMode(true);
+      loadReportForEdit(editReportId);
+    }
+  }, [editReportId, token]);
+
+  const loadReportForEdit = async (reportId: string) => {
+    if (!token) return;
+    
+    try {
+      setLoading(true);
+      const response = await fetch(`http://localhost:3001/reports/${reportId}`, {
+        headers: {
+          "Authorization": `Bearer ${token}`,
+        },
+      });
+      
+      if (response.ok) {
+        const report = await response.json();
+        
+        // Pré-remplir le formulaire
+        setTitle(report.title || "");
+        setCategory(report.category || "");
+        setCity(report.city || "");
+        setNeighborhood(report.neighborhood || "");
+        setLatitude(report.latitude ? Number(report.latitude) : null);
+        setLongitude(report.longitude ? Number(report.longitude) : null);
+        setDescription(report.description || "");
+        setRejectionCount(report.rejection_count || 0);
+        setRejectionReason(report.rejection_reason || null);
+        
+        // Image existante
+        if (report.image_url) {
+          setExistingImageUrl(report.image_url);
+          setImagePreview(report.image_url);
+        }
+        
+        toast.info("📝 Mode édition - Signalement pré-rempli");
+      } else {
+        toast.error("Impossible de charger le signalement");
+        navigate("/dashboard");
+      }
+    } catch (error) {
+      console.error("Erreur chargement:", error);
+      toast.error("Erreur de connexion");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   if (!user) {
     return (
@@ -173,6 +232,102 @@ export function ReportForm() {
     setDescriptionMode(mode);
   };
 
+  // Fonction pour mettre à jour en mode ÉDITION (JSON seulement)
+  const handleEditSubmit = async (authToken: string) => {
+    if (!editReportId) return;
+
+    console.log("🔄 Mode ÉDITION - Envoi JSON au serveur");
+    
+    const updateData = {
+      title,
+      description,
+      category: category as string,
+      city,
+      address: neighborhood || "Non spécifié",
+      latitude: latitude ?? 6.3703,
+      longitude: longitude ?? 2.3912,
+    };
+
+    console.log("📤 Données envoyées:", updateData);
+
+    const response = await fetch(`http://localhost:3001/reports/${editReportId}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${authToken}`,
+      },
+      body: JSON.stringify(updateData),
+    });
+
+    const responseText = await response.text();
+    console.log("=== RÉPONSE ÉDITION ===");
+    console.log("Status:", response.status);
+    console.log("Response Text:", responseText);
+    console.log("=======================");
+
+    if (!response.ok) {
+      throw new Error(`Erreur serveur (${response.status}): ${responseText.substring(0, 200)}`);
+    }
+
+    const data = JSON.parse(responseText);
+    console.log("✅ Édition réussie:", data);
+
+    toast.success("✅ Signalement modifié avec succès !", {
+      description: "Votre signalement a été renvoyé pour validation.",
+    });
+    navigate(`/mes-signalements/${editReportId}`);
+  };
+
+  // Fonction pour créer un nouveau signalement (FormData avec image/audio)
+  const handleCreateSubmit = async (authToken: string) => {
+    console.log("✨ Mode CRÉATION - Envoi FormData au serveur");
+
+    const formData = new FormData();
+    formData.append('title', title);
+    formData.append('description', description);
+    formData.append('category', category as string);
+    formData.append('city', city);
+    formData.append('address', neighborhood || "Non spécifié");
+    formData.append('latitude', (latitude ?? 6.3703).toString());
+    formData.append('longitude', (longitude ?? 2.3912).toString());
+    
+    // Ajouter l'image comme fichier si présente
+    if (imageFile) {
+      formData.append('image_url', imageFile);
+    }
+    
+    // Ajouter l'audio comme fichier Blob si présent
+    if (audioBlob) {
+      formData.append('audio_url', audioBlob, 'recording.webm');
+    }
+
+    const response = await fetch('http://localhost:3001/reports', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${authToken}`,
+      },
+      body: formData,
+    });
+
+    const responseText = await response.text();
+    console.log("=== RÉPONSE CRÉATION ===");
+    console.log("Status:", response.status);
+    console.log("Response Text:", responseText);
+    console.log("========================");
+
+    if (!response.ok) {
+      throw new Error(`Erreur serveur (${response.status}): ${responseText.substring(0, 200)}`);
+    }
+
+    const data = JSON.parse(responseText);
+    console.log("✅ Création réussie:", data);
+
+    toast.success("Signalement envoyé avec succès !", {
+      description: "Les autorités seront notifiées.",
+    });
+    navigate("/mes-signalements");
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!category || !city) {
@@ -192,71 +347,23 @@ export function ReportForm() {
 
     setLoading(true);
     try {
-      // Création du FormData avec les vrais fichiers
-      const formData = new FormData();
-      formData.append('title', title);
-      formData.append('description', description);
-      formData.append('category', category as string);
-      formData.append('city', city);
-      formData.append('address', neighborhood || "Non spécifié");
-      formData.append('latitude', (latitude ?? 6.3703).toString());
-      formData.append('longitude', (longitude ?? 2.3912).toString());
+      // Vérifier que le token existe
+      const authToken = token;
       
-      // Ajouter l'image comme fichier si présente
-      if (imageFile) {
-        formData.append('image_url', imageFile);
-      }
-      
-      // Ajouter l'audio comme fichier Blob si présent
-      if (audioBlob) {
-        formData.append('audio_url', audioBlob, 'recording.webm');
-      }
-
-      // Récupérer le token d'authentification
-      let authToken = localStorage.getItem('authToken');
-      
-      // Si pas de token dans localStorage, vérifier si connecté via cookies
       if (!authToken) {
-        try {
-          const profileResponse = await fetch('http://localhost:3001/users/profile', {
-            credentials: 'include',
-          });
-          if (profileResponse.ok) {
-            // Utilisateur connecté via cookies - on utilise un header spécial
-            authToken = 'cookie-auth';
-          }
-        } catch (err) {
-          console.error('Erreur vérification auth:', err);
-        }
+        toast.error("Vous devez être connecté pour signaler");
+        navigate("/connexion");
+        return;
       }
 
-      const response = await fetch('http://localhost:3001/reports', {
-        method: 'POST',
-        headers: {
-          'Authorization': authToken ? `Bearer ${authToken}` : '',
-        },
-        body: formData,
-      });
-
-      // DEBUG: Afficher la réponse brute du serveur
-      const responseText = await response.text();
-      console.log("=== RÉPONSE SERVEUR (DEBUG) ===");
-      console.log("Status:", response.status);
-      console.log("Headers Content-Type:", response.headers.get('content-type'));
-      console.log("Contenu brut:", responseText);
-      console.log("===============================");
-
-      if (!response.ok) {
-        throw new Error(responseText.substring(0, 300));
+      // MODE ÉDITION ou CRÉATION - utiliser les bonnes fonctions
+      if (isEditMode && editReportId) {
+        await handleEditSubmit(authToken);
+      } else {
+        await handleCreateSubmit(authToken);
       }
-
-      const data = JSON.parse(responseText);
-
-      toast.success("Signalement envoyé avec succès !", {
-        description: "Les autorités seront notifiées.",
-      });
-      navigate("/mes-signalements");
     } catch (err: any) {
+      console.error("❌ Erreur:", err);
       toast.error(err.message || "Erreur lors de l'envoi");
     } finally {
       setLoading(false);
@@ -268,10 +375,52 @@ export function ReportForm() {
   return (
     <Card className="mx-auto max-w-2xl">
       <CardHeader>
-        <CardTitle className="font-display text-2xl">Signaler un problème</CardTitle>
+        <CardTitle className="font-display text-2xl">
+          {isEditMode ? "✏️ Modifier mon signalement" : "Signaler un problème"}
+        </CardTitle>
         <p className="text-sm text-muted-foreground">
-          Aidez à améliorer votre ville en signalant un problème urbain.
+          {isEditMode 
+            ? "Corrigez et renvoyez votre signalement pour validation."
+            : "Aidez à améliorer votre ville en signalant un problème urbain."
+          }
         </p>
+        
+        {/* Message d'information pour les signalements rejetés */}
+        {isEditMode && (
+          <div className="mt-4 space-y-3">
+            <div className="p-4 bg-amber-50 border-l-4 border-amber-500 rounded-r-lg">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-amber-900">
+                    ⚠️ Ce signalement a été rejeté {rejectionCount > 0 && `(${rejectionCount} fois)`}
+                  </p>
+                  <p className="text-xs text-amber-800 mt-1">
+                    Corrigez les informations demandées puis cliquez sur "Mettre à jour et renvoyer".
+                    Votre signalement sera de nouveau soumis pour validation.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Afficher le motif du rejet si disponible */}
+            {rejectionReason && (
+              <div className="p-4 bg-red-50 border-l-4 border-red-500 rounded-r-lg">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <p className="text-sm font-semibold text-red-900">
+                      📋 Motif du rejet :
+                    </p>
+                    <p className="text-sm text-red-800 mt-1 leading-relaxed">
+                      {rejectionReason}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-5">
@@ -473,7 +622,7 @@ export function ReportForm() {
               <div className="p-3 bg-muted/50 rounded-lg border border-muted">
                 <p className="text-sm font-medium mb-1">📍 Position actuelle :</p>
                 <p className="text-xs text-muted-foreground">
-                  Latitude: {latitude.toFixed(6)}, Longitude: {longitude.toFixed(6)}
+                  Latitude: {Number(latitude).toFixed(6)}, Longitude: {Number(longitude).toFixed(6)}
                 </p>
                 {city && (
                   <p className="text-xs text-muted-foreground mt-1">
@@ -515,7 +664,7 @@ export function ReportForm() {
 
           <Button type="submit" className="w-full gap-2" size="lg" disabled={loading}>
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            Envoyer le signalement
+            {isEditMode ? "Mettre à jour et renvoyer" : "Envoyer le signalement"}
           </Button>
         </form>
       </CardContent>

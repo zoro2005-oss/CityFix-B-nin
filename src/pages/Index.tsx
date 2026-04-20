@@ -51,10 +51,22 @@ const testimonials = [
 export default function Index() {
   const { reports, loading } = useReportsBackend();
 
-  // Trier les signalements par date décroissante et prendre les 6 premiers
-  const recentReports = reports ? [...reports].sort((a, b) => 
-    new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-  ).slice(0, 6) : [];
+  // Filtrer UNIQUEMENT les signalements confirmés/résolus/en cours et trier par date décroissante
+  // On exclut: pending, reported, rejected (pas encore validés ou refusés)
+  const recentReports = reports 
+    ? [...reports]
+        .filter(r => 
+          r.status === 'confirmed' ||    // Validé par SuperAdmin
+          r.status === 'in_progress' ||  // En cours de traitement
+          r.status === 'resolved'        // Résolu
+        )
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+        .slice(0, 6) // Limiter à 6 signalements
+    : [];
+  
+  console.log('🏠 HOME - Total reports:', reports?.length || 0);
+  console.log('🏠 HOME - Validated reports (confirmed/in_progress/resolved):', recentReports.length);
+  console.log('🏠 HOME - Reports to display on homepage:', recentReports);
 
   return (
     <Layout>
@@ -153,8 +165,8 @@ export default function Index() {
         <ScrollReveal>
           <div className="mb-8 flex items-center justify-between">
             <div>
-              <h2 className="font-display text-3xl font-bold">Signalements récents</h2>
-              <p className="mt-1 text-muted-foreground">Les derniers problèmes signalés par les citoyens</p>
+              <h2 className="font-display text-3xl font-bold">Signalements confirmés récents</h2>
+              <p className="mt-1 text-muted-foreground">Validés par notre équipe • Les plus récents en premier</p>
             </div>
             <Link to="/signalements">
               <Button variant="ghost" className="gap-1">
@@ -175,9 +187,14 @@ export default function Index() {
               </StaggerItem>
             ))}
             {recentReports.length === 0 && (
-              <p className="col-span-full text-center text-muted-foreground py-8">
-                Aucun signalement pour le moment. Soyez le premier à signaler !
-              </p>
+              <div className="col-span-full text-center py-12">
+                <p className="text-muted-foreground mb-2">
+                  Aucun signalement confirmé pour le moment.
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Les signalements apparaissent ici après validation par notre équipe.
+                </p>
+              </div>
             )}
           </StaggerContainer>
         )}

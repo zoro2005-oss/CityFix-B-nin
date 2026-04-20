@@ -80,7 +80,9 @@ export function LocationPickerMap({
     if (neighborhood) {
       popupContent += `<br>Quartier: ${neighborhood}`;
     }
-    popupContent += `<br><small>Lat: ${latitude.toFixed(4)}, Lng: ${longitude.toFixed(4)}</small>`;
+    if (latitude !== null && longitude !== null) {
+      popupContent += `<br><small>Lat: ${latitude.toFixed(4)}, Lng: ${longitude.toFixed(4)}</small>`;
+    }
     
     marker.bindPopup(popupContent);
     markerRef.current = marker;

@@ -3,7 +3,9 @@ import { useParams, useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
 import { Sidebar } from "@/components/layout/SuperAdminSidebar";
+import { useSuperAdminAuth } from "@/hooks/useSuperAdminAuth";
 import { 
   ArrowLeft,
   Menu,
@@ -30,45 +32,64 @@ interface ReportDetail {
   updated_at?: string;
   reporter_name?: string;
   reporter_email?: string;
+  image_url?: string;
+  audio_url?: string;
   images?: string[];
 }
 
 export default function SuperAdminSignalementDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { token } = useSuperAdminAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [report, setReport] = useState<ReportDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [rejectionReason, setRejectionReason] = useState("");
+  const [showRejectionModal, setShowRejectionModal] = useState(false);
 
   useEffect(() => {
-    const token = localStorage.getItem("authToken");
-    const role = localStorage.getItem("userRole");
+    console.log("🔍 DETAIL PAGE - Token:", token ? "EXISTS" : "NULL", "ID:", id);
     
-    if (!token || role !== "super_admin") {
+    if (!token) {
+      console.log("❌ TOKEN MANQUANT - Navigation vers login");
       navigate("/superadmin");
       return;
     }
 
-    loadReport(token!);
-  }, [navigate, id]);
+    if (!id) {
+      console.log("❌ ID MANQUANT");
+      navigate("/superadmin/signalements");
+      return;
+    }
 
-  const loadReport = async (token: string) => {
+    loadReport(token);
+  }, [token, id]);
+
+  const loadReport = async (authToken: string) => {
     try {
-      const response = await fetch(`http://localhost:3001/reports/${id}`, {
+      const url = `http://localhost:3001/reports/${id}`;
+      console.log("📡 LOAD REPORT URL:", url);
+      
+      const response = await fetch(url, {
         headers: {
-          "Authorization": `Bearer ${token}`,
+          "Authorization": `Bearer ${authToken}`,
         },
       });
 
+      console.log("📊 RESPONSE STATUS:", response.status);
+
       if (response.ok) {
         const data = await response.json();
+        console.log("📦 REPORT DATA:", data);
+        console.log("🖼️ IMAGE_URL:", data.image_url ? "EXISTS" : "NULL");
+        console.log("🎤 AUDIO_URL:", data.audio_url ? "EXISTS" : "NULL");
         setReport(data);
       } else {
         toast.error("Impossible de charger le signalement");
         navigate("/superadmin/signalements");
       }
     } catch (error) {
-      console.error("Erreur chargement:", error);
+      console.error("❌ ERREUR CHARGEMENT:", error);
       toast.error("Erreur de connexion");
     } finally {
       setLoading(false);
@@ -76,49 +97,87 @@ export default function SuperAdminSignalementDetail() {
   };
 
   const handleConfirm = async () => {
-    const token = localStorage.getItem("authToken");
+    console.log("🔥 CLICK VALIDATE - ID:", id);
+    
+    if (!token) {
+      console.log("❌ PAS DE TOKEN");
+      toast.error("Non authentifié");
+      return;
+    }
     
     try {
-      const response = await fetch(`http://localhost:3001/admin/reports/${id}/status`, {
+      const url = `http://localhost:3001/reports/${id}/validate`;
+      console.log("📡 FETCH URL:", url);
+      
+      const response = await fetch(url, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${token}`,
         },
-        body: JSON.stringify({ status: "confirmed" }),
       });
+
+      console.log("✅ RESPONSE STATUS:", response.status);
 
       if (response.ok) {
         toast.success("✅ Signalement confirmé !");
-        loadReport(token!);
+        console.log("🔄 RELOAD REPORT...");
+        loadReport(token);
       } else {
+        const errorData = await response.json();
+        console.log("❌ ERROR RESPONSE:", errorData);
         toast.error("Échec de la confirmation");
       }
     } catch (error) {
+      console.error("❌ ERREUR:", error);
       toast.error("Erreur lors de la confirmation");
     }
   };
 
   const handleReject = async () => {
-    const token = localStorage.getItem("authToken");
+    console.log("🔥 CLICK REJECT - ID:", id);
+    
+    if (!token) {
+      console.log("❌ PAS DE TOKEN");
+      toast.error("Non authentifié");
+      return;
+    }
+
+    // Validation du motif
+    if (!rejectionReason || rejectionReason.trim() === "") {
+      toast.error("Vous devez fournir un motif de rejet");
+      return;
+    }
     
     try {
-      const response = await fetch(`http://localhost:3001/admin/reports/${id}/status`, {
+      const url = `http://localhost:3001/reports/${id}/reject`;
+      console.log("📡 FETCH URL:", url);
+      console.log("📝 REJECTION REASON:", rejectionReason);
+      
+      const response = await fetch(url, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${token}`,
         },
-        body: JSON.stringify({ status: "rejected" }),
+        body: JSON.stringify({ rejection_reason: rejectionReason.trim() }),
       });
+
+      console.log("✅ RESPONSE STATUS:", response.status);
 
       if (response.ok) {
         toast.success("❌ Signalement rejeté");
-        loadReport(token!);
+        console.log("🔄 RELOAD REPORT...");
+        setRejectionReason("");
+        setShowRejectionModal(false);
+        loadReport(token);
       } else {
+        const errorData = await response.json();
+        console.log("❌ ERROR RESPONSE:", errorData);
         toast.error("Échec du rejet");
       }
     } catch (error) {
+      console.error("❌ ERREUR:", error);
       toast.error("Erreur lors du rejet");
     }
   };
@@ -241,6 +300,39 @@ export default function SuperAdminSignalementDetail() {
                   </p>
                 </div>
 
+                {/* Image du signalement */}
+                {report.image_url && (
+                  <div className="border-t pt-4">
+                    <h3 className="font-semibold mb-3 flex items-center gap-2">
+                      📸 Image du signalement
+                    </h3>
+                    <div className="rounded-lg overflow-hidden border border-primary/20">
+                      <img
+                        src={report.image_url}
+                        alt={report.title}
+                        className="w-full h-auto max-h-96 object-contain bg-muted/30"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Audio du signalement */}
+                {report.audio_url && (
+                  <div className="border-t pt-4">
+                    <h3 className="font-semibold mb-3 flex items-center gap-2">
+                      🎤 Enregistrement audio
+                    </h3>
+                    <div className="bg-muted/30 rounded-lg p-4">
+                      <audio controls className="w-full">
+                        <source src={report.audio_url} type="audio/mpeg" />
+                        <source src={report.audio_url} type="audio/wav" />
+                        <source src={report.audio_url} type="audio/mp4" />
+                        Votre navigateur ne supporte pas l'élément audio.
+                      </audio>
+                    </div>
+                  </div>
+                )}
+
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="flex items-start gap-2">
                     <MapPin className="h-5 w-5 text-muted-foreground mt-0.5" />
@@ -266,6 +358,30 @@ export default function SuperAdminSignalementDetail() {
                     </div>
                   )}
                 </div>
+
+                {/* Google Maps Embed */}
+                {(report.latitude && report.longitude) || (report.address && report.city) ? (
+                  <div className="border-t pt-4">
+                    <h3 className="font-semibold mb-3 flex items-center gap-2">
+                      <MapPin className="h-4 w-4" />
+                      Localisation sur la carte
+                    </h3>
+                    <div className="rounded-lg overflow-hidden border border-primary/20">
+                      <iframe
+                        width="100%"
+                        height="300"
+                        loading="lazy"
+                        src={
+                          report.latitude && report.longitude
+                            ? `https://maps.google.com/maps?q=${report.latitude},${report.longitude}&z=15&output=embed`
+                            : `https://maps.google.com/maps?q=${encodeURIComponent(report.address + ', ' + report.city)}&z=15&output=embed`
+                        }
+                        style={{ border: 0 }}
+                        allowFullScreen
+                      />
+                    </div>
+                  </div>
+                ) : null}
 
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Calendar className="h-4 w-4" />
@@ -322,7 +438,7 @@ export default function SuperAdminSignalementDetail() {
                 <CardTitle>Actions</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {report.status === "reported" && (
+                {(report.status === "reported" || report.status === "pending") && (
                   <>
                     <Button
                       onClick={handleConfirm}
@@ -332,7 +448,7 @@ export default function SuperAdminSignalementDetail() {
                       Confirmer le signalement
                     </Button>
                     <Button
-                      onClick={handleReject}
+                      onClick={() => setShowRejectionModal(true)}
                       variant="destructive"
                       className="w-full gap-2"
                     >
@@ -361,16 +477,67 @@ export default function SuperAdminSignalementDetail() {
                 )}
 
                 <Button
-                  onClick={() => window.open(`https://www.google.com/maps?q=${Number(report.latitude)},${Number(report.longitude)}`, '_blank')}
+                  onClick={() => {
+                    if (report.latitude && report.longitude) {
+                      window.open(`https://www.google.com/maps?q=${Number(report.latitude)},${Number(report.longitude)}`, '_blank');
+                    } else if (report.address && report.city) {
+                      window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(report.address + ', ' + report.city)}`, '_blank');
+                    }
+                  }}
                   variant="outline"
                   className="w-full gap-2"
-                  disabled={!report.latitude || !report.longitude}
                 >
                   <MapPin className="h-4 w-4" />
                   Voir sur Google Maps
                 </Button>
               </CardContent>
             </Card>
+
+            {/* Modale de rejet */}
+            {showRejectionModal && (
+              <Card className="shadow-lg border-red-300">
+                <CardHeader className="bg-red-50">
+                  <CardTitle className="text-red-700 flex items-center gap-2">
+                    <XCircle className="h-5 w-5" />
+                    Motif du rejet
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4 pt-4">
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">
+                      Pourquoi rejetez-vous ce signalement ?
+                    </label>
+                    <Textarea
+                      value={rejectionReason}
+                      onChange={(e) => setRejectionReason(e.target.value)}
+                      placeholder="Ex: Image floue, description insuffisante, doublon, etc."
+                      className="min-h-[120px]"
+                      required
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      onClick={() => {
+                        setShowRejectionModal(false);
+                        setRejectionReason("");
+                      }}
+                      variant="outline"
+                      className="flex-1"
+                    >
+                      Annuler
+                    </Button>
+                    <Button
+                      onClick={handleReject}
+                      variant="destructive"
+                      className="flex-1"
+                      disabled={!rejectionReason.trim()}
+                    >
+                      Confirmer le rejet
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           </div>
         </main>
       </div>
