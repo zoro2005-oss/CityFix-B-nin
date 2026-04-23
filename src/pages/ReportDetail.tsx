@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
 import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
+import { useState, useEffect } from "react";
 
 export default function ReportDetail() {
   const { id } = useParams<{ id: string }>();
@@ -35,6 +36,21 @@ export default function ReportDetail() {
   const { reports, loading } = useReportsBackend();
   const report = reports?.find((r) => r.id === id);
   const { hasVoted, toggleVote, isLoading: isVoting } = useVote(id!);
+
+  const [localVotes, setLocalVotes] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (report) setLocalVotes(report.votes);
+  }, [report?.votes]);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail.reportId === id) setLocalVotes(detail.votes);
+    };
+    window.addEventListener("vote-updated", handler);
+    return () => window.removeEventListener("vote-updated", handler);
+  }, [id]);
 
   const handleVote = () => {
     if (!user) {
@@ -202,7 +218,7 @@ export default function ReportDetail() {
                       className={cn("h-4 w-4", hasVoted && "fill-current")}
                     />
                     {hasVoted ? "Vote enregistré" : "Voter pour ce signalement"}
-                    <span className="ml-auto font-semibold">{report.votes}</span>
+                    <span className="ml-auto font-semibold">{localVotes ?? report.votes}</span>
                   </Button>
 
                   <div className="flex items-center justify-between rounded-lg border bg-muted/50 px-4 py-3">

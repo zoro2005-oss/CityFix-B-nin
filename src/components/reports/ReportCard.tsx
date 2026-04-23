@@ -18,7 +18,12 @@ export function ReportCard({ report }: { report: Report }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
-  const [localVotes, setLocalVotes] = useState(report.votes_count || report.votes || 0);
+  const [localVotes, setLocalVotes] = useState(report.votesCount ?? report.votes ?? 0);
+
+  // Mettre à jour localVotes quand le report recharge
+  useEffect(() => {
+    setLocalVotes(report.votesCount ?? report.votes ?? 0);
+  }, [report.votesCount, report.votes]);
 
   // Écouter les mises à jour de votes en temps réel
   useEffect(() => {

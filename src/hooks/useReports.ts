@@ -29,10 +29,10 @@ export function useReports() {
           longitude: Number(r.longitude),
           city: r.city,
           address: r.address,
-          votes: r.votes_count ?? 0,
+          votesCount: r.votes_count ?? 0,
           commentsCount: r.comments_count ?? 0,
           createdAt: r.created_at,
-          authorName: r.reporter_name ?? "Anonyme",
+          reporterName: r.reporter_name ?? "Anonyme",
           authorAvatar: undefined,
         }));
       } catch (error) {

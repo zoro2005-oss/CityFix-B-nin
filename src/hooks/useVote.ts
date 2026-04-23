@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useCitizenAuth } from "./useCitizenAuth";
 import { toast } from "sonner";
 
@@ -8,10 +8,14 @@ export function useVote(reportId: string) {
   const { user, token } = useCitizenAuth();
   const [hasVoted, setHasVoted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const checkedRef = useRef<string | null>(null);
 
   // Vérifier si l'utilisateur a déjà voté pour ce signalement
   useEffect(() => {
-    if (!user || !token || !reportId) return;
+    if (!token || !reportId) return;
+
+    // Si ce reportId a déjà été vérifié, skip
+    if (checkedRef.current === reportId) return;
 
     const checkVote = async () => {
       try {
@@ -21,6 +25,7 @@ export function useVote(reportId: string) {
         if (res.ok) {
           const data = await res.json();
           setHasVoted(data.hasVoted);
+          checkedRef.current = reportId; // Mémoriser qu'on a vérifié ce reportId
         }
       } catch (error) {
         // Silencieux - pas critique
@@ -29,7 +34,15 @@ export function useVote(reportId: string) {
     };
 
     checkVote();
-  }, [reportId, user, token]);
+  }, [reportId, token]);
+
+  // Réinitialiser le ref si déconnexion
+  useEffect(() => {
+    if (!token) {
+      checkedRef.current = null;
+      setHasVoted(false);
+    }
+  }, [token]);
 
   // Toggler le vote (ajouter ou supprimer)
   const toggleVote = async () => {
@@ -63,8 +76,9 @@ export function useVote(reportId: string) {
         detail: { reportId, votes: data.votesCount, hasVoted: data.hasVoted }
       }));
 
-    } catch (error: any) {
-      toast.error(error.message || "Erreur lors du vote");
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : "Erreur lors du vote";
+      toast.error(msg);
     } finally {
       setIsLoading(false);
     }

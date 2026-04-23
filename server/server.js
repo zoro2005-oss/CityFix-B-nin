@@ -416,9 +416,12 @@ app.get('/reports', async (req, res) => {
   try {
     const { status, city } = req.query;
     
-    let sql = `SELECT r.*, p.full_name as reporter_name
+    let sql = `SELECT r.*, 
+                 p.full_name as reporter_name,
+                 COUNT(v.id) as votes_count
                FROM reports r
                LEFT JOIN profiles p ON r.user_id = p.user_id
+               LEFT JOIN votes v ON v.report_id = r.id
                WHERE 1=1`;
     const params = [];
 
@@ -434,7 +437,7 @@ app.get('/reports', async (req, res) => {
       params.push(city);
     }
 
-    sql += ` ORDER BY r.created_at DESC`;
+    sql += ` GROUP BY r.id ORDER BY r.created_at DESC`;
 
     console.log("📋 GET /reports - Filtres:", { status, city });
     console.log("🔍 SQL:", sql);
@@ -462,10 +465,13 @@ app.get('/reports/my-reports', authenticateToken, async (req, res) => {
     // Récupérer tous les signalements de l'utilisateur connecté
     // sans filtrage de statut (inclut pending, rejected, etc.)
     const [reports] = await connection.query(
-      `SELECT r.*, p.full_name as reporter_name
+      `SELECT r.*, p.full_name as reporter_name,
+              COUNT(v.id) as votes_count
        FROM reports r
        LEFT JOIN profiles p ON r.user_id = p.user_id
+       LEFT JOIN votes v ON v.report_id = r.id
        WHERE r.user_id = ?
+       GROUP BY r.id
        ORDER BY r.created_at DESC`,
       [req.user.id]
     );
@@ -490,10 +496,13 @@ app.get('/reports/:id', async (req, res) => {
     const connection = await pool.getConnection();
 
     const [reports] = await connection.query(
-      `SELECT r.*, p.full_name as reporter_name
+      `SELECT r.*, p.full_name as reporter_name,
+              COUNT(v.id) as votes_count
        FROM reports r
        LEFT JOIN profiles p ON r.user_id = p.user_id
-       WHERE r.id = ?`,
+       LEFT JOIN votes v ON v.report_id = r.id
+       WHERE r.id = ?
+       GROUP BY r.id`,
       [req.params.id]
     );
 

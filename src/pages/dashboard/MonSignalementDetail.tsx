@@ -214,7 +214,7 @@ export default function MonSignalementDetail() {
                       <ThumbsUp className="h-4 w-4" />
                       <span>Votes / J'aime</span>
                     </div>
-                    <span className="font-semibold">{(report as any).votes_count || report.votes}</span>
+                    <span className="font-semibold">{report.votesCount ?? report.votes ?? 0}</span>
                   </div>
 
                   <div className="flex items-center justify-between rounded-lg border bg-muted/50 px-4 py-3">
@@ -222,7 +222,7 @@ export default function MonSignalementDetail() {
                       <MessageCircle className="h-4 w-4" />
                       <span>Commentaires</span>
                     </div>
-                    <span className="font-semibold">{(report as any).comments_count || report.commentsCount}</span>
+                    <span className="font-semibold">{report.commentsCount}</span>
                   </div>
                 </div>
 

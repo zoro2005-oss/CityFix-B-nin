@@ -45,7 +45,7 @@ export function useComments(reportId: string) {
         created_at: c.created_at,
         user_id: c.user_id,
         is_admin_comment: c.is_admin_comment,
-        author_name: c.author_name ?? "Anonyme",
+        author_name: c.full_name ?? c.author_name ?? "Anonyme",
         author_avatar: undefined,
       }));
     },
