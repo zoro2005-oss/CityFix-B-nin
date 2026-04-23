@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { CATEGORY_ICONS } from "@/types/report";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
-import { MapPin, Calendar, Loader2 } from "lucide-react";
+import { MapPin, Calendar, Loader2, Clock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 interface SignalementCardProps {
@@ -21,6 +21,7 @@ interface SignalementCardProps {
   onAction?: () => void;
   isLoading?: boolean;
   showAction?: boolean;
+  claimedByOther?: boolean; // ✨ NOUVEAU : Badge si pris en charge par un autre admin
   statusLabelMap?: Record<string, string>;
   getStatusBadgeClass?: (status: string) => string;
   detailLink?: string; // Optional: custom detail link (default: /dashboard/signalement/:id)
@@ -40,6 +41,7 @@ export function SignalementCard({
   onAction,
   isLoading = false,
   showAction = true,
+  claimedByOther = false,
   statusLabelMap = {},
   getStatusBadgeClass = () => "",
   detailLink,
@@ -114,7 +116,7 @@ export function SignalementCard({
             </div>
 
             {/* Action Button */}
-            {showAction && actionLabel && onAction && (
+            {!claimedByOther && showAction && actionLabel && onAction && (
               <Button
                 size="sm"
                 onClick={(e) => {
@@ -137,6 +139,15 @@ export function SignalementCard({
                   actionLabel
                 )}
               </Button>
+            )}
+
+            {/* ✨ NOUVEAU : Badge "Déjà pris en charge par un autre admin" */}
+            {claimedByOther && (
+              <div className="flex items-center gap-2 px-3 py-2 mt-4 
+                rounded-lg bg-orange-50 border border-orange-200 text-orange-700 text-xs font-medium w-fit">
+                <Clock className="h-3.5 w-3.5" />
+                Déjà pris en charge par un autre admin
+              </div>
             )}
           </div>
         </div>

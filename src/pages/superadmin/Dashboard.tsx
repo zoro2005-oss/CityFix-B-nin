@@ -6,6 +6,7 @@ import { Sidebar } from "@/components/layout/SuperAdminSidebar";
 import { SuperAdminHeader } from "@/components/superadmin/SuperAdminHeader";
 import { ScrollReveal } from "@/components/animations/ScrollReveal";
 import { StatCard } from "@/components/superadmin/StatCard";
+import { fetchWithAuth, getAuthHeaders } from "@/utils/api";
 import { 
   Users, 
   FileCheck, 
@@ -62,20 +63,10 @@ export default function SuperAdminDashboard() {
 
   const loadStats = async (token: string) => {
     try {
-      // Vérifier que le token existe
-      if (!token) {
-        console.error("Token admin manquant");
-        navigate("/superadmin/login");
-        return;
-      }
-
       console.log("Chargement des stats avec token:", token.substring(0, 20) + "...");
       
-      const response = await fetch("http://localhost:3001/admin/stats", {
-        headers: {
-          "Authorization": `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
+      const response = await fetchWithAuth("http://localhost:3001/admin/stats", {
+        method: "GET"
       });
 
       console.log("Réponse /admin/stats:", response.status, response.statusText);
@@ -85,8 +76,9 @@ export default function SuperAdminDashboard() {
         setStats(data);
       } else if (response.status === 403) {
         console.error("403 Forbidden - Token invalide ou rôle insuffisant");
+        localStorage.clear();
         toast.error("Accès refusé. Veuillez vous reconnecter.");
-        navigate("/superadmin/login");
+        window.location.href = "/superadmin/login";
       } else {
         toast.error("Impossible de charger les statistiques");
       }

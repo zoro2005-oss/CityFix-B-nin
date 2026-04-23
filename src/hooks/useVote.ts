@@ -1,49 +1,74 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { useState, useEffect } from "react";
 import { useCitizenAuth } from "./useCitizenAuth";
 import { toast } from "sonner";
 
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
+
 export function useVote(reportId: string) {
-  const { user } = useCitizenAuth();
-  const queryClient = useQueryClient();
+  const { user, token } = useCitizenAuth();
+  const [hasVoted, setHasVoted] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const { data: hasVoted = false } = useQuery({
-    queryKey: ["vote", reportId, user?.id],
-    enabled: !!user,
-    queryFn: async () => {
-      const { count } = await supabase
-        .from("votes")
-        .select("*", { count: "exact", head: true })
-        .eq("report_id", reportId)
-        .eq("user_id", user!.id);
-      return (count ?? 0) > 0;
-    },
-  });
+  // Vérifier si l'utilisateur a déjà voté pour ce signalement
+  useEffect(() => {
+    if (!user || !token || !reportId) return;
 
-  const toggle = useMutation({
-    mutationFn: async () => {
-      if (!user) throw new Error("Non connecté");
-      if (hasVoted) {
-        const { error } = await supabase
-          .from("votes")
-          .delete()
-          .eq("report_id", reportId)
-          .eq("user_id", user.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase
-          .from("votes")
-          .insert({ report_id: reportId, user_id: user.id });
-        if (error) throw error;
+    const checkVote = async () => {
+      try {
+        const res = await fetch(`${API_URL}/reports/${reportId}/vote/check`, {
+          headers: { "Authorization": `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setHasVoted(data.hasVoted);
+        }
+      } catch (error) {
+        // Silencieux - pas critique
+        console.error("Erreur vérification vote:", error);
       }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["vote", reportId] });
-      queryClient.invalidateQueries({ queryKey: ["reports"] });
-      queryClient.invalidateQueries({ queryKey: ["report-stats"] });
-    },
-    onError: () => toast.error("Erreur lors du vote"),
-  });
+    };
 
-  return { hasVoted, toggleVote: toggle.mutate, isLoading: toggle.isPending };
+    checkVote();
+  }, [reportId, user, token]);
+
+  // Toggler le vote (ajouter ou supprimer)
+  const toggleVote = async () => {
+    if (!user || !token) {
+      toast.error("Connectez-vous pour voter");
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+      const res = await fetch(`${API_URL}/reports/${reportId}/vote`, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json"
+        }
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Erreur lors du vote");
+      }
+
+      const data = await res.json();
+      // Le backend retourne { hasVoted: true/false, votesCount: nombre }
+      setHasVoted(data.hasVoted);
+
+      // Déclencher un événement custom pour que ReportCard 
+      // mette à jour le compteur de votes
+      window.dispatchEvent(new CustomEvent("vote-updated", {
+        detail: { reportId, votes: data.votesCount, hasVoted: data.hasVoted }
+      }));
+
+    } catch (error: any) {
+      toast.error(error.message || "Erreur lors du vote");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return { hasVoted, toggleVote, isLoading };
 }

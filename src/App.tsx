@@ -18,6 +18,7 @@ import Connexion from "./pages/Connexion";
 import ReportDetail from "./pages/ReportDetail";
 import SignalementDetail from "./pages/dashboard/municipal/SignalementDetail";
 import MunicipalSignalements from "./pages/dashboard/municipal/Signalements";
+import SignalementsZone from "./pages/dashboard/SignalementsZone";
 import NotFound from "./pages/NotFound";
 
 import SuperAdminLogin from "./pages/superadmin/Login";
@@ -88,6 +89,7 @@ const App = () => (
                 <Route path="/mes-signalements/:id" element={<MonSignalementDetail />} />
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/dashboard/signalements" element={<MunicipalSignalements />} />
+                <Route path="/dashboard/signalements-zone" element={<SignalementsZone />} />
                 <Route path="/dashboard/signalement/:id" element={<SignalementDetail />} />
                 <Route path="/connexion" element={<Connexion />} />
                 <Route path="*" element={<NotFound />} />

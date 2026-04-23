@@ -7,6 +7,9 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import multer from 'multer';
 
+// 📁 Import des routes modulaires
+import dashboardRouter from './routes/dashboard.js';
+
 dotenv.config();
 
 const app = express();
@@ -58,6 +61,11 @@ const authenticateToken = (req, res, next) => {
     next();
   });
 };
+
+// ============================================================
+// ENREGISTREMENT DES ROUTES MODULAIRES
+// ============================================================
+app.use('/dashboard', dashboardRouter);
 
 // ============================================================
 // ROUTES PUBLIQUES
@@ -165,55 +173,88 @@ app.post('/auth/signin', async (req, res) => {
 
     const connection = await pool.getConnection();
 
-    // Trouver l'utilisateur
-    const [users] = await connection.query(
-      'SELECT u.id, u.email, u.password_hash, p.full_name FROM users u LEFT JOIN profiles p ON u.id = p.user_id WHERE u.email = ?',
+    // Requête optimisée avec JOINs pour récupérer user, role, city et category en une seule requête
+    const [results] = await connection.query(
+      `SELECT 
+        u.id, 
+        u.email, 
+        u.password_hash, 
+        p.full_name,
+        p.phone,
+        p.avatar_url,
+        ur.role,
+        ur.city,
+        dr.category
+      FROM users u
+      LEFT JOIN profiles p ON u.id = p.user_id
+      LEFT JOIN user_roles ur ON u.id = ur.user_id
+      LEFT JOIN director_requests dr ON u.id = dr.user_id AND dr.status = 'approved'
+      WHERE u.email = ?
+      LIMIT 1`,
       [email]
     );
 
-    if (users.length === 0) {
+    if (results.length === 0) {
       await connection.release();
       return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
     }
 
-    const user = users[0];
+    const userData = results[0];
 
     // Vérifier le password
-    const validPassword = await bcrypt.compare(password, user.password_hash);
+    const validPassword = await bcrypt.compare(password, userData.password_hash);
 
     if (!validPassword) {
       await connection.release();
       return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
     }
 
-    // Récupérer le rôle depuis la table user_roles
-    const [roles] = await connection.query(
-      'SELECT role FROM user_roles WHERE user_id = ? LIMIT 1',
-      [user.id]
-    );
+    const userRole = userData.role || 'citizen';
 
-    const userRole = roles.length > 0 ? roles[0].role : 'citizen';
+    console.log(`🔍 LOGIN DEBUG - user: ${userData.email}, role: ${userRole}`);
+
+    // 🔥 SI le rôle est NULL en base, ON INSÈRE LA LIGNE
+    if (!userData.role && userData.id) {
+      try {
+        const roleId = uuidv4();
+        await connection.query(
+          'INSERT IGNORE INTO user_roles (id, user_id, role) VALUES (?, ?, ?)',
+          [roleId, userData.id, 'citizen']
+        );
+        console.log(`✅ Rôle 'citizen' créé pour user ${userData.id}`);
+      } catch (err) {
+        console.warn(`⚠️ Impossible d'insérer le rôle pour user ${userData.id}:`, err.message);
+      }
+    }
 
     // Créer un JWT token avec le role inclus
     const token = jwt.sign(
-      { id: user.id, email: user.email, role: userRole },
+      { id: userData.id, email: userData.email, role: userRole },
       JWT_SECRET,
       { expiresIn: '7d' }
     );
 
+    console.log(`✅ JWT créé avec role: ${userRole}`);
+
     await connection.release();
 
-    // Inclure le rôle dans la réponse JSON
+    console.log(`📨 Réponse login: role=${userRole}, user_id=${userData.id}`);
+
+    // Inclure toutes les infos dans la réponse JSON
     res.json({
       success: true,
       message: 'Connexion réussie',
       role: userRole,
       token: token,
       user: {
-        id: user.id,
-        email: user.email,
-        full_name: user.full_name || '',
-        role: userRole  // Include role in user object
+        id: userData.id,
+        email: userData.email,
+        full_name: userData.full_name || '',
+        phone: userData.phone || '',
+        avatar_url: userData.avatar_url || '',
+        role: userRole,
+        city: userData.city || null,
+        category: userData.category || null
       }
     });
 
@@ -250,13 +291,24 @@ app.get('/users/profile', authenticateToken, async (req, res) => {
       [req.user.id]
     );
 
+    // Récupérer la catégorie si l'utilisateur est admin municipal
+    let category = null;
+    const [directorData] = await connection.query(
+      `SELECT category FROM director_requests WHERE user_id = ? AND status = 'approved' LIMIT 1`,
+      [req.user.id]
+    );
+    if (directorData.length > 0) {
+      category = directorData[0].category;
+    }
+
     await connection.release();
 
     const user = users[0];
     
-    // Ajouter les rôles à la réponse
+    // Ajouter les rôles et catégorie à la réponse
     res.json({
       ...user,
+      category: category,
       roles: roles || [] // Tableau des rôles
     });
 
@@ -393,88 +445,6 @@ app.get('/reports', async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "DB error" });
-  }
-});
-
-// ============================================================
-// DASHBOARD SIGNALEMENTS - Pour Municipal Admin
-// Retourne UNIQUEMENT signalements VALIDÉS de sa ville
-// Sécurité: filtre automatique par rôle et ville
-// ============================================================
-app.get('/dashboard/reports', authenticateToken, async (req, res) => {
-  try {
-    console.log('🔐 GET /dashboard/reports - User ID:', req.user.id);
-    console.log('🔐 req.user full object:', req.user);
-    
-    const connection = await pool.getConnection();
-
-    // 1️⃣ Récupérer le rôle et la ville de l'utilisateur
-    const [userRoles] = await connection.query(
-      `SELECT role, city FROM user_roles WHERE user_id = ? LIMIT 1`,
-      [req.user.id]
-    );
-
-    console.log('🔍 userRoles query result:', userRoles);
-
-    if (!userRoles.length) {
-      await connection.release();
-      console.log('❌ Utilisateur sans rôle assigné');
-      return res.status(403).json({ error: 'Rôle non assigné' });
-    }
-
-    const role = userRoles[0]?.role;
-    const city = userRoles[0]?.city?.trim();
-    console.log('👤 User role:', role, 'city:', city);
-    console.log('🔍 ROLE DB:', role);
-    console.log('🔍 CITY DB:', city);
-    console.log('🔍 USER TOKEN:', req.user);
-    console.log('📊 Searching for reports with city:', city, 'and statuses: reported, pending, confirmed, in_progress, resolved');
-
-    // 2️⃣ Construire la requête selon le rôle
-    let sql = `SELECT r.*, p.full_name as reporter_name
-               FROM reports r
-               LEFT JOIN profiles p ON r.user_id = p.user_id
-               WHERE 1=1`;
-    const params = [];
-
-    if (role === 'municipal_admin') {
-      // 🔒 MUNICIPAL ADMIN: voir TOUS les signalements de sa ville (tous statuts sauf rejected)
-      sql += ` AND LOWER(TRIM(r.city)) = LOWER(TRIM(?)) AND r.status IN ('reported', 'pending', 'confirmed', 'in_progress', 'resolved')`;
-      params.push(city);
-      console.log('🏙️ Filter: MUNICIPAL_ADMIN - city:', city);
-    } else if (role === 'super_admin') {
-      // 📊 SUPER_ADMIN: voir tous les signalements VALIDÉS
-      sql += ` AND r.status IN ('confirmed', 'in_progress', 'resolved')`;
-      console.log('🔑 Filter: SUPER_ADMIN - all cities, validated only');
-    } else {
-      // ❌ Rôle non autorisé
-      await connection.release();
-      return res.status(403).json({ error: 'Rôle non autorisé pour ce dashboard' });
-    }
-
-    sql += ` ORDER BY r.created_at DESC`;
-
-    console.log('🔍 SQL Query:', sql);
-    console.log('🔍 SQL Params:', params);
-    const [reports] = await connection.query(sql, params);
-    
-    console.log('✅ Dashboard reports result:', reports.length, 'signalements trouvés');
-    if (reports.length === 0) {
-      console.log('⚠️  Aucun signalement trouvé. Vérification des données en base...');
-      // Debug: vérifier ce qui existe dans la DB
-      const [allReports] = await connection.query(
-        `SELECT DISTINCT city, status, COUNT(*) as count FROM reports GROUP BY city, status`
-      );
-      console.log('📊 Signalements en DB (par ville/statut):', allReports);
-    }
-    
-    await connection.release();
-
-    res.json(reports);
-
-  } catch (error) {
-    console.error('❌ Error getting dashboard reports:', error);
-    res.status(500).json({ error: error.message });
   }
 });
 
@@ -834,17 +804,44 @@ app.get('/reports/:report_id/comments', async (req, res) => {
 });
 
 // ============================================================
-// VOTES - Créer/Ajouter un vote
+// VOTES - Vérifier si l'utilisateur a voté
 // ============================================================
-app.post('/reports/:report_id/vote', authenticateToken, async (req, res) => {
+app.get('/reports/:id/vote/check', authenticateToken, async (req, res) => {
   try {
-    const { report_id } = req.params;
+    const { id } = req.params;
+    const userId = req.user.id;
+
+    const connection = await pool.getConnection();
+
+    const [votes] = await connection.query(
+      'SELECT id FROM votes WHERE report_id = ? AND user_id = ?',
+      [id, userId]
+    );
+
+    await connection.release();
+
+    res.json({ hasVoted: votes.length > 0 });
+
+  } catch (error) {
+    console.error('Error checking vote:', error);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+// ============================================================
+// VOTES - Toggle le vote (ajouter ou retirer)
+// ============================================================
+app.post('/reports/:id/vote', authenticateToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+
     const connection = await pool.getConnection();
 
     // Vérifier que le signalement existe
     const [reports] = await connection.query(
-      'SELECT id FROM reports WHERE id = ?',
-      [report_id]
+      'SELECT id, votes_count FROM reports WHERE id = ?',
+      [id]
     );
 
     if (reports.length === 0) {
@@ -852,74 +849,56 @@ app.post('/reports/:report_id/vote', authenticateToken, async (req, res) => {
       return res.status(404).json({ error: 'Signalement non trouvé' });
     }
 
-    // Vérifier que l'utilisateur n'a pas déjà voté
-    const [existingVotes] = await connection.query(
+    // Vérifier si l'utilisateur a déjà voté
+    const [existing] = await connection.query(
       'SELECT id FROM votes WHERE report_id = ? AND user_id = ?',
-      [report_id, req.user.id]
+      [id, userId]
     );
 
-    if (existingVotes.length > 0) {
-      await connection.release();
-      return res.status(400).json({ error: 'Vous avez déjà voté' });
+    let hasVoted;
+    if (existing.length > 0) {
+      // Supprimer le vote
+      await connection.query(
+        'DELETE FROM votes WHERE report_id = ? AND user_id = ?',
+        [id, userId]
+      );
+      hasVoted = false;
+    } else {
+      // Ajouter le vote avec UUID généré par MySQL
+      await connection.query(
+        'INSERT INTO votes (id, report_id, user_id) VALUES (UUID(), ?, ?)',
+        [id, userId]
+      );
+      hasVoted = true;
     }
 
-    // Créer le vote
-    const voteId = uuidv4();
-    await connection.query(
-      'INSERT INTO votes (id, report_id, user_id) VALUES (?, ?, ?)',
-      [voteId, report_id, req.user.id]
+    // Compter le total de votes pour ce signalement
+    const [countResult] = await connection.query(
+      'SELECT COUNT(*) as count FROM votes WHERE report_id = ?',
+      [id]
     );
+    const votesCount = Number(countResult[0].count);
 
-    // Augmenter le compteur
+    // Mettre à jour le champ votes_count dans reports
     await connection.query(
-      'UPDATE reports SET votes_count = votes_count + 1 WHERE id = ?',
-      [report_id]
+      'UPDATE reports SET votes_count = ? WHERE id = ?',
+      [votesCount, id]
     );
 
     await connection.release();
 
-    res.status(201).json({ success: true, message: 'Vote ajouté' });
+    console.log(`✅ Vote toggle: report=${id} user=${userId} hasVoted=${hasVoted} total=${votesCount}`);
+
+    res.json({ hasVoted, votesCount });
 
   } catch (error) {
-    console.error('Error creating vote:', error);
-    res.status(500).json({ error: error.message });
+    console.error('Erreur vote:', error);
+    res.status(500).json({ error: 'Erreur serveur' });
   }
 });
 
-// ============================================================
-// VOTES - Retirer un vote
-// ============================================================
-app.delete('/reports/:report_id/vote', authenticateToken, async (req, res) => {
-  try {
-    const { report_id } = req.params;
-    const connection = await pool.getConnection();
+// Anciennes routes supprimées et remplacées par le toggle ci-dessus
 
-    // Supprimer le vote
-    const [result] = await connection.query(
-      'DELETE FROM votes WHERE report_id = ? AND user_id = ?',
-      [report_id, req.user.id]
-    );
-
-    if (result.affectedRows === 0) {
-      await connection.release();
-      return res.status(404).json({ error: 'Vote non trouvé' });
-    }
-
-    // Diminuer le compteur
-    await connection.query(
-      'UPDATE reports SET votes_count = votes_count - 1 WHERE id = ?',
-      [report_id]
-    );
-
-    await connection.release();
-
-    res.json({ success: true, message: 'Vote retiré' });
-
-  } catch (error) {
-    console.error('Error deleting vote:', error);
-    res.status(500).json({ error: error.message });
-  }
-});
 
 // ============================================================
 // DIRIGEANTS - Inscription avec demande en attente
@@ -1138,19 +1117,24 @@ app.post('/admin/director-requests/:id/reject', authenticateToken, async (req, r
       return res.status(403).json({ error: 'Accès non autorisé' });
     }
 
+    const { motif } = req.body;
+    console.log('📝 REJECTION REASON:', motif);
+
     const connection = await pool.getConnection();
 
-    // Mettre à jour le statut de la demande
+    // Mettre à jour le statut de la demande avec le motif du rejet
     await connection.query(
       `UPDATE director_requests 
-       SET status = 'rejected', reviewed_at = NOW(), reviewed_by = ?
+       SET status = 'rejected', reviewed_at = NOW(), reviewed_by = ?, rejection_reason = ?
        WHERE id = ?`,
-      [req.user.id, req.params.id]
+      [req.user.id, motif || null, req.params.id]
     );
 
     await connection.release();
 
-    res.json({ success: true, message: 'Demande rejetée' });
+    console.log('❌ Director request rejetée:', req.params.id, 'Motif:', motif);
+
+    res.json({ success: true, message: 'Demande rejetée avec motif' });
 
   } catch (error) {
     console.error('Error rejecting request:', error);
@@ -1289,14 +1273,17 @@ app.put('/admin/reports/:id/status', authenticateToken, async (req, res) => {
 // ============================================================
 app.get('/admin/stats', authenticateToken, async (req, res) => {
   try {
-    // Vérifier que l'utilisateur est admin (rôle depuis le JWT token)
-    const userRole = req.user.role;
-    
+    const connection = await pool.getConnection();
+    const [roleRows] = await connection.query(
+      'SELECT role FROM user_roles WHERE user_id = ? LIMIT 1',
+      [req.user.id]
+    );
+    const userRole = roleRows[0]?.role || req.user.role;
+
     if (!userRole || !['municipal_admin', 'super_admin'].includes(userRole)) {
+      await connection.release();
       return res.status(403).json({ error: 'Accès non autorisé' });
     }
-
-    const connection = await pool.getConnection();
     const role = userRole;
 
     // Récupérer la ville si municipal_admin

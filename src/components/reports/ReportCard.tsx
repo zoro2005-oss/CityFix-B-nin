@@ -9,7 +9,7 @@ import { useCitizenAuth } from "@/hooks/useCitizenAuth";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 export function ReportCard({ report }: { report: Report }) {
   const navigate = useNavigate();
@@ -18,6 +18,18 @@ export function ReportCard({ report }: { report: Report }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [localVotes, setLocalVotes] = useState(report.votes_count || report.votes || 0);
+
+  // Écouter les mises à jour de votes en temps réel
+  useEffect(() => {
+    const handleVoteUpdate = (e: CustomEvent) => {
+      if (e.detail.reportId === report.id) {
+        setLocalVotes(e.detail.votes);
+      }
+    };
+    window.addEventListener("vote-updated", handleVoteUpdate as EventListener);
+    return () => window.removeEventListener("vote-updated", handleVoteUpdate as EventListener);
+  }, [report.id]);
 
   const handleVote = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -100,7 +112,7 @@ export function ReportCard({ report }: { report: Report }) {
               )}
             >
               <ThumbsUp className={cn("h-4 w-4", hasVoted && "fill-primary")} />
-              <span className="font-medium">{report.votes}</span>
+              <span className="font-medium">{localVotes}</span>
             </button>
             <span className="flex items-center gap-1 text-muted-foreground">
               <MessageCircle className="h-4 w-4" />

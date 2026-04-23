@@ -11,6 +11,7 @@ export interface CitizenUser {
   phone?: string;
   city?: string;
   avatar_url?: string;
+  category?: string;
 }
 
 interface CitizenAuthContextType {

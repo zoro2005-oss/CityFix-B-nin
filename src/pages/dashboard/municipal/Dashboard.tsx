@@ -264,7 +264,8 @@ export default function DashboardMunicipalAdmin() {
                     actionStatus="resolved"
                     onAction={() => handleResolve(report.id)}
                     isLoading={updatingId === report.id}
-                    showAction={true}
+                    showAction={String(report.claimedBy) === String(user?.id)}
+                    claimedByOther={report.claimedBy != null && String(report.claimedBy) !== String(user?.id)}
                     statusLabelMap={statusLabelMap}
                     getStatusBadgeClass={getStatusBadgeClass}
                   />

@@ -29,6 +29,10 @@ export default function Directeurs() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<FilterType>("pending");
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [rejectModalOpen, setRejectModalOpen] = useState(false);
+  const [rejectMotif, setRejectMotif] = useState("");
+  const [rejectTargetId, setRejectTargetId] = useState<string | null>(null);
+  const [rejectLoading, setRejectLoading] = useState(false);
 
   const filterOptions = [
     { key: "pending", label: "En attente" },
@@ -95,20 +99,40 @@ export default function Directeurs() {
     }
   };
 
-  const handleReject = async (id: string) => {
+  const openRejectModal = (id: string) => {
+    setRejectTargetId(id);
+    setRejectMotif("");
+    setRejectModalOpen(true);
+  };
+
+  const confirmReject = async () => {
+    if (!rejectTargetId) return;
+    if (!rejectMotif.trim()) {
+      toast.error("Veuillez saisir un motif de rejet");
+      return;
+    }
     try {
-      await fetch(`${API_URL}/admin/director-requests/${id}/reject`, {
+      setRejectLoading(true);
+      await fetch(`${API_URL}/admin/director-requests/${rejectTargetId}/reject`, {
         method: "POST",
-        headers: { "Authorization": `Bearer ${token}` }
+        headers: { 
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ motif: rejectMotif })
       });
-      // Mise à jour immédiate pour l'UX
-      setRequests(prev => prev.map(r => r.id === id ? { ...r, status: "rejected" } : r));
-      toast.success("Agence rejetée");
-      // Recharger depuis la base de données pour synchroniser
+      setRequests(prev => prev.map(r => 
+        r.id === rejectTargetId ? { ...r, status: "rejected" } : r
+      ));
+      toast.success("Agence rejetée avec motif");
+      setRejectModalOpen(false);
+      setRejectMotif("");
+      setRejectTargetId(null);
       setTimeout(() => fetchRequests(), 500);
     } catch {
       toast.error("Erreur lors du rejet");
-      fetchRequests();
+    } finally {
+      setRejectLoading(false);
     }
   };
 
@@ -338,7 +362,7 @@ export default function Directeurs() {
                                   Approuver
                                 </button>
                                 <button
-                                  onClick={() => handleReject(req.id)}
+                                  onClick={() => openRejectModal(req.id)}
                                   className="flex items-center gap-1 px-3 py-1.5 bg-red-500 hover:bg-red-600 text-white text-xs font-medium rounded-lg transition-colors"
                                   title="Rejeter"
                                 >
@@ -366,6 +390,81 @@ export default function Directeurs() {
           </div>
         </main>
       </div>
+
+      {/* Modal de rejet */}
+      {rejectModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md mx-4">
+            
+            {/* Icône + Titre */}
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
+                <UserX className="w-5 h-5 text-red-600" />
+              </div>
+              <div>
+                <h3 className="font-bold text-lg text-gray-900">Rejeter la demande</h3>
+                <p className="text-sm text-muted-foreground">Cette action est irréversible</p>
+              </div>
+            </div>
+
+            {/* Champ motif */}
+            <div className="mb-5">
+              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                Motif du rejet <span className="text-red-500">*</span>
+              </label>
+              <textarea
+                className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm 
+                  focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-transparent
+                  resize-none min-h-[100px] placeholder:text-gray-400"
+                placeholder="Ex: Documents insuffisants, zone déjà couverte, informations incorrectes..."
+                value={rejectMotif}
+                onChange={(e) => setRejectMotif(e.target.value)}
+                maxLength={500}
+                autoFocus
+              />
+              <p className="text-xs text-muted-foreground mt-1 text-right">
+                {rejectMotif.length}/500 caractères
+              </p>
+            </div>
+
+            {/* Boutons */}
+            <div className="flex gap-3">
+              <button
+                onClick={() => {
+                  setRejectModalOpen(false);
+                  setRejectMotif("");
+                  setRejectTargetId(null);
+                }}
+                className="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl text-sm 
+                  font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                disabled={rejectLoading}
+              >
+                Annuler
+              </button>
+              <button
+                onClick={confirmReject}
+                disabled={rejectLoading || !rejectMotif.trim()}
+                className="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-50
+                  disabled:cursor-not-allowed text-white rounded-xl text-sm font-medium 
+                  transition-colors flex items-center justify-center gap-2"
+              >
+                {rejectLoading ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    Rejet en cours...
+                  </>
+                ) : (
+                  <>
+                    <UserX className="w-4 h-4" />
+                    Confirmer le rejet
+                  </>
+                )}
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
     </div>
   );
 }

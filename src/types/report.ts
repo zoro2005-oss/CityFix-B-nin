@@ -36,12 +36,14 @@ export interface Report {
   city: string;
   address: string;
   votes: number;
+  votes_count?: number; // Nombre total de votes (du backend)
   commentsCount: number;
   createdAt: string;
   authorName: string;
   authorAvatar?: string;
   rejectionReason?: string; // Motif du rejet par le SuperAdmin
   rejectionCount?: number; // Nombre de fois que le signalement a été rejeté
+  claimedBy?: string | null; // ID de l'admin municipal qui a pris en charge
 }
 
 export const CATEGORY_LABELS: Record<ReportCategory, string> = {

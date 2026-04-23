@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
 export interface AdminUser {
@@ -19,7 +19,6 @@ interface SuperAdminAuthContextType {
 const SuperAdminAuthContext = createContext<SuperAdminAuthContextType | undefined>(undefined);
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
-// Clés localStorage EXCLUSIVES à l'admin — jamais utilisées par le citoyen
 const KEYS = {
   TOKEN: "admin_token",
   USER:  "admin_user",
@@ -27,53 +26,63 @@ const KEYS = {
 };
 
 export function SuperAdminAuthProvider({ children }: { children: React.ReactNode }) {
-  const [admin, setAdmin] = useState<AdminUser | null>(() => {
-    try {
-      const stored = localStorage.getItem(KEYS.USER);
-      return stored ? JSON.parse(stored) : null;
-    } catch { return null; }
-  });
-  const [token, setToken] = useState<string | null>(() =>
-    localStorage.getItem(KEYS.TOKEN)
-  );
-  const [loading, setLoading] = useState(false);
+  const [admin, setAdmin] = useState<AdminUser | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true); // ← TRUE au départ !
   const navigate = useNavigate();
+
+  // Initialisation : lire localStorage UNE SEULE FOIS au montage
+  useEffect(() => {
+    try {
+      const storedToken = localStorage.getItem(KEYS.TOKEN);
+      const storedUser = localStorage.getItem(KEYS.USER);
+      const storedRole = localStorage.getItem(KEYS.ROLE);
+      if (storedToken && storedUser && storedRole === 'super_admin') {
+        setToken(storedToken);
+        setAdmin(JSON.parse(storedUser));
+      } else {
+        // Nettoyer si rôle incorrect
+        localStorage.removeItem(KEYS.TOKEN);
+        localStorage.removeItem(KEYS.USER);
+        localStorage.removeItem(KEYS.ROLE);
+      }
+    } catch {
+      localStorage.removeItem(KEYS.TOKEN);
+      localStorage.removeItem(KEYS.USER);
+      localStorage.removeItem(KEYS.ROLE);
+    } finally {
+      setLoading(false); // ← Toujours false après init
+    }
+  }, []);
 
   const signIn = async (email: string, password: string) => {
     try {
       setLoading(true);
-      // Appel au MÊME backend MySQL
       const res = await fetch(`${API_URL}/auth/signin`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
       const data = await res.json();
-
-      // Log temporaire pour déboguer
-      console.log("Réponse backend:", data);
+      console.log("Réponse backend signin:", data);
 
       if (!res.ok) {
         setLoading(false);
         return { error: data.error || "Email ou mot de passe incorrect" };
       }
 
-      // Lire le rôle depuis la réponse OU depuis le token décodé
       const userRole = data.role || data.user?.role;
-
-      // Autoriser UNIQUEMENT les super_admin
       if (userRole !== "super_admin") {
         setLoading(false);
         return { error: "Accès refusé. Ce compte n'est pas un super administrateur." };
       }
 
-      // Sauvegarder uniquement dans les clés admin
       localStorage.setItem(KEYS.TOKEN, data.token);
       localStorage.setItem(KEYS.USER, JSON.stringify(data.user));
       localStorage.setItem(KEYS.ROLE, "super_admin");
+      console.log("Token sauvegardé:", data.token?.substring(0, 20));
       setToken(data.token);
       setAdmin(data.user);
-
       setLoading(false);
       navigate("/superadmin/dashboard");
       return { error: null };
@@ -84,13 +93,12 @@ export function SuperAdminAuthProvider({ children }: { children: React.ReactNode
   };
 
   const signOut = () => {
-    // Efface UNIQUEMENT les clés admin — ne touche JAMAIS aux clés citoyens
     localStorage.removeItem(KEYS.TOKEN);
     localStorage.removeItem(KEYS.USER);
     localStorage.removeItem(KEYS.ROLE);
     setAdmin(null);
     setToken(null);
-    navigate("/superadmin");
+    navigate("/superadmin/login");
   };
 
   const isAuthenticated = !!admin && !!token;
@@ -107,3 +115,21 @@ export function useSuperAdminAuth() {
   if (!ctx) throw new Error("useSuperAdminAuth must be used within SuperAdminAuthProvider");
   return ctx;
 }
+
+export const getAuthHeaders = () => {
+  const token = localStorage.getItem('admin_token');
+  return {
+    'Content-Type': 'application/json',
+    ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+  };
+};
+
+export const fetchWithAuth = (url: string, options: RequestInit = {}) => {
+  return fetch(url, {
+    ...options,
+    headers: {
+      ...getAuthHeaders(),
+      ...(options.headers as Record<string, string> || {})
+    }
+  });
+};

@@ -13,7 +13,8 @@ import {
   Calendar,
   CheckCircle2,
   XCircle,
-  MapPin
+  MapPin,
+  RefreshCw
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -37,6 +38,9 @@ export default function SuperAdminDirecteurDetail() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [director, setDirector] = useState<DirectorDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [rejectModalOpen, setRejectModalOpen] = useState(false);
+  const [rejectMotif, setRejectMotif] = useState("");
+  const [rejectLoading, setRejectLoading] = useState(false);
 
   useEffect(() => {
     if (!token) {
@@ -92,25 +96,40 @@ export default function SuperAdminDirecteurDetail() {
     }
   };
 
-  const handleReject = async () => {
-    if (!token) return;
-    
-    try {
-      const response = await fetch(`http://localhost:3001/admin/director-requests/${id}/reject`, {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${token}`,
-        },
-      });
+  const openRejectModal = () => {
+    setRejectMotif("");
+    setRejectModalOpen(true);
+  };
 
+  const confirmReject = async () => {
+    if (!token || !rejectMotif.trim()) {
+      toast.error("Veuillez saisir un motif");
+      return;
+    }
+    try {
+      setRejectLoading(true);
+      const response = await fetch(
+        `http://localhost:3001/admin/director-requests/${id}/reject`, 
+        {
+          method: "POST",
+          headers: { 
+            "Authorization": `Bearer ${token}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ motif: rejectMotif })
+        }
+      );
       if (response.ok) {
-        toast.success("❌ Demande rejetée");
+        toast.success("❌ Demande rejetée avec motif");
+        setRejectModalOpen(false);
         loadDirector(token);
       } else {
         toast.error("Échec du rejet");
       }
-    } catch (error) {
+    } catch {
       toast.error("Erreur lors du rejet");
+    } finally {
+      setRejectLoading(false);
     }
   };
 
@@ -314,7 +333,7 @@ export default function SuperAdminDirecteurDetail() {
                       Approuver la demande
                     </Button>
                     <Button
-                      onClick={handleReject}
+                      onClick={openRejectModal}
                       variant="destructive"
                       className="w-full gap-2"
                     >
@@ -348,6 +367,80 @@ export default function SuperAdminDirecteurDetail() {
           </div>
         </main>
       </div>
+
+      {/* Modal de rejet */}
+      {rejectModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md mx-4">
+            
+            {/* Icône + Titre */}
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
+                <XCircle className="w-5 h-5 text-red-600" />
+              </div>
+              <div>
+                <h3 className="font-bold text-lg text-gray-900">Rejeter la demande</h3>
+                <p className="text-sm text-muted-foreground">Cette action est irréversible</p>
+              </div>
+            </div>
+
+            {/* Champ motif */}
+            <div className="mb-5">
+              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                Motif du rejet <span className="text-red-500">*</span>
+              </label>
+              <textarea
+                className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm 
+                  focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-transparent
+                  resize-none min-h-[100px] placeholder:text-gray-400"
+                placeholder="Ex: Documents insuffisants, zone déjà couverte, informations incorrectes..."
+                value={rejectMotif}
+                onChange={(e) => setRejectMotif(e.target.value)}
+                maxLength={500}
+                autoFocus
+              />
+              <p className="text-xs text-muted-foreground mt-1 text-right">
+                {rejectMotif.length}/500 caractères
+              </p>
+            </div>
+
+            {/* Boutons */}
+            <div className="flex gap-3">
+              <button
+                onClick={() => {
+                  setRejectModalOpen(false);
+                  setRejectMotif("");
+                }}
+                className="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl text-sm 
+                  font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                disabled={rejectLoading}
+              >
+                Annuler
+              </button>
+              <button
+                onClick={confirmReject}
+                disabled={rejectLoading || !rejectMotif.trim()}
+                className="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-50
+                  disabled:cursor-not-allowed text-white rounded-xl text-sm font-medium 
+                  transition-colors flex items-center justify-center gap-2"
+              >
+                {rejectLoading ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    Rejet en cours...
+                  </>
+                ) : (
+                  <>
+                    <XCircle className="w-4 h-4" />
+                    Confirmer le rejet
+                  </>
+                )}
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
     </div>
   );
 }

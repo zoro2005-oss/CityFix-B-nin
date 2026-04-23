@@ -32,8 +32,14 @@ interface ReportDetail {
   assignedTo?: string | null;
 }
 
-export default function SignalementDetail() {
-  const { id } = useParams<{ id: string }>();
+interface SignalementDetailProps {
+  embeddedId?: string;
+  onBack?: () => void;
+}
+
+export default function SignalementDetail({ embeddedId, onBack }: SignalementDetailProps) {
+  const { id: paramId } = useParams<{ id: string }>();
+  const id = embeddedId || paramId;
   const navigate = useNavigate();
   const { token, user } = useCitizenAuth();
   const [report, setReport] = useState<ReportDetail | null>(null);
@@ -128,7 +134,7 @@ export default function SignalementDetail() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className={embeddedId ? "" : "min-h-screen"} style={embeddedId ? {} : { display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
@@ -136,12 +142,12 @@ export default function SignalementDetail() {
 
   if (!report) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className={embeddedId ? "" : "min-h-screen"} style={embeddedId ? {} : { display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <Card>
           <CardContent className="py-12 px-8 text-center">
             <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
             <p className="text-gray-600 mb-4">Signalement non trouvé</p>
-            <Button onClick={() => navigate('/dashboard')} variant="outline">
+            <Button onClick={() => onBack ? onBack() : navigate('/dashboard')} variant="outline">
               Retour au dashboard
             </Button>
           </CardContent>
@@ -150,15 +156,17 @@ export default function SignalementDetail() {
     );
   }
 
+  const wrapperClasses = embeddedId ? "space-y-6" : "min-h-screen bg-gradient-to-br from-background via-muted/20 to-accent/10 py-8 px-4";
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-muted/20 to-accent/10 py-8 px-4">
-      <div className="max-w-4xl mx-auto space-y-6">
+    <div className={wrapperClasses}>
+      <div className={embeddedId ? "space-y-6" : "max-w-4xl mx-auto space-y-6"}>
         {/* Header */}
         <ScrollReveal>
           <div className="flex items-center gap-4 mb-6">
             <Button
               variant="outline"
-              onClick={() => navigate('/dashboard')}
+              onClick={() => onBack ? onBack() : navigate('/dashboard')}
               className="gap-2"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -417,7 +425,7 @@ export default function SignalementDetail() {
 
                 <Button
                   variant="outline"
-                  onClick={() => navigate('/dashboard')}
+                  onClick={() => onBack ? onBack() : navigate('/dashboard')}
                   className="sm:col-span-2"
                 >
                   ← Retour au dashboard

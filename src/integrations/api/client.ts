@@ -240,9 +240,14 @@ export const api = {
     }
 
     const data = await response.json();
-    console.log('🔐 API getDashboardReports: Données reçues:', data.length, 'signalements');
     
-    return normalizeDates(data);
+    // Extraire le tableau reports depuis la réponse
+    // Le backend retourne { success, count, city, reports: [...] }
+    const reportsArray = Array.isArray(data) ? data : (data.reports || []);
+    
+    console.log('🔐 API getDashboardReports: Données reçues:', reportsArray.length, 'signalements');
+    
+    return normalizeDates(reportsArray);
   },
 
   async updateReport(token: string, id: string, data: any) {
@@ -452,7 +457,10 @@ export const api = {
 
   async getAdminStats(token: string) {
     const response = await fetch(`${API_URL}/admin/stats`, {
-      headers: { 'Authorization': `Bearer ${token}` }
+      headers: { 
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      }
     });
 
     if (!response.ok) {
@@ -464,7 +472,10 @@ export const api = {
 
   async getUsers(token: string) {
     const response = await fetch(`${API_URL}/admin/users`, {
-      headers: { 'Authorization': `Bearer ${token}` }
+      headers: { 
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      }
     });
 
     if (!response.ok) {

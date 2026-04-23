@@ -11,14 +11,16 @@ import { useReports } from "@/hooks/useReports";
 import { useCitizenAuth } from "@/hooks/useCitizenAuth";
 import { api } from "@/integrations/api/client";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
-import { Loader2, Users, Clock, CheckCircle, XCircle, UserX, Building2, AlertCircle, FileText, User, Settings, HelpCircle, Home, BarChart3 } from "lucide-react";
+import { Loader2, Users, Clock, CheckCircle, XCircle, UserX, Building2, AlertCircle, FileText, User, Settings, HelpCircle, Home, BarChart3, Briefcase } from "lucide-react";
 import { toast } from "sonner";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation, useParams } from "react-router-dom";
 import MesSignalements from "./dashboard/MesSignalements";
 import MonProfil from "./dashboard/MonProfil";
 import Parametres from "./dashboard/Parametres";
 import AideSupport from "./dashboard/AideSupport";
 import DashboardMunicipalAdmin from "./dashboard/municipal/Dashboard";
+import SignalementsZone from "./dashboard/SignalementsZone";
+import SignalementDetail from "./dashboard/municipal/SignalementDetail";
 // Super Admin components are now in separate route system
 // import SuperAdminDashboard from "./superadmin/Dashboard";
 // import SuperAdminGestionDemandes from "./superadmin/GestionDemandes";
@@ -46,7 +48,7 @@ interface AdminStats {
 }
 
 type DashboardTab = 'overview' | 'reports' | 'profile' | 'settings' | 'help';
-type MunicipalAdminTab = 'overview' | 'reports' | 'profile' | 'settings';
+type MunicipalAdminTab = 'overview' | 'reports' | 'profile' | 'settings' | 'signalement-detail';
 type SuperAdminTab = 'overview' | 'requests' | 'reports' | 'profile' | 'settings';
 
 export default function Dashboard() {
@@ -57,8 +59,10 @@ export default function Dashboard() {
   const [loadingRequests, setLoadingRequests] = useState(false);
   const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
   const [municipalActiveTab, setMunicipalActiveTab] = useState<MunicipalAdminTab>('overview');
+  const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   const [superAdminActiveTab, setSuperAdminActiveTab] = useState<SuperAdminTab>('overview');
   const navigate = useNavigate();
+  const location = useLocation();
 
   const userRole = role;
 
@@ -264,11 +268,24 @@ export default function Dashboard() {
     ];
 
     const renderMunicipalContent = () => {
+      // Vérifier si on est sur /dashboard/signalement/:id
+      const signalementMatch = location.pathname.match(/\/dashboard\/signalement\/([^/]+)$/);
+      const reportId = signalementMatch?.[1] || null;
+
+      if (reportId) {
+        return (
+          <SignalementDetail 
+            embeddedId={reportId} 
+            onBack={() => navigate('/dashboard/signalements-zone')}
+          />
+        );
+      }
+
       switch (municipalActiveTab) {
         case 'overview':
           return <DashboardMunicipalAdmin />;
         case 'reports':
-          return <MesSignalements showLayout={false} />;
+          return <SignalementsZone />;
         case 'profile':
           return <MonProfil />;
         case 'settings':
@@ -306,6 +323,15 @@ export default function Dashboard() {
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-muted-foreground">Zone</span>
                   <Badge variant="outline">{adminStats?.city || 'Non assignée'}</Badge>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-muted-foreground flex items-center gap-2">
+                    <Briefcase className="h-3 w-3" />
+                    Catégorie
+                  </span>
+                  <Badge variant="outline" className="bg-violet-100 text-violet-700 border-violet-200 hover:bg-violet-100">
+                    {user?.category ? CATEGORY_LABELS[user.category as ReportCategory] : 'Non définie'}
+                  </Badge>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-muted-foreground">Statut</span>

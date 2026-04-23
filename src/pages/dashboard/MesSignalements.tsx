@@ -42,7 +42,16 @@ export default function MesSignalements({ showLayout = true }: MesSignalementsPr
       console.log('MesSignalements: Signalements reçus:', userReports.length, userReports);
       console.log('STATUTS:', userReports.map(r => r.status));
       
-      setReports(userReports);
+      // Filtrer les signalements vides/nulls
+      const cleanReports = userReports.filter(
+        (r) =>
+          r.title?.trim() &&
+          r.description?.trim() &&
+          r.city?.trim()
+      );
+      console.log('MesSignalements: Après filtrage:', cleanReports.length, 'signalements valides');
+      
+      setReports(cleanReports);
       toast.success('Signalements actualisés');
     } catch (error: any) {
       console.error('MesSignalements: Erreur chargement:', error);
@@ -335,12 +344,12 @@ export default function MesSignalements({ showLayout = true }: MesSignalementsPr
                 <div className="p-5 space-y-3">
                   {/* TITRE */}
                   <h3 className="font-bold text-lg text-gray-900 line-clamp-1 group-hover:text-primary transition-colors">
-                    {report.title}
+                    {report.title || "Sans titre"}
                   </h3>
 
                   {/* DESCRIPTION */}
                   <p className="text-sm text-gray-600 line-clamp-2 leading-relaxed">
-                    {report.description}
+                    {report.description || "Aucune description"}
                   </p>
 
                   {/* CATÉGORIE */}
@@ -355,7 +364,7 @@ export default function MesSignalements({ showLayout = true }: MesSignalementsPr
                   <div className="flex items-center justify-between text-xs text-gray-500 pt-2 border-t border-gray-100">
                     <div className="flex items-center gap-1.5">
                       <MapPin className="h-3.5 w-3.5" />
-                      <span className="font-medium">{report.city}</span>
+                      <span className="font-medium">{report.city || "Ville inconnue"}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <Calendar className="h-3.5 w-3.5" />

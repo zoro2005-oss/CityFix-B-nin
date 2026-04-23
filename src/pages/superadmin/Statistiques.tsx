@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Sidebar } from "@/components/layout/SuperAdminSidebar";
 import { SuperAdminHeader } from "@/components/superadmin/SuperAdminHeader";
+import { fetchWithAuth, getAuthHeaders } from "@/utils/api";
 import { 
   TrendingUp, 
   Users, 
@@ -34,10 +35,8 @@ export default function SuperAdminStatistiques() {
 
   const loadStats = async (token: string) => {
     try {
-      const response = await fetch("http://localhost:3001/admin/stats", {
-        headers: {
-          "Authorization": `Bearer ${token}`,
-        },
+      const response = await fetchWithAuth("http://localhost:3001/admin/stats", {
+        method: "GET"
       });
 
       if (response.ok) {

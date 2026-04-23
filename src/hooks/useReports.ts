@@ -1,17 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Report } from "@/types/report";
+import { getAuthHeaders, fetchWithAuth } from "@/utils/api";
 
 export function useReports() {
   return useQuery({
     queryKey: ["reports"],
     queryFn: async (): Promise<Report[]> => {
       try {
-        const token = localStorage.getItem("authToken");
-        
-        const response = await fetch("http://localhost:3001/reports", {
-          headers: {
-            "Authorization": `Bearer ${token}`,
-          },
+        const response = await fetchWithAuth("http://localhost:3001/reports", {
+          method: "GET"
         });
 
         if (!response.ok) {
@@ -50,12 +47,8 @@ export function useReportStats() {
   return useQuery({
     queryKey: ["report-stats"],
     queryFn: async () => {
-      const token = localStorage.getItem("authToken");
-      
-      const response = await fetch("http://localhost:3001/admin/stats", {
-        headers: {
-          "Authorization": `Bearer ${token}`,
-        },
+      const response = await fetchWithAuth("http://localhost:3001/admin/stats", {
+        method: "GET"
       });
 
       if (!response.ok) {

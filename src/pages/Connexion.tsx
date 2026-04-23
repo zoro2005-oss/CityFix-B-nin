@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Layout } from "@/components/layout/Layout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -18,6 +18,7 @@ type UserType = "none" | "simple" | "director";
 export default function Connexion() {
   const [userType, setUserType] = useState<UserType>("none");
   const [loading, setLoading] = useState(false);
+  const [showCountdown, setShowCountdown] = useState(false);
   
   // États pour utilisateur simple
   const [loginEmail, setLoginEmail] = useState("");
@@ -38,6 +39,19 @@ export default function Connexion() {
 
   const { signIn, signUp, user } = useCitizenAuth();
   const navigate = useNavigate();
+
+  // Ajouter le keyframe CSS pour l'animation de progression
+  useEffect(() => {
+    const style = document.createElement('style');
+    style.textContent = '@keyframes progress { from { width: 100% } to { width: 0% } }';
+    document.head.appendChild(style);
+    
+    const cleanup = (): void => {
+      style.remove();
+    };
+    
+    return cleanup;
+  }, []);
 
   if (user) {
     navigate("/");
@@ -101,6 +115,12 @@ export default function Connexion() {
       });
       setLoading(false);
       setShowModal(true);
+      setShowCountdown(true);
+      // Auto-fermer le modal après 5 secondes
+      setTimeout(() => {
+        setShowModal(false);
+        navigate("/");
+      }, 5000);
     } catch (error: any) {
       setLoading(false);
       toast.error(error.message || "Erreur lors de l'inscription");
@@ -109,7 +129,7 @@ export default function Connexion() {
 
   const handleModalClose = () => {
     setShowModal(false);
-    navigate("/dashboard");
+    navigate("/");
   };
 
   const availableCommunes = directorDepartment ? BENIN_COMMUNES[directorDepartment] : [];
@@ -141,6 +161,17 @@ export default function Connexion() {
                   <h3 className="font-display text-xl font-bold mb-2">Votre demande est en cours de traitement</h3>
                   <p className="text-muted-foreground text-sm">
                     Un administrateur examinera votre demande et vous recevrez une confirmation par email.
+                  </p>
+                  <div className="mt-4 w-full bg-gray-200 rounded-full h-1.5 overflow-hidden">
+                    <div 
+                      className="h-full bg-primary rounded-full"
+                      style={{
+                        animation: showCountdown ? "progress 5s linear forwards" : "none"
+                      }}
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-2">
+                    Redirection automatique dans 5 secondes...
                   </p>
                 </motion.div>
               </motion.div>
