@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import { CitizenAuthProvider } from "@/hooks/useCitizenAuth";
 import { SuperAdminAuthProvider } from "@/hooks/useSuperAdminAuth";
+import { MobileMenuProvider } from "@/contexts/MobileMenuContext";
 
 import Index from "./pages/Index";
 import Signaler from "./pages/Signaler";
@@ -78,23 +79,25 @@ const App = () => (
               /* capte tout le reste
           ══════════════════════════════════════════ */}
           <Route path="/*" element={
-            <CitizenAuthProvider>
-              <Routes>
-                <Route path="/" element={<Index />} />
-                <Route path="/signaler" element={<Signaler />} />
-                <Route path="/carte" element={<Carte />} />
-                <Route path="/signalements" element={<Signalements />} />
-                <Route path="/signalements/:id" element={<ReportDetail />} />
-                <Route path="/mes-signalements" element={<MesSignalements />} />
-                <Route path="/mes-signalements/:id" element={<MonSignalementDetail />} />
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/dashboard/signalements" element={<MunicipalSignalements />} />
-                <Route path="/dashboard/signalements-zone" element={<SignalementsZone />} />
-                <Route path="/dashboard/signalement/:id" element={<SignalementDetail />} />
-                <Route path="/connexion" element={<Connexion />} />
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </CitizenAuthProvider>
+            <MobileMenuProvider>
+              <CitizenAuthProvider>
+                <Routes>
+                  <Route path="/" element={<Index />} />
+                  <Route path="/signaler" element={<Signaler />} />
+                  <Route path="/carte" element={<Carte />} />
+                  <Route path="/signalements" element={<Signalements />} />
+                  <Route path="/signalements/:id" element={<ReportDetail />} />
+                  <Route path="/mes-signalements" element={<MesSignalements />} />
+                  <Route path="/mes-signalements/:id" element={<MonSignalementDetail />} />
+                  <Route path="/dashboard" element={<Dashboard />} />
+                  <Route path="/dashboard/signalements" element={<MunicipalSignalements />} />
+                  <Route path="/dashboard/signalements-zone" element={<SignalementsZone />} />
+                  <Route path="/dashboard/signalement/:id" element={<SignalementDetail />} />
+                  <Route path="/connexion" element={<Connexion />} />
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
+              </CitizenAuthProvider>
+            </MobileMenuProvider>
           } />
 
         </Routes>

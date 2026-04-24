@@ -5,6 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/reports/StatusBadge";
+import { MobileMenuSheet } from "@/components/dashboard/MobileMenuSheet";
+import { useMobileMenu } from "@/contexts/MobileMenuContext";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "@/components/animations/ScrollReveal";
 import { CATEGORY_LABELS, CATEGORY_ICONS, ReportCategory, STATUS_LABELS } from "@/types/report";
 import { useReports } from "@/hooks/useReports";
@@ -53,7 +55,8 @@ type SuperAdminTab = 'overview' | 'requests' | 'reports' | 'profile' | 'settings
 
 export default function Dashboard() {
   const { data: reports = [], isLoading } = useReports();
-  const { user, role, token, loading: authLoading } = useCitizenAuth();
+  const { user, role, token, loading: authLoading, signOut } = useCitizenAuth();
+  const { isOpen: mobileMenuOpen, onOpenChange: setMobileMenuOpen } = useMobileMenu();
   const [directorRequests, setDirectorRequests] = useState<DirectorRequest[]>([]);
   const [adminStats, setAdminStats] = useState<AdminStats | null>(null);
   const [loadingRequests, setLoadingRequests] = useState(false);
@@ -235,25 +238,19 @@ export default function Dashboard() {
           {/* Contenu principal - SCROLLABLE */}
           <main className="flex-1 overflow-y-auto p-6 md:p-8">
             <div className="max-w-5xl mx-auto space-y-6">
-              {/* Navigation mobile */}
-              <div className="md:hidden mb-4">
-                <select
-                  value={activeTab}
-                  onChange={(e) => setActiveTab(e.target.value as DashboardTab)}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                >
-                  {dashboardMenu.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              
               {renderContent()}
             </div>
           </main>
         </div>
+
+        {/* Menu mobile Sheet */}
+        <MobileMenuSheet
+          dashboardMenu={dashboardMenu}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          onSignOut={signOut}
+          reportsLength={reports.length}
+        />
       </Layout>
     );
   }

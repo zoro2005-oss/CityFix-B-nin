@@ -1,8 +1,9 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, Plus, User, BarChart3, LogOut, List } from "lucide-react";
+import { MapPin, Plus, User, BarChart3, Menu, List, LogOut } from "lucide-react";
 import { useCitizenAuth } from "@/hooks/useCitizenAuth";
+import { useMobileMenu } from "@/contexts/MobileMenuContext";
 import { toast } from "sonner";
 
 const publicNavLinks = [
@@ -20,6 +21,7 @@ export function Header() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, role, signOut } = useCitizenAuth();
+  const { onOpenChange } = useMobileMenu();
 
   // DEBUG: Check user role
   console.log('🔍 HEADER - User:', user);
@@ -141,7 +143,7 @@ export function Header() {
           )}
         </div>
 
-        {/* Mobile - Juste le bouton de déconnexion si connecté */}
+        {/* Mobile - Bouton menu hamburger si connecté */}
         <div className="flex items-center gap-2 lg:hidden">
           {user && (
             <>
@@ -151,8 +153,13 @@ export function Header() {
                 </p>
                 {getRoleBadge(user.role)}
               </div>
-              <Button variant="outline" size="sm" className="gap-2" onClick={handleSignOut}>
-                <LogOut className="h-4 w-4" />
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="gap-2" 
+                onClick={() => onOpenChange(true)}
+              >
+                <Menu className="h-4 w-4" />
               </Button>
             </>
           )}
