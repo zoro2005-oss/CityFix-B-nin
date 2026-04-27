@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Layout } from "@/components/layout/Layout";
+import { MunicipalBottomNav } from "@/components/layout/MunicipalBottomNav";
 import { useMunicipalReports } from "@/hooks/useMunicipalReports";
 import { useCitizenAuth } from "@/hooks/useCitizenAuth";
 import { SignalementCard } from "@/components/dashboard/SignalementCard";
@@ -83,12 +85,13 @@ export default function MunicipalSignalements() {
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-muted/20 to-accent/10 py-8 px-4">
-      <div className="max-w-7xl mx-auto space-y-8">
-        
-        {/* Header */}
-        <ScrollReveal>
-          <div className="space-y-4">
+    <>
+      <Layout>
+        <div className="min-h-screen bg-gradient-to-br from-background via-muted/20 to-accent/10 py-8 px-4 pb-20">
+          <div className="max-w-7xl mx-auto space-y-8">
+            {/* Header */}
+            <ScrollReveal>
+              <div className="space-y-4">
             <Button
               variant="outline"
               onClick={() => navigate('/dashboard')}
@@ -375,7 +378,15 @@ export default function MunicipalSignalements() {
             </div>
           </ScrollReveal>
         )}
-      </div>
-    </div>
+          </div>
+        </div>
+      </Layout>
+      <MunicipalBottomNav
+        activeTab="reports"
+        onTabChange={(tab) => {
+          navigate('/dashboard', { state: { tab } });
+        }}
+      />
+    </>
   );
 }

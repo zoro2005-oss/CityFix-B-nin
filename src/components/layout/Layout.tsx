@@ -12,7 +12,7 @@ interface LayoutProps {
   municipalOnTabChange?: (tab: 'overview' | 'zone' | 'reports' | 'profile') => void;
 }
 
-export function Layout({ children, municipalActiveTab = 'overview', municipalOnTabChange }: LayoutProps) {
+export function Layout({ children, municipalActiveTab, municipalOnTabChange }: LayoutProps) {
   const { user } = useCitizenAuth();
   const isMunicipalAdmin = user?.role === 'municipal_admin';
 
@@ -25,8 +25,8 @@ export function Layout({ children, municipalActiveTab = 'overview', municipalOnT
       {isMunicipalAdmin ? (
         <>
           <MunicipalBottomNav 
-            activeTab={municipalActiveTab as 'overview' | 'zone' | 'reports' | 'profile'}
-            onTabChange={municipalOnTabChange || (() => {})}
+            activeTab={(municipalActiveTab ?? 'overview') as 'overview' | 'zone' | 'reports'}
+            onTabChange={(tab) => municipalOnTabChange?.(tab)}
           />
           {/* MunicipalMobileMenuSheet est rendu depuis Dashboard car elle a besoin de props spécifiques */}
         </>

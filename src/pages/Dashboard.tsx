@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Layout } from "@/components/layout/Layout";
+import { MunicipalBottomNav } from "@/components/layout/MunicipalBottomNav";
 import { StatsCards } from "@/components/reports/StatsCards";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -103,20 +104,12 @@ export default function Dashboard() {
     }
   }, [userRole, token]);
 
-  // Synchroniser municipalActiveTab quand on revient sur /dashboard
+  // Synchroniser municipalActiveTab avec location.state
   useEffect(() => {
-    if (userRole === 'municipal_admin') {
-      // Si on est sur /signalements, ne rien faire (on est hors dashboard)
-      if (location.pathname === '/signalements') {
-        return;
-      }
-      
-      // Si on revient sur /dashboard avec un state contenant le tab actif
-      if (location.pathname === '/dashboard' && location.state?.activeTab) {
-        setMunicipalActiveTab(location.state.activeTab as MunicipalAdminTab);
-      }
+    if (location.state?.tab) {
+      setMunicipalActiveTab(location.state.tab as MunicipalAdminTab);
     }
-  }, [location.pathname, location.state, userRole]);
+  }, [location.state]);
 
   // Afficher un loader tant que le profil n'est pas chargé
   if (authLoading || !userRole) {
@@ -319,13 +312,11 @@ export default function Dashboard() {
     };
 
     return (
-      <Layout 
-        municipalActiveTab={getMunicipalTabForLayout()}
-        municipalOnTabChange={(tab: 'overview' | 'zone' | 'reports' | 'profile') => setMunicipalActiveTab(tab)}
-      >
-        <div className="flex h-[calc(100vh-4rem)] overflow-hidden">
-          {/* Sidebar gauche - FIXE */}
-          <aside className="w-64 bg-card border-r hidden md:flex flex-col flex-shrink-0 overflow-y-auto">
+      <>
+        <Layout>
+          <div className="flex h-[calc(100vh-4rem)] overflow-hidden">
+            {/* Sidebar gauche - FIXE */}
+            <aside className="w-64 bg-card border-r hidden md:flex flex-col flex-shrink-0 overflow-y-auto">
             <div className="p-6 space-y-4">
               <div>
                 <h3 className="text-sm font-medium text-muted-foreground mb-3">Navigation</h3>
@@ -384,7 +375,12 @@ export default function Dashboard() {
           city={adminStats?.city}
           category={user?.category ? CATEGORY_LABELS[user.category as ReportCategory] : undefined}
         />
-      </Layout>
+        </Layout>
+        <MunicipalBottomNav
+          activeTab={getMunicipalTabForLayout() as 'overview' | 'zone' | 'reports'}
+          onTabChange={(tab) => setMunicipalActiveTab(tab as MunicipalAdminTab)}
+        />
+      </>
     );
   }
 

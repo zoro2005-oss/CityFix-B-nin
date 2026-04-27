@@ -144,7 +144,7 @@ export default function SuperAdminDashboard() {
       </div>
 
       {/* Contenu principal */}
-      <div className="flex-1 flex flex-col overflow-hidden lg:ml-64">
+      <div className="flex-1 flex flex-col overflow-hidden">
         
         {/* Header — fixé en haut */}
         <div className="flex-shrink-0 animate-fadeInLeft delay-100">
@@ -152,13 +152,12 @@ export default function SuperAdminDashboard() {
             title="Tableau de Bord"
             icon={<Shield className="h-6 w-6 text-white" />}
             onMenuClick={() => setSidebarOpen(true)}
-            onLogout={signOut}
           />
         </div>
 
         {/* Seul le main scrolle */}
         <main className="flex-1 overflow-y-auto p-6">
-          <div className="container mx-auto">
+          <div className="w-full max-w-7xl mx-auto px-2 sm:px-4">
           {/* Statistiques principales */}
           <div className="animate-fadeInUp delay-200">
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 mb-8">

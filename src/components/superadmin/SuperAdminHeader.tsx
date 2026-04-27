@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { 
   Shield, 
-  LogOut, 
   Menu,
   ArrowLeft,
   Search,
@@ -11,19 +10,8 @@ import {
   Users
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { useSuperAdminAuth } from "@/hooks/useSuperAdminAuth";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem } from "@/components/ui/command";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 
 interface SuperAdminHeaderProps {
   title?: string;
@@ -31,7 +19,6 @@ interface SuperAdminHeaderProps {
   showBackButton?: boolean;
   onBack?: () => void;
   onMenuClick?: () => void;
-  onLogout?: () => void;
 }
 
 export function SuperAdminHeader({
@@ -40,13 +27,10 @@ export function SuperAdminHeader({
   showBackButton = false,
   onBack,
   onMenuClick,
-  onLogout,
 }: SuperAdminHeaderProps) {
-  const { signOut } = useSuperAdminAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [isOpen, setIsOpen] = useState(false);
-  const [showLogoutDialog, setShowLogoutDialog] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -80,40 +64,14 @@ export function SuperAdminHeader({
     }
   };
 
-  const handleLogoutClick = () => {
-    // Ouvrir la modale de confirmation
-    setShowLogoutDialog(true);
-  };
 
-  const confirmLogout = () => {
-    // Confirmer la déconnexion
-    signOut();
-    setShowLogoutDialog(false);
-    if (onLogout) onLogout();
-  };
-
-  const cancelLogout = () => {
-    // Annuler la déconnexion
-    setShowLogoutDialog(false);
-  };
 
   return (
     <header className="bg-gradient-to-r from-primary via-primary/90 to-accent shadow-xl border-b border-primary/20 sticky top-0 z-50">
       <div className="container mx-auto px-4 py-3">
-        <div className="flex items-center justify-between">
-          {/* Section gauche - Menu + Titre */}
-          <div className="flex items-center gap-3">
-            {onMenuClick && (
-              <Button
-                onClick={onMenuClick}
-                variant="ghost"
-                size="sm"
-                className="lg:hidden text-white hover:bg-primary/80"
-              >
-                <Menu className="h-5 w-5" />
-              </Button>
-            )}
-            
+        <div className="flex items-center justify-between gap-4">
+          {/* Section gauche - Titre */}
+          <div className="flex items-center gap-3 flex-shrink-0">
             <div className="flex items-center gap-3">
               {showBackButton && onBack && (
                 <Button
@@ -139,7 +97,7 @@ export function SuperAdminHeader({
           </div>
 
           {/* Barre de recherche globale - NOUVEAU */}
-          <div className="flex-1 max-w-md mx-4 hidden md:block">
+          <div className="flex-1 max-w-md hidden md:block">
             <Popover open={isOpen && searchResults.length > 0} onOpenChange={setIsOpen}>
               <PopoverTrigger asChild>
                 <div className="relative">
@@ -204,44 +162,21 @@ export function SuperAdminHeader({
             </Popover>
           </div>
 
-          {/* Section droite - Bouton Déconnexion */}
-          <div className="flex items-center gap-3">
-            {/* Bouton déconnexion */}
-            <button
-              onClick={handleLogoutClick}
-              className="flex items-center gap-2 px-4 py-2 bg-red-500 hover:bg-red-600 text-white text-sm font-medium rounded-lg transition-colors"
-            >
-              <LogOut className="w-4 h-4" />
-              Déconnexion
-            </button>
+          {/* Section droite - Bouton Menu */}
+          <div className="flex items-center gap-3 flex-shrink-0">
+            {onMenuClick && (
+              <Button
+                onClick={onMenuClick}
+                variant="ghost"
+                size="sm"
+                className="block text-white hover:bg-primary/80"
+              >
+                <Menu className="h-5 w-5" />
+              </Button>
+            )}
           </div>
 
-          {/* Modale de confirmation de déconnexion */}
-          <AlertDialog open={showLogoutDialog} onOpenChange={setShowLogoutDialog}>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle className="flex items-center gap-2">
-                  <LogOut className="h-5 w-5 text-orange-500" />
-                  Confirmation de déconnexion
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                  Êtes-vous sûr de vouloir vous déconnecter ? Vous devrez vous reconnecter pour accéder à nouveau au panneau d'administration.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel onClick={cancelLogout}>
-                  Annuler
-                </AlertDialogCancel>
-                <AlertDialogAction 
-                  onClick={confirmLogout}
-                  className="bg-red-500 hover:bg-red-600"
-                >
-                  <LogOut className="w-4 h-4 mr-2" />
-                  Se déconnecter
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+
         </div>
       </div>
     </header>

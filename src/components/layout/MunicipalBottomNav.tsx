@@ -17,12 +17,11 @@ export function MunicipalBottomNav({ activeTab, onTabChange }: MunicipalBottomNa
   const navigate = useNavigate();
 
   const handleAccueil = () => {
-    navigate('/dashboard');
+    navigate('/dashboard', { state: { tab: 'overview' } });
   };
 
   const handleVisuel = () => {
-    navigate('/dashboard');
-    onTabChange('zone');
+    navigate('/dashboard', { state: { tab: 'zone' } });
   };
 
   const handleSignalements = () => {
