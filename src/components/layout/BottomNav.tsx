@@ -1,77 +1,58 @@
-import { Link, useLocation } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Home, MapPin, Plus, List, User } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Home, MapPin, Building2, List, User } from "lucide-react";
 import { useCitizenAuth } from "@/hooks/useCitizenAuth";
 
 export function BottomNav() {
   const location = useLocation();
+  const navigate = useNavigate();
   const { user } = useCitizenAuth();
+
+  const isActive = (path: string) => location.pathname === path;
+
+  const navItemClass = (path: string) =>
+    `flex flex-col items-center justify-center py-2 px-3 rounded-lg transition-colors ${
+      isActive(path)
+        ? "text-primary bg-primary/10"
+        : "text-muted-foreground hover:bg-accent/50"
+    }`;
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-card/95 backdrop-blur-xl md:hidden">
-      <div className="grid grid-cols-5 items-center">
-        {/* Accueil */}
-        <Link to="/" className="flex flex-col items-center justify-center py-2">
-          <Button
-            variant={location.pathname === "/" ? "default" : "ghost"}
-            size="sm"
-            className="h-auto w-full flex-col gap-1 rounded-none bg-transparent p-2"
-          >
-            <Home className="h-5 w-5" />
+      <div className="flex items-center justify-between px-1 py-2 relative h-20">
+        
+        <div className="flex flex-1 gap-0 items-end">
+          <button onClick={() => navigate("/")} className={navItemClass("/")}>
+            <Home className="h-5 w-5 mb-1" />
             <span className="text-xs">Accueil</span>
-          </Button>
-        </Link>
-
-        {/* Carte */}
-        <Link to="/carte" className="flex flex-col items-center justify-center py-2">
-          <Button
-            variant={location.pathname === "/carte" ? "default" : "ghost"}
-            size="sm"
-            className="h-auto w-full flex-col gap-1 rounded-none bg-transparent p-2"
-          >
-            <MapPin className="h-5 w-5" />
+          </button>
+          <button onClick={() => navigate("/carte")} className={navItemClass("/carte")}>
+            <MapPin className="h-5 w-5 mb-1" />
             <span className="text-xs">Carte</span>
-          </Button>
-        </Link>
+          </button>
+        </div>
 
-        {/* Signaler - Plus gros bouton au centre (caché pour municipal_admin) */}
-        {user?.role !== "municipal_admin" && (
-          <Link to="/signaler" className="flex flex-col items-center justify-center py-2">
-            <div className="relative -top-4">
-              <Button
-                variant={location.pathname === "/signaler" ? "default" : "default"}
-                size="lg"
-                className="h-14 w-14 rounded-full shadow-lg"
-              >
-                <Plus className="h-7 w-7" />
-              </Button>
-            </div>
-          </Link>
-        )}
+        {/* Bouton central */}
+        <button
+          onClick={() => navigate(user ? "/dashboard" : "/signalements")}
+          className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center w-16 h-16 rounded-full bg-primary text-primary-foreground shadow-xl hover:bg-primary/90 transition-all hover:scale-110 active:scale-95 border-4 border-background z-50"
+        >
+          <Building2 className="h-6 w-6" />
+        </button>
 
-        {/* Signalements */}
-        <Link to="/signalements" className="flex flex-col items-center justify-center py-2">
-          <Button
-            variant={location.pathname === "/signalements" ? "default" : "ghost"}
-            size="sm"
-            className="h-auto w-full flex-col gap-1 rounded-none bg-transparent p-2"
-          >
-            <List className="h-5 w-5" />
+        <div className="flex flex-1 gap-0 justify-end items-end">
+          <button onClick={() => navigate("/signalements")} className={navItemClass("/signalements")}>
+            <List className="h-5 w-5 mb-1" />
             <span className="text-xs">Signalements</span>
-          </Button>
-        </Link>
-
-        {/* Connexion / Profil */}
-        <Link to={user ? "/dashboard" : "/connexion"} className="flex flex-col items-center justify-center py-2">
-          <Button
-            variant={location.pathname === "/dashboard" || location.pathname === "/connexion" ? "default" : "ghost"}
-            size="sm"
-            className="h-auto w-full flex-col gap-1 rounded-none bg-transparent p-2"
+          </button>
+          <button
+            onClick={() => navigate(user ? "/dashboard" : "/connexion")}
+            className={navItemClass(user ? "/dashboard" : "/connexion")}
           >
-            <User className="h-5 w-5" />
+            <User className="h-5 w-5 mb-1" />
             <span className="text-xs">{user ? "Profil" : "Connexion"}</span>
-          </Button>
-        </Link>
+          </button>
+        </div>
+
       </div>
     </nav>
   );

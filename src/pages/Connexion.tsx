@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Layout } from "@/components/layout/Layout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -39,6 +39,7 @@ export default function Connexion() {
 
   const { signIn, signUp, user } = useCitizenAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   // Ajouter le keyframe CSS pour l'animation de progression
   useEffect(() => {
@@ -67,7 +68,8 @@ export default function Connexion() {
       toast.error(error || "Email ou mot de passe incorrect");
     } else {
       toast.success("Connexion réussie !");
-      navigate("/");
+      const state = location.state as any;
+      navigate(state?.redirectTo || "/");
     }
   };
 

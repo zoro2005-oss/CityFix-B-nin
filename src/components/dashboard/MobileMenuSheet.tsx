@@ -4,15 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { LogOut } from "lucide-react";
 import { toast } from "sonner";
+import type { DashboardTab } from "@/pages/Dashboard";
 
 interface MobileMenuSheetProps {
-  dashboardMenu: Array<{
-    id: string;
-    label: string;
-    icon: React.ComponentType<{ className?: string }>;
-  }>;
-  activeTab: string;
-  onTabChange: (tab: string) => void;
+  dashboardMenu: readonly { readonly id: DashboardTab; readonly label: string; readonly icon: any; }[];
+  activeTab: DashboardTab;
+  onTabChange: (tab: DashboardTab) => void;
   onSignOut: () => void;
   reportsLength: number;
 }
@@ -27,7 +24,7 @@ export function MobileMenuSheet({
   const { isOpen, onOpenChange } = useMobileMenu();
 
   const handleTabChange = (tabId: string) => {
-    onTabChange(tabId);
+    onTabChange(tabId as DashboardTab);
     onOpenChange(false);
   };
 

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/reports/StatusBadge";
 import { MobileMenuSheet } from "@/components/dashboard/MobileMenuSheet";
+import { MunicipalMobileMenuSheet } from "@/components/dashboard/MunicipalMobileMenuSheet";
 import { useMobileMenu } from "@/contexts/MobileMenuContext";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "@/components/animations/ScrollReveal";
 import { CATEGORY_LABELS, CATEGORY_ICONS, ReportCategory, STATUS_LABELS } from "@/types/report";
@@ -49,8 +50,8 @@ interface AdminStats {
   city?: string;
 }
 
-type DashboardTab = 'overview' | 'reports' | 'profile' | 'settings' | 'help';
-type MunicipalAdminTab = 'overview' | 'reports' | 'profile' | 'settings' | 'signalement-detail';
+export type DashboardTab = 'overview' | 'reports' | 'profile' | 'settings' | 'help';
+export type MunicipalAdminTab = 'overview' | 'zone' | 'reports' | 'profile' | 'settings' | 'signalement-detail';
 type SuperAdminTab = 'overview' | 'requests' | 'reports' | 'profile' | 'settings';
 
 export default function Dashboard() {
@@ -92,15 +93,30 @@ export default function Dashboard() {
     }
   };
 
-  // Charger les demandes de dirigeants pour municipal_admin
+  // Charger les stats pour municipal_admin
   useEffect(() => {
     if (userRole === 'municipal_admin' && token) {
-      loadDirectorRequests();
+      // loadDirectorRequests() est réservé au super_admin (erreur 403)
       loadAdminStats();
     } else if (userRole === 'citizen' && token) {
       // Les citoyens n'ont pas besoin de stats admin
     }
   }, [userRole, token]);
+
+  // Synchroniser municipalActiveTab quand on revient sur /dashboard
+  useEffect(() => {
+    if (userRole === 'municipal_admin') {
+      // Si on est sur /signalements, ne rien faire (on est hors dashboard)
+      if (location.pathname === '/signalements') {
+        return;
+      }
+      
+      // Si on revient sur /dashboard avec un state contenant le tab actif
+      if (location.pathname === '/dashboard' && location.state?.activeTab) {
+        setMunicipalActiveTab(location.state.activeTab as MunicipalAdminTab);
+      }
+    }
+  }, [location.pathname, location.state, userRole]);
 
   // Afficher un loader tant que le profil n'est pas chargé
   if (authLoading || !userRole) {
@@ -281,6 +297,8 @@ export default function Dashboard() {
       switch (municipalActiveTab) {
         case 'overview':
           return <DashboardMunicipalAdmin />;
+        case 'zone':
+          return <SignalementsZone />;
         case 'reports':
           return <SignalementsZone />;
         case 'profile':
@@ -292,8 +310,19 @@ export default function Dashboard() {
       }
     };
 
+    // Mapper municipalActiveTab vers les onglets que MunicipalBottomNav peut afficher
+    const getMunicipalTabForLayout = (): 'overview' | 'zone' | 'reports' | 'profile' => {
+      if (municipalActiveTab === 'settings' || municipalActiveTab === 'signalement-detail') {
+        return 'overview';
+      }
+      return municipalActiveTab as 'overview' | 'zone' | 'reports' | 'profile';
+    };
+
     return (
-      <Layout>
+      <Layout 
+        municipalActiveTab={getMunicipalTabForLayout()}
+        municipalOnTabChange={(tab: 'overview' | 'zone' | 'reports' | 'profile') => setMunicipalActiveTab(tab)}
+      >
         <div className="flex h-[calc(100vh-4rem)] overflow-hidden">
           {/* Sidebar gauche - FIXE */}
           <aside className="w-64 bg-card border-r hidden md:flex flex-col flex-shrink-0 overflow-y-auto">
@@ -339,32 +368,22 @@ export default function Dashboard() {
           </aside>
 
           {/* Contenu principal - SCROLLABLE */}
-          <main className="flex-1 overflow-y-auto p-6 md:p-8 pb-24 md:pb-8">
+          <main className="flex-1 overflow-y-auto p-6 md:p-8 pb-20 md:pb-8">
             <div className="max-w-5xl mx-auto space-y-6">
               {renderMunicipalContent()}
             </div>
-
-            {/* Navigation mobile - Barre fixe en bas */}
-            <div className="md:hidden fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-xl border-t z-40">
-              <div className="flex overflow-x-auto scrollbar-hide">
-                {municipalMenu.map((item) => (
-                  <button
-                    key={item.id}
-                    onClick={() => setMunicipalActiveTab(item.id)}
-                    className={`flex-shrink-0 flex-1 min-w-[70px] flex flex-col items-center justify-center py-3 px-2 transition-colors ${
-                      municipalActiveTab === item.id
-                        ? 'text-primary bg-primary/10'
-                        : 'text-muted-foreground hover:bg-accent/50'
-                    }`}
-                  >
-                    <item.icon className="h-5 w-5 mb-1" />
-                    <span className="text-xs text-center whitespace-nowrap">{item.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
           </main>
         </div>
+
+        {/* Menu mobile Sheet */}
+        <MunicipalMobileMenuSheet
+          municipalMenu={municipalMenu}
+          activeTab={municipalActiveTab}
+          onTabChange={setMunicipalActiveTab}
+          onSignOut={signOut}
+          city={adminStats?.city}
+          category={user?.category ? CATEGORY_LABELS[user.category as ReportCategory] : undefined}
+        />
       </Layout>
     );
   }

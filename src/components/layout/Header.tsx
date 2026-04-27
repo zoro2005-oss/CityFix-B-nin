@@ -143,26 +143,24 @@ export function Header() {
           )}
         </div>
 
-        {/* Mobile - Bouton menu hamburger si connecté */}
+        {/* Mobile - Bouton menu hamburger */}
         <div className="flex items-center gap-2 lg:hidden">
           {user && (
-            <>
-              <div className="text-right hidden sm:block bg-gradient-to-r from-gray-50 to-blue-50 px-3 py-1.5 rounded-lg shadow-sm">
-                <p className="text-xs font-bold text-gray-900">
-                  {user.full_name || user.email}
-                </p>
-                {getRoleBadge(user.role)}
-              </div>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="gap-2" 
-                onClick={() => onOpenChange(true)}
-              >
-                <Menu className="h-4 w-4" />
-              </Button>
-            </>
+            <div className="text-right hidden sm:block bg-gradient-to-r from-gray-50 to-blue-50 px-3 py-1.5 rounded-lg shadow-sm">
+              <p className="text-xs font-bold text-gray-900">
+                {user.full_name || user.email}
+              </p>
+              {getRoleBadge(user.role)}
+            </div>
           )}
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="gap-2" 
+            onClick={() => onOpenChange(true)}
+          >
+            <Menu className="h-4 w-4" />
+          </Button>
         </div>
 
 
