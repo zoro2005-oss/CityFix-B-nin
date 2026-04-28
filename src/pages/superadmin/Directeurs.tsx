@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useSuperAdminAuth } from "@/hooks/useSuperAdminAuth";
 import { SuperAdminHeader } from "@/components/superadmin/SuperAdminHeader";
 import { Sidebar } from "@/components/layout/SuperAdminSidebar";
+import { ScrollReveal } from "@/components/animations/ScrollReveal";
 import { UserCheck, UserX, Eye, RefreshCw, ChevronDown, FileText } from "lucide-react";
 import { toast } from "sonner";
 
@@ -184,19 +185,23 @@ export default function Directeurs() {
 
 
   return (
-    <div className="flex h-screen bg-gray-50">
+    <div className="flex h-screen bg-gradient-to-br from-background via-muted/30 to-accent/20">
       <Sidebar
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
       />
 
       <div className="flex-1 flex flex-col overflow-hidden lg:ml-64">
-        <SuperAdminHeader
-          title="Agences de Service"
-          onMenuClick={() => setSidebarOpen(true)}
-        />
+        <div className="flex-shrink-0 animate-fadeInLeft delay-100">
+          <SuperAdminHeader
+            title="Demandes d'Agences"
+            showBackButton
+            onBack={() => navigate("/superadmin/dashboard")}
+            onMenuClick={() => setSidebarOpen(true)}
+          />
+        </div>
 
-        <main className="flex-1 overflow-y-auto p-6">
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 pt-4 bg-background">
           <div className="max-w-7xl mx-auto">
 
             {/* Header avec titre et filtre */}

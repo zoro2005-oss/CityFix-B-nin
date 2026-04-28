@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Sidebar } from "@/components/layout/SuperAdminSidebar";
+import { SuperAdminHeader } from "@/components/superadmin/SuperAdminHeader";
+import { ScrollReveal } from "@/components/animations/ScrollReveal";
 import { useSuperAdminAuth } from "@/hooks/useSuperAdminAuth";
 import { 
   ArrowLeft,
@@ -209,9 +211,9 @@ export default function SuperAdminSignalementDetail() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-muted/30 to-accent/20">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
           <p className="text-muted-foreground">Chargement du signalement...</p>
         </div>
       </div>
@@ -220,8 +222,8 @@ export default function SuperAdminSignalementDetail() {
 
   if (!report) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <Card>
+      <div className="min-h-screen bg-gradient-to-br from-background via-muted/30 to-accent/20 flex items-center justify-center">
+        <Card className="border-primary/20">
           <CardContent className="py-12 text-center text-muted-foreground">
             Signalement non trouvé
           </CardContent>
@@ -231,7 +233,7 @@ export default function SuperAdminSignalementDetail() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
+    <div className="min-h-screen bg-gradient-to-br from-background via-muted/30 to-accent/20 flex">
       {/* Sidebar */}
       <Sidebar 
         isOpen={sidebarOpen} 

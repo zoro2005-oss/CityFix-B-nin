@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import { LucideIcon } from "lucide-react";
 
 interface StatCardProps {
@@ -6,6 +7,9 @@ interface StatCardProps {
   value: number | string;
   icon: LucideIcon;
   color: "blue" | "orange" | "green" | "red" | "purple" | "indigo" | "teal";
+  onClick?: () => void;
+  active?: boolean;
+  clickable?: boolean;
 }
 
 const colorClasses = {
@@ -18,9 +22,24 @@ const colorClasses = {
   teal: "from-success to-success/90", // Vert
 };
 
-export function StatCard({ title, value, icon: Icon, color }: StatCardProps) {
+export function StatCard({
+  title,
+  value,
+  icon: Icon,
+  color,
+  onClick,
+  active = false,
+  clickable = false,
+}: StatCardProps) {
   return (
-    <Card className="shadow-lg hover:shadow-xl transition-shadow">
+    <Card
+      onClick={onClick}
+      className={cn(
+        "shadow-lg transition-all",
+        clickable && "cursor-pointer hover:scale-105 hover:shadow-xl",
+        active && "ring-4 ring-primary/40"
+      )}
+    >
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground">
           {title}
@@ -31,6 +50,11 @@ export function StatCard({ title, value, icon: Icon, color }: StatCardProps) {
       </CardHeader>
       <CardContent>
         <div className="text-3xl font-bold">{value.toLocaleString()}</div>
+        {clickable && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            {active ? "✅ Filtré" : "👆 Cliquer pour filtrer"}
+          </p>
+        )}
       </CardContent>
     </Card>
   );

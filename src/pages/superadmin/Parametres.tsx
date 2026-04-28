@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Sidebar } from "@/components/layout/SuperAdminSidebar";
+import { ScrollReveal } from "@/components/animations/ScrollReveal";
 import { 
   Settings, 
   Bell, 
@@ -78,18 +79,20 @@ export default function SuperAdminParametres() {
       />
 
       {/* Main Content */}
-      <div className="flex-1 ml-0 lg:ml-64 transition-all duration-300">
+      <div className="flex-1 ml-0 lg:ml-64 transition-all duration-300 flex flex-col overflow-hidden">
         {/* Header */}
-        <SuperAdminHeader
-          title="Paramètres"
-          icon={<Settings className="h-6 w-6 text-white" />}
-          showBackButton
-          onMenuClick={() => setSidebarOpen(true)}
-          onLogout={handleLogout}
-        />
+        <div className="flex-shrink-0">
+          <SuperAdminHeader
+            title="Paramètres"
+            icon={<Settings className="h-6 w-6 text-white" />}
+            showBackButton
+            onMenuClick={() => setSidebarOpen(true)}
+            onLogout={handleLogout}
+          />
+        </div>
 
         {/* Contenu principal */}
-        <main className="container mx-auto px-4 py-8">
+        <main className="flex-1 overflow-y-auto container mx-auto px-4 py-4 pt-0">
           <div className="space-y-6">
             {/* Notifications */}
             <Card className="shadow-lg border-primary/20">

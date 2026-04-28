@@ -4,6 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sidebar } from "@/components/layout/SuperAdminSidebar";
+import { SuperAdminHeader } from "@/components/superadmin/SuperAdminHeader";
+import { ScrollReveal } from "@/components/animations/ScrollReveal";
 import { 
   ArrowLeft,
   Menu,
@@ -73,9 +75,9 @@ export default function SuperAdminCitoyens() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-muted/30 to-accent/20">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
           <p className="text-muted-foreground">Chargement des citoyens...</p>
         </div>
       </div>
@@ -83,7 +85,7 @@ export default function SuperAdminCitoyens() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
+    <div className="min-h-screen bg-gradient-to-br from-background via-muted/30 to-accent/20 flex">
       {/* Sidebar */}
       <Sidebar 
         isOpen={sidebarOpen} 
@@ -91,100 +93,81 @@ export default function SuperAdminCitoyens() {
       />
 
       {/* Main Content */}
-      <div className="flex-1 ml-0 lg:ml-64 transition-all duration-300">
+      <div className="flex-1 ml-0 lg:ml-64 transition-all duration-300 flex flex-col overflow-hidden">
         {/* Header */}
-        <header className="bg-white shadow-md border-b border-blue-100 sticky top-0 z-40">
-          <div className="container mx-auto px-4 py-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Button
-                  onClick={() => setSidebarOpen(true)}
-                  variant="ghost"
-                  size="sm"
-                  className="lg:hidden"
-                >
-                  <Menu className="h-5 w-5" />
-                </Button>
-                <Button
-                  onClick={() => navigate("/superadmin/utilisateurs")}
-                  variant="outline"
-                  size="sm"
-                  className="gap-2"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  Retour
-                </Button>
-                <div className="flex items-center gap-2">
-                  <UserCheck className="h-6 w-6 text-green-600" />
-                  <h1 className="text-2xl font-bold">Citoyens Inscrits</h1>
-                </div>
-              </div>
-              <Button
-                onClick={handleLogout}
-                variant="outline"
-                className="gap-2 border-red-200 text-red-600 hover:bg-red-50 hidden sm:flex"
-              >
-                <LogOut className="h-4 w-4" />
-                Déconnexion
-              </Button>
-            </div>
-          </div>
-        </header>
+        <div className="flex-shrink-0 animate-fadeInLeft delay-100">
+          <SuperAdminHeader
+            title="Citoyens Inscrits"
+            icon={<UserCheck className="h-6 w-6 text-white" />}
+            showBackButton
+            onBack={() => navigate("/superadmin/utilisateurs")}
+            onMenuClick={() => setSidebarOpen(true)}
+          />
+        </div>
 
         {/* Contenu principal */}
-        <main className="container mx-auto px-4 py-8">
-          <div className="mb-6">
-            <p className="text-muted-foreground">
-              {citizens.length} citoyen{citizens.length > 1 ? 's' : ''} inscrit{citizens.length > 1 ? 's' : ''}
-            </p>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {citizens.map((citizen) => (
-              <Card key={citizen.id}>
-                <CardHeader>
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-lg bg-green-100">
-                        <UserCheck className="h-5 w-5 text-green-600" />
-                      </div>
-                      <div>
-                        <CardTitle className="text-lg">{citizen.full_name || 'Anonyme'}</CardTitle>
-                        <p className="text-sm text-muted-foreground">{citizen.email}</p>
-                      </div>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <Mail className="h-4 w-4" />
-                      <span>{citizen.email}</span>
-                    </div>
-                    {citizen.city && (
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Shield className="h-4 w-4" />
-                        <span>{citizen.city}</span>
-                      </div>
-                    )}
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <Calendar className="h-4 w-4" />
-                      <span>
-                        {new Date(citizen.created_at).toLocaleDateString('fr-FR')}
-                      </span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-
-          {citizens.length === 0 && (
-            <div className="text-center py-12">
-              <UserCheck className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground">Aucun citoyen inscrit</p>
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 pt-4 bg-background">
+          <div className="max-w-7xl mx-auto">
+            <div className="mb-6 animate-fadeInUp">
+              <h2 className="text-2xl font-bold text-foreground">Citoyens Inscrits</h2>
+              <p className="text-muted-foreground text-sm mt-1">
+                {citizens.length} citoyen{citizens.length !== 1 ? 's' : ''} inscrit{citizens.length !== 1 ? 's' : ''}
+              </p>
             </div>
-          )}
+
+            {citizens.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-16 bg-card rounded-xl shadow-sm border border-primary/20">
+                <UserCheck className="h-16 w-16 text-muted-foreground mb-4" />
+                <p className="text-muted-foreground text-lg font-medium">Aucun citoyen inscrit</p>
+              </div>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 animate-fadeInUp delay-100">
+                {citizens.map((citizen, idx) => (
+                  <ScrollReveal key={citizen.id} delay={idx * 50}>
+                    <Card className="shadow-lg border-primary/20 hover:shadow-xl transition-shadow h-full">
+                      <CardHeader>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="p-2 rounded-lg bg-primary/10 flex-shrink-0">
+                              <UserCheck className="h-5 w-5 text-primary" />
+                            </div>
+                            <div className="min-w-0">
+                              <CardTitle className="text-base truncate">
+                                {citizen.full_name || 'Anonyme'}
+                              </CardTitle>
+                              <p className="text-xs text-muted-foreground truncate">
+                                {citizen.email}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-3 text-sm">
+                          <div className="flex items-center gap-2 text-muted-foreground">
+                            <Mail className="h-4 w-4 flex-shrink-0 text-primary" />
+                            <span className="truncate">{citizen.email}</span>
+                          </div>
+                          {citizen.city && (
+                            <div className="flex items-center gap-2 text-muted-foreground">
+                              <Shield className="h-4 w-4 flex-shrink-0 text-primary" />
+                              <span className="truncate">{citizen.city}</span>
+                            </div>
+                          )}
+                          <div className="flex items-center gap-2 text-muted-foreground">
+                            <Calendar className="h-4 w-4 flex-shrink-0 text-primary" />
+                            <span className="text-xs">
+                              {new Date(citizen.created_at).toLocaleDateString('fr-FR')}
+                            </span>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </ScrollReveal>
+                ))}
+              </div>
+            )}
+          </div>
         </main>
       </div>
     </div>

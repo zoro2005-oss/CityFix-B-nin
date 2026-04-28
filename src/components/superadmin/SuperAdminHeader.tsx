@@ -19,6 +19,7 @@ interface SuperAdminHeaderProps {
   showBackButton?: boolean;
   onBack?: () => void;
   onMenuClick?: () => void;
+  onLogout?: () => void;
 }
 
 export function SuperAdminHeader({
@@ -27,6 +28,7 @@ export function SuperAdminHeader({
   showBackButton = false,
   onBack,
   onMenuClick,
+  onLogout,
 }: SuperAdminHeaderProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
@@ -67,116 +69,110 @@ export function SuperAdminHeader({
 
 
   return (
-    <header className="bg-gradient-to-r from-primary via-primary/90 to-accent shadow-xl border-b border-primary/20 sticky top-0 z-50">
-      <div className="container mx-auto px-4 py-3">
-        <div className="flex items-center justify-between gap-4">
-          {/* Section gauche - Titre */}
-          <div className="flex items-center gap-3 flex-shrink-0">
-            <div className="flex items-center gap-3">
-              {showBackButton && onBack && (
-                <Button
-                  onClick={onBack}
-                  variant="outline"
-                  size="sm"
-                  className="gap-2 border-primary/30 text-white hover:bg-primary/80 hidden sm:flex"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  Retour
-                </Button>
-              )}
-              
-              <div className="flex items-center gap-2">
-                <div className="p-2 bg-primary/30 rounded-lg shadow-inner">
-                  {icon}
-                </div>
-                <h1 className="text-xl sm:text-2xl font-bold text-white tracking-wide">
-                  {title}
-                </h1>
-              </div>
+    <header className="sticky top-0 w-full h-16 z-50 bg-gradient-to-r from-primary via-primary/90 to-accent border-b border-primary/20 flex items-center px-3 sm:px-6 shadow-lg">
+      <div className="flex items-center justify-between gap-4 sm:gap-6 w-full">
+        {/* Section gauche - Titre + Retour */}
+        <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0 min-w-0">
+          {showBackButton && onBack && (
+            <Button
+              onClick={onBack}
+              variant="outline"
+              size="sm"
+              className="gap-2 border-primary/30 text-white hover:bg-primary/80 hidden sm:flex flex-shrink-0"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Retour
+            </Button>
+          )}
+          
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div className="p-1.5 sm:p-2 bg-primary/30 rounded-lg shadow-inner flex-shrink-0">
+              {icon}
             </div>
+            <h1 className="text-lg sm:text-2xl font-bold text-white tracking-wide whitespace-nowrap truncate">
+              {title}
+            </h1>
           </div>
+        </div>
 
-          {/* Barre de recherche globale - NOUVEAU */}
-          <div className="flex-1 max-w-md hidden md:block">
-            <Popover open={isOpen && searchResults.length > 0} onOpenChange={setIsOpen}>
-              <PopoverTrigger asChild>
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    type="search"
-                    placeholder="Rechercher un signalement, un utilisateur..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    onFocus={() => setIsOpen(true)}
-                    className="pl-10 bg-background/50 border-primary/30 focus-visible:ring-primary"
-                  />
-                </div>
-              </PopoverTrigger>
-              <PopoverContent className="w-[400px] p-0" align="end">
-                <Command>
-                  <CommandInput placeholder="Rechercher..." value={searchQuery} onValueChange={setSearchQuery} />
-                  <CommandList>
-                    <CommandEmpty>Aucun résultat trouvé</CommandEmpty>
-                    
-                    {/* Signalements */}
-                    <CommandGroup heading="Signalements">
-                      {searchResults.filter((r: any) => r.type === 'report').map((result: any) => (
-                        <CommandItem
-                          key={result.id}
-                          onSelect={() => {
-                            window.location.href = `/superadmin/signalements/${result.id}`;
-                            setIsOpen(false);
-                          }}
-                        >
-                          <FileText className="mr-2 h-4 w-4" />
-                          <span className="truncate">{result.title}</span>
-                          <Badge variant="outline" className="ml-auto flex-shrink-0">
-                            {result.city}
-                          </Badge>
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                    
-                    {/* Utilisateurs */}
-                    <CommandGroup heading="Utilisateurs">
-                      {searchResults.filter((r: any) => r.type === 'user').map((result: any) => (
-                        <CommandItem
-                          key={result.id}
-                          onSelect={() => {
-                            window.location.href = `/superadmin/utilisateurs`;
-                            setIsOpen(false);
-                          }}
-                        >
-                          <Users className="mr-2 h-4 w-4" />
-                          <span className="truncate">{result.name}</span>
-                          <Badge variant="secondary" className="ml-auto flex-shrink-0">
-                            {result.role}
-                          </Badge>
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                    
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
-          </div>
+        {/* Barre de recherche - Centre */}
+        <div className="hidden md:block flex-1 mx-3 max-w-sm">
+          <Popover open={isOpen && searchResults.length > 0} onOpenChange={setIsOpen}>
+            <PopoverTrigger asChild>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  type="search"
+                  placeholder="Rechercher..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onFocus={() => setIsOpen(true)}
+                  className="pl-10 h-9 text-sm bg-background/50 border-primary/30 focus-visible:ring-primary rounded-md"
+                />
+              </div>
+            </PopoverTrigger>
+            <PopoverContent className="w-[350px] p-0" align="center">
+              <Command>
+                <CommandInput placeholder="Rechercher..." value={searchQuery} onValueChange={setSearchQuery} />
+                <CommandList>
+                  <CommandEmpty>Aucun résultat trouvé</CommandEmpty>
+                  
+                  {/* Signalements */}
+                  <CommandGroup heading="Signalements">
+                    {searchResults.filter((r: any) => r.type === 'report').map((result: any) => (
+                      <CommandItem
+                        key={result.id}
+                        onSelect={() => {
+                          window.location.href = `/superadmin/signalements/${result.id}`;
+                          setIsOpen(false);
+                        }}
+                      >
+                        <FileText className="mr-2 h-4 w-4" />
+                        <span className="truncate">{result.title}</span>
+                        <Badge variant="outline" className="ml-auto flex-shrink-0">
+                          {result.city}
+                        </Badge>
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                  
+                  {/* Utilisateurs */}
+                  <CommandGroup heading="Utilisateurs">
+                    {searchResults.filter((r: any) => r.type === 'user').map((result: any) => (
+                      <CommandItem
+                        key={result.id}
+                        onSelect={() => {
+                          window.location.href = `/superadmin/utilisateurs`;
+                          setIsOpen(false);
+                        }}
+                      >
+                        <Users className="mr-2 h-4 w-4" />
+                        <span className="truncate">{result.name}</span>
+                        <Badge variant="secondary" className="ml-auto flex-shrink-0">
+                          {result.role}
+                        </Badge>
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                  
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
+        </div>
 
-          {/* Section droite - Bouton Menu */}
-          <div className="flex items-center gap-3 flex-shrink-0">
-            {onMenuClick && (
-              <Button
-                onClick={onMenuClick}
-                variant="ghost"
-                size="sm"
-                className="block text-white hover:bg-primary/80"
-              >
-                <Menu className="h-5 w-5" />
-              </Button>
-            )}
-          </div>
-
-
+        {/* Section droite - Bouton Menu */}
+        <div className="flex items-center flex-shrink-0">
+          {onMenuClick && (
+            <Button
+              onClick={onMenuClick}
+              variant="ghost"
+              size="sm"
+              className="lg:hidden text-white hover:bg-primary/80"
+            >
+              <Menu className="h-5 w-5" />
+            </Button>
+          )}
         </div>
       </div>
     </header>

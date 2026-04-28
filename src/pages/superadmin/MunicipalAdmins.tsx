@@ -4,6 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sidebar } from "@/components/layout/SuperAdminSidebar";
+import { SuperAdminHeader } from "@/components/superadmin/SuperAdminHeader";
+import { ScrollReveal } from "@/components/animations/ScrollReveal";
 import { 
   ArrowLeft,
   Menu,
@@ -73,9 +75,9 @@ export default function SuperAdminMunicipalAdmins() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-muted/30 to-accent/20">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
           <p className="text-muted-foreground">Chargement des administrateurs...</p>
         </div>
       </div>
@@ -83,7 +85,7 @@ export default function SuperAdminMunicipalAdmins() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
+    <div className="min-h-screen bg-gradient-to-br from-background via-muted/30 to-accent/20 flex">
       {/* Sidebar */}
       <Sidebar 
         isOpen={sidebarOpen} 
@@ -91,61 +93,37 @@ export default function SuperAdminMunicipalAdmins() {
       />
 
       {/* Main Content */}
-      <div className="flex-1 ml-0 lg:ml-64 transition-all duration-300">
+      <div className="flex-1 ml-0 lg:ml-64 transition-all duration-300 flex flex-col overflow-hidden">
         {/* Header */}
-        <header className="bg-white shadow-md border-b border-blue-100 sticky top-0 z-40">
-          <div className="container mx-auto px-4 py-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Button
-                  onClick={() => setSidebarOpen(true)}
-                  variant="ghost"
-                  size="sm"
-                  className="lg:hidden"
-                >
-                  <Menu className="h-5 w-5" />
-                </Button>
-                <Button
-                  onClick={() => navigate("/superadmin/utilisateurs")}
-                  variant="outline"
-                  size="sm"
-                  className="gap-2"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  Retour
-                </Button>
-                <div className="flex items-center gap-2">
-                  <MapPin className="h-6 w-6 text-purple-600" />
-                  <h1 className="text-2xl font-bold">Municipal Admins</h1>
-                </div>
-              </div>
-              <Button
-                onClick={handleLogout}
-                variant="outline"
-                className="gap-2 border-red-200 text-red-600 hover:bg-red-50 hidden sm:flex"
-              >
-                <LogOut className="h-4 w-4" />
-                Déconnexion
-              </Button>
-            </div>
-          </div>
-        </header>
+        <div className="flex-shrink-0 animate-fadeInLeft delay-100">
+          <SuperAdminHeader
+            title="Administrateurs Municipaux"
+            icon={<MapPin className="h-6 w-6 text-white" />}
+            showBackButton
+            onBack={() => navigate("/superadmin/utilisateurs")}
+            onMenuClick={() => setSidebarOpen(true)}
+            onLogout={handleLogout}
+          />
+        </div>
 
         {/* Contenu principal */}
-        <main className="container mx-auto px-4 py-8">
-          <div className="mb-6">
-            <p className="text-muted-foreground">
-              {admins.length} municipal{admins.length > 1 ? 's' : ''} admin{admins.length > 1 ? 's' : ''} inscrit{admins.length > 1 ? 's' : ''}
-            </p>
-          </div>
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 pt-4 bg-background">
+          <div className="max-w-7xl mx-auto">
+            <div className="mb-6 animate-fadeInUp">
+              <h2 className="text-2xl font-bold text-foreground">Administrateurs Municipaux</h2>
+              <p className="text-muted-foreground text-sm mt-1">
+                {admins.length} admin{admins.length > 1 ? 's' : ''} inscrit{admins.length > 1 ? 's' : ''}
+              </p>
+            </div>
 
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {admins.map((admin) => (
-              <Card key={admin.id}>
-                <CardHeader>
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-lg bg-purple-100">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 animate-fadeInUp delay-100">
+              {admins.map((admin, idx) => (
+                <ScrollReveal key={admin.id} delay={idx * 100}>
+                  <Card className="shadow-lg border-primary/20 hover:shadow-xl transition-shadow h-full">
+                    <CardHeader>
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 rounded-lg bg-primary/10">
                         <MapPin className="h-5 w-5 text-purple-600" />
                       </div>
                       <div>

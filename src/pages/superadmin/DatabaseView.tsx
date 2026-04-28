@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sidebar } from "@/components/layout/SuperAdminSidebar";
 import { SuperAdminHeader } from "@/components/superadmin/SuperAdminHeader";
+import { ScrollReveal } from "@/components/animations/ScrollReveal";
 import { 
   Shield, 
   Database,

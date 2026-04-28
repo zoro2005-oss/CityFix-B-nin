@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sidebar } from "@/components/layout/SuperAdminSidebar";
 import { SuperAdminHeader } from "@/components/superadmin/SuperAdminHeader";
+import { ScrollReveal } from "@/components/animations/ScrollReveal";
 import { 
   Shield, 
   CheckCircle2, 
@@ -78,6 +79,7 @@ export default function SuperAdminSignalements() {
     if (!token) return;
     
     try {
+      console.log("TOKEN UTILISÉ:", token);
       const response = await fetch("http://localhost:3001/reports", {
         headers: {
           "Authorization": `Bearer ${token}`,
@@ -116,6 +118,7 @@ export default function SuperAdminSignalements() {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
         },
       });
 
@@ -152,6 +155,7 @@ export default function SuperAdminSignalements() {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
         },
         body: JSON.stringify({ rejection_reason: reason }),
       });
@@ -285,19 +289,21 @@ export default function SuperAdminSignalements() {
       />
 
       {/* Main Content */}
-      <div className="flex-1 ml-0 lg:ml-64 transition-all duration-300">
+      <div className="flex-1 ml-0 lg:ml-64 transition-all duration-300 flex flex-col overflow-hidden">
         {/* Header SuperAdmin */}
-        <SuperAdminHeader
-          title="Gestion des Signalements"
-          icon={<Shield className="h-6 w-6 text-white" />}
-          showBackButton
-          onBack={() => navigate("/superadmin/dashboard")}
-          onMenuClick={() => setSidebarOpen(true)}
-          onLogout={handleLogout}
-        />
+        <div className="flex-shrink-0">
+          <SuperAdminHeader
+            title="Gestion des Signalements"
+            icon={<Shield className="h-6 w-6 text-white" />}
+            showBackButton
+            onBack={() => navigate("/superadmin/dashboard")}
+            onMenuClick={() => setSidebarOpen(true)}
+            onLogout={handleLogout}
+          />
+        </div>
 
         {/* Contenu principal */}
-        <main className="container mx-auto px-4 py-8">
+        <main className="flex-1 overflow-y-auto container mx-auto px-4 py-4 pt-0">
           {/* Header avec titre et filtre */}
           <div className="flex items-center justify-between mb-6">
             <div>
@@ -497,13 +503,13 @@ export default function SuperAdminSignalements() {
       
       {/* Rejection Modal */}
       <Dialog open={showRejectModal} onOpenChange={setShowRejectModal}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className="sm:max-w-[500px]" aria-describedby="reject-modal-description">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-red-600">
               <XCircle className="h-5 w-5" />
               Rejeter le signalement
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription id="reject-modal-description">
               Veuillez indiquer le motif du rejet. Cette information sera visible par le citoyen.
             </DialogDescription>
           </DialogHeader>

@@ -144,9 +144,9 @@ export default function SuperAdminDashboard() {
       </div>
 
       {/* Contenu principal */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 flex flex-col overflow-hidden lg:ml-64">
         
-        {/* Header — fixé en haut */}
+        {/* Header — fixed at top, visible on all screens */}
         <div className="flex-shrink-0 animate-fadeInLeft delay-100">
           <SuperAdminHeader
             title="Tableau de Bord"
@@ -156,11 +156,11 @@ export default function SuperAdminDashboard() {
         </div>
 
         {/* Seul le main scrolle */}
-        <main className="flex-1 overflow-y-auto p-6">
+        <main className="flex-1 overflow-y-auto p-4 bg-background">
           <div className="w-full max-w-7xl mx-auto px-2 sm:px-4">
           {/* Statistiques principales */}
           <div className="animate-fadeInUp delay-200">
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 mb-8">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-4">
               <div className="animate-fadeInUp delay-300">
                 <StatCard
                   title="Signalements Totaux"
@@ -198,7 +198,7 @@ export default function SuperAdminDashboard() {
 
           {/* Deuxième rangée de stats */}
           <div className="animate-fadeInUp delay-300">
-            <div className="grid gap-6 md:grid-cols-3 mb-8">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 mb-8">
               <div className="animate-fadeInUp delay-400">
                 <StatCard
                   title="Utilisateurs Actifs"

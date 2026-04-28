@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sidebar } from "@/components/layout/SuperAdminSidebar";
 import { SuperAdminHeader } from "@/components/superadmin/SuperAdminHeader";
+import { ScrollReveal } from "@/components/animations/ScrollReveal";
+import { StatCard } from "@/components/superadmin/StatCard";
 import { 
   Shield, 
   LogOut, 
@@ -176,7 +178,7 @@ export default function SuperAdminUtilisateurs() {
   const filteredUsers = getFilteredUsers();
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50">
+    <div className="flex h-screen overflow-hidden bg-gradient-to-br from-background via-muted/30 to-accent/20">
       
       {/* Sidebar — fixée */}
       <div className="animate-fadeInLeft">
@@ -192,8 +194,8 @@ export default function SuperAdminUtilisateurs() {
         {/* Header — fixé en haut */}
         <div className="flex-shrink-0 animate-fadeInLeft delay-100">
           <SuperAdminHeader
-            title="Utilisateurs"
-            icon={<TrendingUp className="h-6 w-6 text-white" />}
+            title="Gestion des Utilisateurs"
+            icon={<Users className="h-6 w-6 text-white" />}
             showBackButton
             onBack={() => navigate("/superadmin/dashboard")}
             onMenuClick={() => setSidebarOpen(true)}
@@ -202,11 +204,11 @@ export default function SuperAdminUtilisateurs() {
         </div>
 
         {/* Seul le main scrolle */}
-        <main className="flex-1 overflow-y-auto p-6">
-          <div className="container mx-auto">
-          {/* Bouton Créer un utilisateur */}
-          <div className="animate-fadeInRight delay-200">
-            <div className="flex justify-between items-center mb-6">
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 pt-4 bg-background">
+          <div className="max-w-7xl mx-auto">
+            {/* Bouton Créer un utilisateur */}
+            <div className="animate-fadeInRight delay-200">
+            <div className="flex justify-between items-center mb-4">
               <div></div>
               <Button
                 onClick={() => setCreateModalOpen(true)}
@@ -226,14 +228,15 @@ export default function SuperAdminUtilisateurs() {
           ) : stats ? (
             <div className="space-y-8">
               {/* Statistiques globales - BOUTONS CLIQUABLES */}
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 <div className="animate-fadeInUp delay-300">
                   <StatCard
                     title="Total Utilisateurs"
                     value={stats.totalUsers}
                     icon={Users}
-                    color="from-blue-500 to-blue-600"
+                    color="blue"
                     onClick={() => setSelectedFilter(null)}
+                    clickable
                     active={selectedFilter === null}
                   />
                 </div>
@@ -242,7 +245,7 @@ export default function SuperAdminUtilisateurs() {
                     title="Citoyens"
                     value={stats.citizens}
                     icon={UserCheck}
-                    color="from-green-500 to-green-600"
+                    color="green"
                     onClick={() => setSelectedFilter("citizen")}
                     active={selectedFilter === "citizen"}
                     clickable
@@ -253,7 +256,7 @@ export default function SuperAdminUtilisateurs() {
                     title="Municipal Admins"
                     value={stats.municipalAdmins}
                     icon={MapPin}
-                    color="from-indigo-500 to-indigo-600"
+                    color="indigo"
                     onClick={() => setSelectedFilter("municipal_admin")}
                     active={selectedFilter === "municipal_admin"}
                     clickable
@@ -264,9 +267,10 @@ export default function SuperAdminUtilisateurs() {
                     title="Super Admins"
                     value={stats.superAdmins}
                     icon={Shield}
-                    color="from-purple-500 to-purple-600"
+                    color="purple"
                     onClick={() => setSelectedFilter("super_admin")}
                     active={selectedFilter === "super_admin"}
+                    clickable
                   />
                 </div>
               </div>
@@ -380,13 +384,13 @@ export default function SuperAdminUtilisateurs() {
 
       {/* Modal de création d'utilisateur */}
       <Dialog open={createModalOpen} onOpenChange={setCreateModalOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md" aria-describedby="create-user-description">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <UserPlus className="h-5 w-5 text-green-600" />
               Créer un nouvel utilisateur
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription id="create-user-description">
               Remplissez le formulaire ci-dessous pour créer un nouveau compte utilisateur.
             </DialogDescription>
           </DialogHeader>
@@ -503,50 +507,5 @@ export default function SuperAdminUtilisateurs() {
         </DialogContent>
       </Dialog>
     </div>
-  );
-}
-
-// Composant de carte statistique CLIQUABLE
-function StatCard({
-  title,
-  value,
-  icon: Icon,
-  color,
-  onClick,
-  active,
-  clickable = false,
-}: {
-  title: string;
-  value: number;
-  icon: any;
-  color: string;
-  onClick?: () => void;
-  active?: boolean;
-  clickable?: boolean;
-}) {
-  return (
-    <Card 
-      className={`shadow-lg hover:shadow-xl transition-shadow ${
-        clickable ? 'cursor-pointer transform hover:scale-105' : ''
-      } ${active ? 'ring-4 ring-blue-300' : ''}`}
-      onClick={onClick}
-    >
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">
-          {title}
-        </CardTitle>
-        <div className={`p-2 rounded-lg bg-gradient-to-br ${color}`}>
-          <Icon className="h-5 w-5 text-white" />
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div className="text-3xl font-bold">{value.toLocaleString()}</div>
-        {clickable && (
-          <p className="text-xs text-muted-foreground mt-2">
-            {active ? '✅ Filtré' : '👆 Cliquer pour filtrer'}
-          </p>
-        )}
-      </CardContent>
-    </Card>
   );
 }

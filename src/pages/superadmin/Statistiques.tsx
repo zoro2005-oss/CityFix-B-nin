@@ -4,6 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Sidebar } from "@/components/layout/SuperAdminSidebar";
 import { SuperAdminHeader } from "@/components/superadmin/SuperAdminHeader";
+import { ScrollReveal } from "@/components/animations/ScrollReveal";
+import { StatCard } from "@/components/superadmin/StatCard";
 import { fetchWithAuth, getAuthHeaders } from "@/utils/api";
 import { 
   TrendingUp, 
@@ -81,20 +83,22 @@ export default function SuperAdminStatistiques() {
       />
 
       {/* Main Content */}
-      <div className="flex-1 ml-0 lg:ml-64 transition-all duration-300">
+      <div className="flex-1 ml-0 lg:ml-64 transition-all duration-300 flex flex-col overflow-hidden">
         {/* Header SuperAdmin avec barre de recherche */}
-        <SuperAdminHeader
-          title="Statistiques"
-          icon={<TrendingUp className="h-6 w-6 text-white" />}
-          showBackButton
-          onBack={() => navigate("/superadmin/dashboard")}
-          onMenuClick={() => setSidebarOpen(true)}
-          onLogout={handleLogout}
-        />
+        <div className="flex-shrink-0">
+          <SuperAdminHeader
+            title="Statistiques"
+            icon={<TrendingUp className="h-6 w-6 text-white" />}
+            showBackButton
+            onBack={() => navigate("/superadmin/dashboard")}
+            onMenuClick={() => setSidebarOpen(true)}
+            onLogout={handleLogout}
+          />
+        </div>
 
         {/* Contenu principal */}
-        <main className="container mx-auto px-4 py-8">
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 mb-8">
+        <main className="flex-1 overflow-y-auto container mx-auto px-4 py-4 pt-0">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-4">
             <Card className="shadow-lg hover:shadow-xl transition-shadow border-primary/10">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">

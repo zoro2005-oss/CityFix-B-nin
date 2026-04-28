@@ -224,18 +224,18 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
                     : 'text-foreground hover:bg-primary/10'
                 }`}
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 flex-1">
                   <UserCheck className={`h-5 w-5 ${isAgencesActive ? 'text-white' : 'text-muted-foreground'}`} />
                   <span className="font-medium">Agence</span>
+                  {stats?.directorRequests !== undefined && stats.directorRequests > 0 && (
+                    <span className={`px-2 py-1 rounded-full text-xs font-bold ${
+                      isAgencesActive ? 'bg-white text-primary' : 'bg-primary text-white'
+                    }`}>
+                      {stats.directorRequests}
+                    </span>
+                  )}
                 </div>
                 <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${openMenus.agences || isAgencesActive ? 'rotate-0' : '-rotate-90'}`} />
-                {stats?.directorRequests !== undefined && stats.directorRequests > 0 && (
-                  <span className={`px-2 py-1 rounded-full text-xs font-bold ${
-                    isAgencesActive ? 'bg-white text-primary' : 'bg-primary text-white'
-                  }`}>
-                    {stats.directorRequests}
-                  </span>
-                )}
               </button>
               
               {/* Sous-menu avec animation fluide */}
@@ -359,7 +359,7 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
       </Sheet>
 
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:fixed lg:left-0 lg:top-0 lg:h-full lg:w-64 lg:flex-col bg-card shadow-xl border-r border-primary/20">
+      <aside className="hidden lg:flex lg:fixed lg:left-0 lg:top-0 lg:h-screen lg:w-64 lg:flex-col bg-card shadow-xl border-r border-primary/20 z-10">
         
         {/* Header */}
         <div className="p-6 border-b border-primary/20">
@@ -487,18 +487,18 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
                   : 'text-foreground hover:bg-primary/10'
               }`}
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 flex-1">
                 <UserCheck className={`h-5 w-5 ${isAgencesActive ? 'text-white' : 'text-muted-foreground'}`} />
                 <span className="font-medium">Agence</span>
+                {stats?.directorRequests !== undefined && stats.directorRequests > 0 && (
+                  <span className={`px-2 py-1 rounded-full text-xs font-bold ${
+                    isAgencesActive ? 'bg-white text-primary' : 'bg-primary text-white'
+                  }`}>
+                    {stats.directorRequests}
+                  </span>
+                )}
               </div>
               <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${openMenus.agences || isAgencesActive ? 'rotate-0' : '-rotate-90'}`} />
-              {stats?.directorRequests !== undefined && stats.directorRequests > 0 && (
-                <span className={`px-2 py-1 rounded-full text-xs font-bold ${
-                  isAgencesActive ? 'bg-white text-primary' : 'bg-primary text-white'
-                }`}>
-                  {stats.directorRequests}
-                </span>
-              )}
             </button>
             
             {/* Sous-menu avec animation fluide */}
