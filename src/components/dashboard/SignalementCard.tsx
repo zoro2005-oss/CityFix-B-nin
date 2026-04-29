@@ -127,7 +127,7 @@ export function SignalementCard({
                 className={`mt-4 w-fit text-xs h-9 px-4 shadow-sm ${
                   actionStatus === 'resolved'
                     ? 'bg-emerald-500 hover:bg-emerald-600 text-white'
-                    : 'bg-blue-500 hover:bg-blue-600 text-white'
+                    : 'bg-amber-500 hover:bg-amber-600 text-white'
                 }`}
               >
                 {isLoading ? (

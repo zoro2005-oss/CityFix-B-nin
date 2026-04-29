@@ -119,13 +119,15 @@ export default function MonSignalementDetail() {
                   </div>
                   
                   {/* Bouton Modifier */}
-                  <Button
-                    className="gap-2"
-                    onClick={handleEditClick}
-                  >
-                    <Edit2 className="h-4 w-4" />
-                    Modifier
-                  </Button>
+                  {(report.status === 'pending' || report.status === 'rejected') && (
+                    <Button
+                      className="gap-2"
+                      onClick={handleEditClick}
+                    >
+                      <Edit2 className="h-4 w-4" />
+                      Modifier
+                    </Button>
+                  )}
                 </div>
 
                 {/* Titre */}

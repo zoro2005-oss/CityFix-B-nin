@@ -270,7 +270,7 @@ export default function SignalementsZone() {
                         <Button
                           onClick={() => handleClaimReport(report.id)}
                           disabled={updatingReportId === report.id}
-                          className="w-full bg-yellow-600 hover:bg-yellow-700"
+                          className="w-full bg-amber-500 hover:bg-amber-600 text-white"
                           size="sm"
                         >
                           {updatingReportId === report.id ? (

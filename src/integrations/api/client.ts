@@ -132,17 +132,25 @@ export const api = {
       throw new Error('Failed to get profile');
     }
 
-    return await response.json();
+    const data = await response.json();
+    const BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3001').replace(/\/$/, '');
+    return {
+      ...data,
+      imageUrl: data.image_url ? `${BASE_URL}/${data.image_url.replace(/^\//, '')}` : undefined,
+      audioUrl: data.audio_url ? `${BASE_URL}/${data.audio_url.replace(/^\//, '')}` : undefined,
+      assignedTo: data.assigned_to ?? data.assignedTo ?? null,
+      claimedBy: data.claimed_by ?? data.claimedBy ?? null,
+    };
   },
 
-  async updateProfile(token: string, data: any) {
+  async updateProfile(token: string, profileData: any) {
     const response = await fetch(`${API_URL}/users/profile`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`
       },
-      body: JSON.stringify(data)
+      body: JSON.stringify(profileData)
     });
 
     if (!response.ok) {
@@ -206,7 +214,14 @@ export const api = {
       throw new Error('Report not found');
     }
 
-    return await response.json();
+    const result = await response.json();
+    const BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3001').replace(/\/$/, '');
+    return {
+      ...result,
+      imageUrl: result.image_url ? `${BASE_URL}/${result.image_url.replace(/^\//, '')}` : undefined,
+      audioUrl: result.audio_url ? `${BASE_URL}/${result.audio_url.replace(/^\//, '')}` : undefined,
+      assignedTo: result.assigned_to ?? null,
+    };
   },
 
   // Récupérer les signalements de l'utilisateur connecté (tous statuts)

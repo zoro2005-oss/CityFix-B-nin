@@ -85,6 +85,9 @@ export default function SignalementDetail({ embeddedId, onBack }: SignalementDet
   // 🧮 Normaliser les coordonnées
   const lat = report ? Number(report.latitude) : NaN;
   const lng = report ? Number(report.longitude) : NaN;
+  const claimedBy = report ? (report as any).claimedBy ?? (report as any).assignedTo ?? null : null;
+  const isMyReport = claimedBy && String(claimedBy) === String(user?.id);
+  const isClaimedByOther = claimedBy && !isMyReport;
 
   // 🖼️ Récupérer l'image depuis plusieurs sources possibles
   const getImageUrl = (): string | null => {
@@ -104,6 +107,7 @@ export default function SignalementDetail({ embeddedId, onBack }: SignalementDet
         const data = await api.getReport(id);
         console.log('📋 REPORT DETAIL =', data);
         setReport(data);
+        console.log('🔍 assignedTo:', data.assignedTo, 'user.id:', user?.id);
       } catch (error: any) {
         console.error('Erreur chargement rapport:', error);
         toast.error('Impossible de charger ce signalement');
@@ -370,48 +374,45 @@ export default function SignalementDetail({ embeddedId, onBack }: SignalementDet
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
-                {report.status === 'confirmed' && (
+                {/* Prendre en charge */}
+                {report.status === 'confirmed' && !claimedBy && (
                   <Button
                     onClick={() => handleStatusChange('in_progress')}
                     disabled={updating}
-                    className="bg-blue-600 hover:bg-blue-700 text-white h-10"
+                    className="bg-amber-500 hover:bg-amber-600 text-white h-10"
                   >
-                    {updating ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                        Chargement...
-                      </>
-                    ) : (
-                      '▶️ Prendre en charge'
-                    )}
+                    {updating ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Chargement...</> : '▶️ Prendre en charge'}
                   </Button>
                 )}
 
-                {report.status === 'in_progress' && (
+                {/* Pris par quelqu'un d'autre */}
+                {report.status === 'in_progress' && isClaimedByOther && (
+                  <div className="flex items-center gap-2 px-4 py-3 rounded-lg bg-orange-50 border border-orange-200 text-orange-700 text-sm">
+                    <Clock className="h-4 w-4" />
+                    Déjà pris en charge par un autre admin
+                  </div>
+                )}
+
+                {/* Marquer résolu - seulement celui qui a claimé */}
+                {report.status === 'in_progress' && isMyReport && (
                   <Button
                     onClick={() => handleStatusChange('resolved')}
                     disabled={updating}
                     className="bg-emerald-600 hover:bg-emerald-700 text-white h-10"
                   >
-                    {updating ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                        Chargement...
-                      </>
-                    ) : (
-                      '✅ Marquer résolu'
-                    )}
+                    {updating ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Chargement...</> : '✅ Marquer résolu'}
                   </Button>
                 )}
 
-                {(report.status === 'confirmed' || report.status === 'in_progress') && (
+                {/* Rejeter - seulement celui qui a claimé */}
+                {report.status === 'in_progress' && isMyReport && (
                   <Button
                     variant="outline"
-                    onClick={() => handleStatusChange('rejected')}
+                    onClick={() => handleStatusChange('confirmed')}
                     disabled={updating}
                     className="border-red-300 text-red-600 hover:bg-red-50"
                   >
-                    ❌ Rejeter
+                    ↩️ Remettre en attente
                   </Button>
                 )}
 

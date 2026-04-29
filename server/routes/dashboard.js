@@ -286,7 +286,7 @@ router.put('/reports/:id/status', authenticateToken, requireMunicipalAdmin, asyn
 
       // Vérifier que le signalement appartient à la ville de l'admin
       const [reports] = await connection.query(
-        'SELECT id, city, status, claimed_by FROM reports WHERE id = ?',
+        'SELECT id, city, status, assigned_to FROM reports WHERE id = ?',
         [id]
       );
 
@@ -306,7 +306,7 @@ router.put('/reports/:id/status', authenticateToken, requireMunicipalAdmin, asyn
       // ✅ Cas 1 : Passage à 'in_progress' → Claim exclusive
       if (status === 'in_progress') {
         // Vérifier que personne n'a déjà claim ce report
-        if (report.claimed_by !== null) {
+        if (report.assigned_to !== null) {
           return res.status(409).json({
             error: 'Déjà pris en charge par un autre admin',
             code: 'ALREADY_CLAIMED'
@@ -315,7 +315,7 @@ router.put('/reports/:id/status', authenticateToken, requireMunicipalAdmin, asyn
 
         // Claim le report (SET claimed_by = userId)
         await connection.query(
-          'UPDATE reports SET status = ?, claimed_by = ?, updated_at = NOW() WHERE id = ?',
+          'UPDATE reports SET status = ?, assigned_to = ?, updated_at = NOW() WHERE id = ?',
           [status, userId, id]
         );
 
@@ -326,7 +326,7 @@ router.put('/reports/:id/status', authenticateToken, requireMunicipalAdmin, asyn
           message: 'Signalement pris en charge',
           id,
           status,
-          claimedBy: userId
+          assignedTo: userId
         });
       }
 
@@ -357,6 +357,21 @@ router.put('/reports/:id/status', authenticateToken, requireMunicipalAdmin, asyn
         return res.json({
           success: true,
           message: 'Signalement marqué comme résolu',
+          id,
+          status
+        });
+      }
+
+      // ✅ Cas 3 : Remise en attente → libérer le claim
+      if (status === 'confirmed') {
+        await connection.query(
+          'UPDATE reports SET status = ?, assigned_to = NULL, updated_at = NOW() WHERE id = ?',
+          [status, id]
+        );
+
+        return res.json({
+          success: true,
+          message: 'Signalement remis en attente',
           id,
           status
         });
