@@ -1,13 +1,13 @@
 import { createContext, useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-export type CitizenRole = "citizen" | "municipal_admin";
+export type CitizenRole = "citizen" | "municipal_admin" | "super_admin";
 
 export interface CitizenUser {
   id: string;
   email: string;
   full_name?: string;
-  role?: "citizen" | "municipal_admin";
+  role?: "citizen" | "municipal_admin" | "super_admin";
   phone?: string;
   city?: string;
   avatar_url?: string;

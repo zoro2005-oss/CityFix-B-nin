@@ -14,6 +14,7 @@ interface SuperAdminAuthContextType {
   isAuthenticated: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signOut: () => void;
+  handleLogout: () => void;
 }
 
 const SuperAdminAuthContext = createContext<SuperAdminAuthContextType | undefined>(undefined);
@@ -96,6 +97,9 @@ export function SuperAdminAuthProvider({ children }: { children: React.ReactNode
     localStorage.removeItem(KEYS.TOKEN);
     localStorage.removeItem(KEYS.USER);
     localStorage.removeItem(KEYS.ROLE);
+    localStorage.removeItem("authToken");
+    localStorage.removeItem("userRole");
+    localStorage.removeItem("userId");
     setAdmin(null);
     setToken(null);
     navigate("/superadmin/login");
@@ -104,7 +108,7 @@ export function SuperAdminAuthProvider({ children }: { children: React.ReactNode
   const isAuthenticated = !!admin && !!token;
 
   return (
-    <SuperAdminAuthContext.Provider value={{ admin, token, loading, isAuthenticated, signIn, signOut }}>
+    <SuperAdminAuthContext.Provider value={{ admin, token, loading, isAuthenticated, signIn, signOut, handleLogout: signOut }}>
       {children}
     </SuperAdminAuthContext.Provider>
   );

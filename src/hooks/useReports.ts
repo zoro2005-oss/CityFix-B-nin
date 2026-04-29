@@ -2,12 +2,15 @@ import { useQuery } from "@tanstack/react-query";
 import type { Report } from "@/types/report";
 import { getAuthHeaders, fetchWithAuth } from "@/utils/api";
 
-export function useReports() {
+export function useReports(userRole?: string | null) {
   return useQuery({
-    queryKey: ["reports"],
+    queryKey: ["reports", userRole],
     queryFn: async (): Promise<Report[]> => {
       try {
-        const response = await fetchWithAuth("http://localhost:3001/reports", {
+        const url = userRole === 'super_admin' 
+          ? "http://localhost:3001/reports" 
+          : "http://localhost:3001/reports?status=confirmed";
+        const response = await fetchWithAuth(url, {
           method: "GET"
         });
 
@@ -16,6 +19,7 @@ export function useReports() {
         }
 
         const data = await response.json();
+        const BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3001').replace(/\/$/, '');
         
         return data.map((r: any) => ({
           id: r.id,
@@ -23,8 +27,8 @@ export function useReports() {
           description: r.description,
           category: r.category,
           status: r.status,
-          imageUrl: r.image_url ?? undefined,
-          audioUrl: r.audio_url ?? undefined,
+          imageUrl: r.image_url ? `${BASE_URL}/${r.image_url.replace(/^\//, '')}` : undefined,
+          audioUrl: r.audio_url ? `${BASE_URL}/${r.audio_url.replace(/^\//, '')}` : undefined,
           latitude: Number(r.latitude),
           longitude: Number(r.longitude),
           city: r.city,

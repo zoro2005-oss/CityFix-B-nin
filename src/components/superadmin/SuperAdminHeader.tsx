@@ -7,11 +7,22 @@ import {
   ArrowLeft,
   Search,
   FileText,
-  Users
+  Users,
+  LogOut
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem } from "@/components/ui/command";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface SuperAdminHeaderProps {
   title?: string;
@@ -33,6 +44,7 @@ export function SuperAdminHeader({
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [isOpen, setIsOpen] = useState(false);
+  const [showLogoutDialog, setShowLogoutDialog] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -162,7 +174,18 @@ export function SuperAdminHeader({
         </div>
 
         {/* Section droite - Bouton Menu */}
-        <div className="flex items-center flex-shrink-0">
+        <div className="flex items-center gap-2 flex-shrink-0">
+          {onLogout && (
+            <Button
+              onClick={() => setShowLogoutDialog(true)}
+              variant="outline"
+              size="sm"
+              className="gap-2 border-primary/30 text-white hover:bg-primary/80 hidden sm:flex"
+            >
+              <LogOut className="h-4 w-4" />
+              Déconnexion
+            </Button>
+          )}
           {onMenuClick && (
             <Button
               onClick={onMenuClick}
@@ -175,6 +198,28 @@ export function SuperAdminHeader({
           )}
         </div>
       </div>
+
+      <AlertDialog open={showLogoutDialog} onOpenChange={setShowLogoutDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmer la déconnexion</AlertDialogTitle>
+            <AlertDialogDescription>
+              Voulez-vous vraiment vous déconnecter de l'espace super admin ?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                onLogout?.();
+                setShowLogoutDialog(false);
+              }}
+            >
+              Se déconnecter
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </header>
   );
 }

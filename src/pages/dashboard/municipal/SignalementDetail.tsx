@@ -90,10 +90,9 @@ export default function SignalementDetail({ embeddedId, onBack }: SignalementDet
   const getImageUrl = (): string | null => {
     if (!report) return null;
     return (report as any).imageUrl || 
-           (report as any).image_url || 
-           (report as any).image || 
-           (report as any).media?.[0] || 
-           null;
+           (report as any).image_url
+             ? `${(import.meta.env.VITE_API_URL || 'http://localhost:3001').replace(/\/$/, '')}/${((report as any).image_url || '').replace(/^\//, '')}`
+             : null;
   };
 
   useEffect(() => {

@@ -36,7 +36,7 @@ interface DirectorDetail {
 export default function SuperAdminDirecteurDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { token } = useSuperAdminAuth();
+  const { token, signOut } = useSuperAdminAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [director, setDirector] = useState<DirectorDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -136,11 +136,8 @@ export default function SuperAdminDirecteurDetail() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("authToken");
-    localStorage.removeItem("userRole");
-    localStorage.removeItem("userId");
+    signOut();
     toast.success("Déconnexion réussie");
-    navigate("/superadmin");
   };
 
   const getCategoryLabel = (category: string) => {

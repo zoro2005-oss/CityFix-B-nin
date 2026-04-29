@@ -42,7 +42,7 @@ interface ReportDetail {
 export default function SuperAdminSignalementDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { token } = useSuperAdminAuth();
+  const { token, signOut } = useSuperAdminAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [report, setReport] = useState<ReportDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -185,11 +185,8 @@ export default function SuperAdminSignalementDetail() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("authToken");
-    localStorage.removeItem("userRole");
-    localStorage.removeItem("userId");
+    signOut();
     toast.success("Déconnexion réussie");
-    navigate("/superadmin");
   };
 
   const getStatusBadge = (status: string) => {
@@ -231,6 +228,8 @@ export default function SuperAdminSignalementDetail() {
       </div>
     );
   }
+
+  const BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3001').replace(/\/$/, '');
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-muted/30 to-accent/20 flex">
@@ -310,7 +309,7 @@ export default function SuperAdminSignalementDetail() {
                     </h3>
                     <div className="rounded-lg overflow-hidden border border-primary/20">
                       <img
-                        src={report.image_url}
+                        src={`${BASE_URL}/${(report.image_url || '').replace(/^\//, '')}`}
                         alt={report.title}
                         className="w-full h-auto max-h-96 object-contain bg-muted/30"
                       />
@@ -326,9 +325,9 @@ export default function SuperAdminSignalementDetail() {
                     </h3>
                     <div className="bg-muted/30 rounded-lg p-4">
                       <audio controls className="w-full">
-                        <source src={report.audio_url} type="audio/mpeg" />
-                        <source src={report.audio_url} type="audio/wav" />
-                        <source src={report.audio_url} type="audio/mp4" />
+                        <source src={`${BASE_URL}/${(report.audio_url || '').replace(/^\//, '')}`} type="audio/mpeg" />
+                        <source src={`${BASE_URL}/${(report.audio_url || '').replace(/^\//, '')}`} type="audio/wav" />
+                        <source src={`${BASE_URL}/${(report.audio_url || '').replace(/^\//, '')}`} type="audio/mp4" />
                         Votre navigateur ne supporte pas l'élément audio.
                       </audio>
                     </div>

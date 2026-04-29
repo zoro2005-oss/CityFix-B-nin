@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useSuperAdminAuth } from "@/hooks/useSuperAdminAuth";
 
 interface Report {
   id: string;
@@ -42,6 +43,7 @@ interface DirectorRequest {
 
 export default function SuperAdminDatabaseView() {
   const navigate = useNavigate();
+  const { signOut } = useSuperAdminAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [reports, setReports] = useState<Report[]>([]);
   const [directorRequests, setDirectorRequests] = useState<DirectorRequest[]>([]);
@@ -107,10 +109,8 @@ export default function SuperAdminDatabaseView() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("authToken");
-    localStorage.removeItem("userRole");
+    signOut();
     toast.success("Déconnexion réussie");
-    navigate("/superadmin");
   };
 
   const getStatusBadge = (status: string, type: "report" | "request") => {

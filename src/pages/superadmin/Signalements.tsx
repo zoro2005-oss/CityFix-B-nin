@@ -400,7 +400,7 @@ export default function SuperAdminSignalements() {
                       <td className="px-4 py-3">
                         {report.image_url ? (
                           <img 
-                            src={report.image_url} 
+                            src={`${(import.meta.env.VITE_API_URL || 'http://localhost:3001').replace(/\/$/, '')}/${(report.image_url || '').replace(/^\//, '')}`} 
                             alt={report.title}
                             className="w-[45px] h-[45px] rounded-lg object-cover"
                           />

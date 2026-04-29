@@ -79,8 +79,10 @@ export function ReportForm({ editReportId }: { editReportId?: string }) {
         
         // Image existante
         if (report.image_url) {
-          setExistingImageUrl(report.image_url);
-          setImagePreview(report.image_url);
+          const BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3001').replace(/\/$/, '');
+          const fullUrl = `${BASE_URL}/${report.image_url.replace(/^\//, '')}`;
+          setExistingImageUrl(fullUrl);
+          setImagePreview(fullUrl);
         }
         
         toast.info("📝 Mode édition - Signalement pré-rempli");
@@ -232,45 +234,66 @@ export function ReportForm({ editReportId }: { editReportId?: string }) {
     setDescriptionMode(mode);
   };
 
-  // Fonction pour mettre à jour en mode ÉDITION (JSON seulement)
+  // Fonction pour mettre à jour en mode ÉDITION
   const handleEditSubmit = async (authToken: string) => {
     if (!editReportId) return;
 
-    console.log("🔄 Mode ÉDITION - Envoi JSON au serveur");
-    
-    const updateData = {
-      title,
-      description,
-      category: category as string,
-      city,
-      address: neighborhood || "Non spécifié",
-      latitude: latitude ?? 6.3703,
-      longitude: longitude ?? 2.3912,
-    };
+    // Si une nouvelle image ou un nouvel audio est sélectionné, utiliser FormData
+    if (imageFile || audioBlob) {
+      console.log("🔄 Mode ÉDITION avec nouveau média - Envoi FormData");
+      const formData = new FormData();
+      formData.append('title', title);
+      formData.append('description', description);
+      formData.append('category', category as string);
+      formData.append('city', city);
+      formData.append('address', neighborhood || "Non spécifié");
+      formData.append('latitude', (latitude ?? 6.3703).toString());
+      formData.append('longitude', (longitude ?? 2.3912).toString());
 
-    console.log("📤 Données envoyées:", updateData);
+      if (imageFile) {
+        formData.append('image_url', imageFile);
+      }
 
-    const response = await fetch(`http://localhost:3001/reports/${editReportId}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${authToken}`,
-      },
-      body: JSON.stringify(updateData),
-    });
+      if (audioBlob) {
+        formData.append('audio_url', audioBlob, 'recording.webm');
+      }
 
-    const responseText = await response.text();
-    console.log("=== RÉPONSE ÉDITION ===");
-    console.log("Status:", response.status);
-    console.log("Response Text:", responseText);
-    console.log("=======================");
+      const response = await fetch(`http://localhost:3001/reports/${editReportId}`, {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${authToken}` },
+        body: formData,
+      });
 
-    if (!response.ok) {
-      throw new Error(`Erreur serveur (${response.status}): ${responseText.substring(0, 200)}`);
+      if (!response.ok) {
+        const text = await response.text();
+        throw new Error(`Erreur serveur (${response.status}): ${text.substring(0, 200)}`);
+      }
+    } else {
+      console.log("🔄 Mode ÉDITION sans nouveau média - Envoi JSON");
+      const updateData = {
+        title,
+        description,
+        category: category as string,
+        city,
+        address: neighborhood || "Non spécifié",
+        latitude: latitude ?? 6.3703,
+        longitude: longitude ?? 2.3912,
+      };
+
+      const response = await fetch(`http://localhost:3001/reports/${editReportId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${authToken}`,
+        },
+        body: JSON.stringify(updateData),
+      });
+
+      if (!response.ok) {
+        const text = await response.text();
+        throw new Error(`Erreur serveur (${response.status}): ${text.substring(0, 200)}`);
+      }
     }
-
-    const data = JSON.parse(responseText);
-    console.log("✅ Édition réussie:", data);
 
     toast.success("✅ Signalement modifié avec succès !", {
       description: "Votre signalement a été renvoyé pour validation.",

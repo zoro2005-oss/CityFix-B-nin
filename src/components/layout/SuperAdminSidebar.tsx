@@ -20,9 +20,26 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useState } from "react";
+import { useSuperAdminAuth } from "@/hooks/useSuperAdminAuth";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface Stats {
   directorRequests?: number;
+  pendingRequests?: number;
+  totalReports?: number;
+  pendingReports?: number;
+  inProgressReports?: number;
+  resolvedReports?: number;
+  totalUsers?: number;
 }
 
 interface SidebarProps {
@@ -34,17 +51,16 @@ interface SidebarProps {
 export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
   const navigate = useNavigate();
   const location = useLocation();
+  const { signOut } = useSuperAdminAuth();
   const [openMenus, setOpenMenus] = useState<{[key: string]: boolean}>({
     signalements: false,
     agences: false,
   });
+  const [showLogoutDialog, setShowLogoutDialog] = useState(false);
 
   const handleLogout = () => {
-    localStorage.removeItem("authToken");
-    localStorage.removeItem("userRole");
-    localStorage.removeItem("userId");
+    signOut();
     toast.success("Déconnexion réussie");
-    navigate("/superadmin");
     onClose();
   };
 
@@ -347,7 +363,7 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
           {/* Logout */}
           <div className="p-4 border-t border-primary/20">
             <Button
-              onClick={handleLogout}
+              onClick={() => setShowLogoutDialog(true)}
               variant="outline"
               className="w-full gap-2 border-destructive/30 text-destructive hover:bg-destructive/10"
             >
@@ -610,7 +626,7 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
         {/* Logout */}
         <div className="p-4 border-t border-primary/20">
           <Button
-            onClick={handleLogout}
+            onClick={() => setShowLogoutDialog(true)}
             variant="outline"
             className="w-full gap-2 border-destructive/30 text-destructive hover:bg-destructive/10"
           >
@@ -619,6 +635,28 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
           </Button>
         </div>
       </aside>
+
+      <AlertDialog open={showLogoutDialog} onOpenChange={setShowLogoutDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmer la déconnexion</AlertDialogTitle>
+            <AlertDialogDescription>
+              Voulez-vous vraiment vous déconnecter de l'espace super admin ?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                handleLogout();
+                setShowLogoutDialog(false);
+              }}
+            >
+              Se déconnecter
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

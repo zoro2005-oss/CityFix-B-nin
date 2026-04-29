@@ -52,20 +52,21 @@ export const normalizeDates = (data: any): any => {
     }
   }
   
-  // Si c'est un array de rapports
+  const BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3001').replace(/\/$/, '');
+
+  const fixFileUrls = (item: any) => ({
+    ...item,
+    createdAt: item.createdAt ? new Date(item.createdAt).toISOString() : new Date().toISOString(),
+    imageUrl: item.imageUrl ? `${BASE_URL}/${item.imageUrl.replace(/^\//, '')}` : undefined,
+    audioUrl: item.audioUrl ? `${BASE_URL}/${item.audioUrl.replace(/^\//, '')}` : undefined,
+  });
+
   if (Array.isArray(normalized)) {
-    return normalized.map(item => ({
-      ...item,
-      createdAt: item.createdAt ? new Date(item.createdAt).toISOString() : new Date().toISOString(),
-    }));
+    return normalized.map(fixFileUrls);
   }
-  
-  // Si c'est un seul rapport
+
   if (normalized && normalized.createdAt) {
-    return {
-      ...normalized,
-      createdAt: new Date(normalized.createdAt).toISOString(),
-    };
+    return fixFileUrls(normalized);
   }
   
   return normalized;
@@ -88,7 +89,13 @@ export const api = {
       throw new Error(error.error || 'Signup failed');
     }
 
-    return await response.json();
+    const data = await response.json();
+    const BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3001').replace(/\/$/, '');
+    return {
+      ...data,
+      imageUrl: data.image_url ? `${BASE_URL}/${data.image_url.replace(/^\//, '')}` : undefined,
+      audioUrl: data.audio_url ? `${BASE_URL}/${data.audio_url.replace(/^\//, '')}` : undefined,
+    };
   },
 
   async signin(email: string, password: string) {
@@ -103,7 +110,13 @@ export const api = {
       throw new Error(error.error || 'Signin failed');
     }
 
-    return await response.json();
+    const data = await response.json();
+    const BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3001').replace(/\/$/, '');
+    return {
+      ...data,
+      imageUrl: data.image_url ? `${BASE_URL}/${data.image_url.replace(/^\//, '')}` : undefined,
+      audioUrl: data.audio_url ? `${BASE_URL}/${data.audio_url.replace(/^\//, '')}` : undefined,
+    };
   },
 
   // ============================================================
@@ -247,7 +260,14 @@ export const api = {
     
     console.log('🔐 API getDashboardReports: Données reçues:', reportsArray.length, 'signalements');
     
-    return normalizeDates(reportsArray);
+    const BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3001').replace(/\/$/, '');
+
+    return reportsArray.map((item: any) => ({
+      ...item,
+      createdAt: item.createdAt ? new Date(item.createdAt).toISOString() : new Date().toISOString(),
+      imageUrl: item.imageUrl ? `${BASE_URL}/${item.imageUrl.replace(/^\//, '')}` : undefined,
+      audioUrl: item.audioUrl ? `${BASE_URL}/${item.audioUrl.replace(/^\//, '')}` : undefined,
+    }));
   },
 
   async updateReport(token: string, id: string, data: any) {

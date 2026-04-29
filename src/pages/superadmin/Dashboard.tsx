@@ -6,7 +6,7 @@ import { Sidebar } from "@/components/layout/SuperAdminSidebar";
 import { SuperAdminHeader } from "@/components/superadmin/SuperAdminHeader";
 import { ScrollReveal } from "@/components/animations/ScrollReveal";
 import { StatCard } from "@/components/superadmin/StatCard";
-import { fetchWithAuth, getAuthHeaders } from "@/utils/api";
+import { fetchWithAuth } from "@/hooks/useSuperAdminAuth";
 import { 
   Users, 
   FileCheck, 
@@ -26,11 +26,11 @@ import { BarChart, Bar, PieChart, Pie, LineChart, Line, XAxis, YAxis, CartesianG
 interface Stats {
   totalReports: number;
   pendingReports: number;
-  confirmedReports: number;
-  rejectedReports: number;
+  inProgressReports: number;
+  resolvedReports: number;
   totalUsers: number;
-  municipalAdmins: number;
-  directorRequests: number;
+  pendingRequests: number;
+  directorRequests?: number;
 }
 
 interface ChartData {
@@ -102,8 +102,8 @@ export default function SuperAdminDashboard() {
         ],
         statusDistribution: [
           { name: 'En attente', value: stats?.pendingReports ?? 10 },
-          { name: 'Confirmés', value: stats?.confirmedReports ?? 25 },
-          { name: 'Rejetés', value: stats?.rejectedReports ?? 5 },
+          { name: 'Confirmés', value: stats?.resolvedReports ?? 25 },
+          { name: 'Rejetés', value: stats?.inProgressReports ?? 5 },
         ],
         monthlyUsers: [
           { month: 'Jan', count: 5 },
@@ -118,6 +118,11 @@ export default function SuperAdminDashboard() {
     } catch (error) {
       console.error("Erreur chargement graphiques:", error);
     }
+  };
+
+  const handleLogout = () => {
+    signOut();
+    toast.success("Déconnexion réussie");
   };
 
   if (loading) {
@@ -152,6 +157,7 @@ export default function SuperAdminDashboard() {
             title="Tableau de Bord"
             icon={<Shield className="h-6 w-6 text-white" />}
             onMenuClick={() => setSidebarOpen(true)}
+            onLogout={handleLogout}
           />
         </div>
 
@@ -180,7 +186,7 @@ export default function SuperAdminDashboard() {
               <div className="animate-fadeInUp delay-500">
                 <StatCard
                   title="Confirmés"
-                  value={stats?.confirmedReports ?? 0}
+                  value={stats?.resolvedReports ?? 0}
                   icon={CheckCircle}
                   color="green"
                 />
@@ -188,7 +194,7 @@ export default function SuperAdminDashboard() {
               <div className="animate-fadeInUp delay-600">
                 <StatCard
                   title="Rejetés"
-                  value={stats?.rejectedReports ?? 0}
+                  value={stats?.inProgressReports ?? 0}
                   icon={XCircle}
                   color="red"
                 />
@@ -210,7 +216,7 @@ export default function SuperAdminDashboard() {
               <div className="animate-fadeInUp delay-500">
                 <StatCard
                   title="Municipal Admins"
-                  value={stats?.municipalAdmins ?? 0}
+                  value={0}
                   icon={MapPin}
                   color="indigo"
                 />
@@ -218,7 +224,7 @@ export default function SuperAdminDashboard() {
               <div className="animate-fadeInUp delay-600">
                 <StatCard
                   title="Demandes Directeurs"
-                  value={stats?.directorRequests ?? 0}
+                  value={stats?.pendingRequests ?? 0}
                   icon={TrendingUp}
                   color="teal"
                 />

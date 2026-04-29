@@ -56,8 +56,8 @@ export type MunicipalAdminTab = 'overview' | 'zone' | 'reports' | 'profile' | 's
 type SuperAdminTab = 'overview' | 'requests' | 'reports' | 'profile' | 'settings';
 
 export default function Dashboard() {
-  const { data: reports = [], isLoading } = useReports();
   const { user, role, token, loading: authLoading, signOut } = useCitizenAuth();
+  const { data: reports = [], isLoading } = useReports(role);
   const { isOpen: mobileMenuOpen, onOpenChange: setMobileMenuOpen } = useMobileMenu();
   const [directorRequests, setDirectorRequests] = useState<DirectorRequest[]>([]);
   const [adminStats, setAdminStats] = useState<AdminStats | null>(null);
@@ -94,13 +94,12 @@ export default function Dashboard() {
     }
   };
 
-  // Charger les stats pour municipal_admin
   useEffect(() => {
-    if (userRole === 'municipal_admin' && token) {
-      // loadDirectorRequests() est réservé au super_admin (erreur 403)
+    if ((userRole === 'municipal_admin' || userRole === 'super_admin') && token) {
       loadAdminStats();
-    } else if (userRole === 'citizen' && token) {
-      // Les citoyens n'ont pas besoin de stats admin
+    }
+    if (userRole === 'super_admin' && token) {
+      loadDirectorRequests();
     }
   }, [userRole, token]);
 
@@ -384,6 +383,70 @@ export default function Dashboard() {
     );
   }
 
+  // Dashboard Super Admin
+  if (userRole === 'super_admin') {
+    return (
+      <Layout>
+        <div className="flex h-[calc(100vh-4rem)] overflow-hidden">
+          <main className="flex-1 overflow-y-auto p-6 md:p-8">
+            <div className="max-w-5xl mx-auto space-y-6">
+              <h1 className="font-display text-3xl font-bold">Dashboard Super Admin</h1>
+              <p className="text-muted-foreground">Gerez les signalements et les demandes de dirigeants</p>
+              {/* Stats */}
+              {adminStats && (
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                  <Card><CardContent className="pt-6"><p className="text-2xl font-bold">{adminStats.totalReports ?? 0}</p><p className="text-sm text-muted-foreground">Total signalements</p></CardContent></Card>
+                  <Card><CardContent className="pt-6"><p className="text-2xl font-bold">{adminStats.pendingReports ?? 0}</p><p className="text-sm text-muted-foreground">En attente</p></CardContent></Card>
+                  <Card><CardContent className="pt-6"><p className="text-2xl font-bold">{adminStats.pendingRequests ?? 0}</p><p className="text-sm text-muted-foreground">Demandes dirigeants</p></CardContent></Card>
+                </div>
+              )}
+              {/* Signalements a valider */}
+              <Card>
+                <CardHeader><CardTitle>Signalements en attente de validation</CardTitle></CardHeader>
+                <CardContent>
+                  {reports.filter(r => r.status === 'pending').length === 0 ? (
+                    <p className="text-muted-foreground text-center py-8">Aucun signalement en attente</p>
+                  ) : (
+                    <div className="space-y-4">
+                      {reports.filter(r => r.status === 'pending').map(r => (
+                        <div key={r.id} className="border rounded-lg p-4 space-y-3">
+                          <div className="flex items-start justify-between">
+                            <div>
+                              <h3 className="font-semibold">{r.title}</h3>
+                              <p className="text-sm text-muted-foreground">{r.city} - {r.address}</p>
+                              <p className="text-sm mt-1">{r.description}</p>
+                            </div>
+                            <StatusBadge status={r.status} />
+                          </div>
+                          {r.imageUrl && (
+                            <img src={r.imageUrl} alt={r.title} className="w-full max-h-48 object-cover rounded-lg" />
+                          )}
+                          {r.audioUrl && (
+                            <div className="p-3 bg-muted/50 rounded-lg">
+                              <p className="text-xs font-medium mb-2">Note audio</p>
+                              <audio controls src={r.audioUrl} className="w-full h-8" />
+                            </div>
+                          )}
+                          <div className="flex gap-2">
+                            <Button size="sm" onClick={() => handleUpdateStatus(r.id, 'confirmed')}>
+                              Valider
+                            </Button>
+                            <Button size="sm" variant="destructive" onClick={() => handleUpdateStatus(r.id, 'rejected')}>
+                              Rejeter
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </main>
+        </div>
+      </Layout>
+    );
+  }
   return null;
 }
 

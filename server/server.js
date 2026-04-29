@@ -2,13 +2,17 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import mysql from 'mysql2/promise';
+import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import multer from 'multer';
+import { fileURLToPath } from 'url';
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // 📁 Import des routes modulaires
 import dashboardRouter from './routes/dashboard.js';
+import { initializeStorage, saveFile } from './lib/storage/index.js';
 
 dotenv.config();
 
@@ -26,6 +30,8 @@ const upload = multer({
     fileSize: 10 * 1024 * 1024, // 10MB max
   },
 });
+
+await initializeStorage();
 
 // JWT Secret
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-env';
@@ -70,6 +76,8 @@ app.use('/dashboard', dashboardRouter);
 // ============================================================
 // ROUTES PUBLIQUES
 // ============================================================
+
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Health check
 app.get('/health', (req, res) => {
@@ -365,20 +373,16 @@ app.post('/reports', authenticateToken, upload.fields([{ name: 'image_url' }, { 
     const connection = await pool.getConnection();
     const reportId = uuidv4();
 
-    // Convertir les fichiers en Base64 si présents
+    // Stocker les fichiers uploadés sur disque si présents
     let imageDataUrl = image_url;
     let audioDataUrl = audio_url;
 
-    if (req.files.image_url && req.files.image_url[0]) {
-      const imageBuffer = req.files.image_url[0].buffer;
-      const mimeType = req.files.image_url[0].mimetype;
-      imageDataUrl = `data:${mimeType};base64,${imageBuffer.toString('base64')}`;
+    if (req.files.image_url?.[0]) {
+      imageDataUrl = await saveFile(req.files.image_url[0]);
     }
 
-    if (req.files.audio_url && req.files.audio_url[0]) {
-      const audioBuffer = req.files.audio_url[0].buffer;
-      const mimeType = req.files.audio_url[0].mimetype;
-      audioDataUrl = `data:${mimeType};base64,${audioBuffer.toString('base64')}`;
+    if (req.files.audio_url?.[0]) {
+      audioDataUrl = await saveFile(req.files.audio_url[0]);
     }
 
     await connection.query(
@@ -594,7 +598,7 @@ app.put('/reports/:id/reject', async (req, res) => {
 // ============================================================
 // SIGNALEMENTS - Mettre à jour (Édition complète)
 // ============================================================
-app.put('/reports/:id', authenticateToken, async (req, res) => {
+app.put('/reports/:id', authenticateToken, upload.fields([{ name: 'image_url' }, { name: 'audio_url' }]), async (req, res) => {
   try {
     const connection = await pool.getConnection();
     
@@ -643,6 +647,19 @@ app.put('/reports/:id', authenticateToken, async (req, res) => {
     // Construire la requête UPDATE dynamique
     const updateFields = [];
     const updateValues = [];
+
+    // Gérer les nouveaux fichiers si présents
+    if (req.files?.image_url?.[0]) {
+      const newImagePath = await saveFile(req.files.image_url[0]);
+      updateFields.push('image_url = ?');
+      updateValues.push(newImagePath);
+    }
+
+    if (req.files?.audio_url?.[0]) {
+      const newAudioPath = await saveFile(req.files.audio_url[0]);
+      updateFields.push('audio_url = ?');
+      updateValues.push(newAudioPath);
+    }
 
     if (title !== undefined) {
       updateFields.push('title = ?');
