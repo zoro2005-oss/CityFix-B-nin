@@ -19,6 +19,7 @@ interface MapViewProps {
 export function MapView({ reports, height = "500px" }: MapViewProps) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
+  const markersLayerRef = useRef<L.LayerGroup | null>(null);
 
   useEffect(() => {
     if (!mapRef.current || mapInstanceRef.current) return;
@@ -27,24 +28,47 @@ export function MapView({ reports, height = "500px" }: MapViewProps) {
     mapInstanceRef.current = map;
 
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      attribution: 'Â© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(map);
 
-    reports.forEach((report) => {
-      const marker = L.marker([report.latitude, report.longitude]).addTo(map);
-      marker.bindPopup(`
-        <div style="max-width:220px">
-          <strong>${CATEGORY_ICONS[report.category]} ${report.title}</strong>
-          <br/><small>${STATUS_LABELS[report.status]} · ${report.votes} votes</small>
-          <br/><small>${report.address}</small>
-        </div>
-      `);
-    });
+    markersLayerRef.current = L.layerGroup().addTo(map);
 
     return () => {
       map.remove();
       mapInstanceRef.current = null;
+      markersLayerRef.current = null;
     };
+  }, []);
+
+  useEffect(() => {
+    const layer = markersLayerRef.current;
+
+    if (!layer || !mapInstanceRef.current) return;
+
+    layer.clearLayers();
+
+    const validReports = reports.filter(
+      (report) => report.latitude !== null && report.longitude !== null
+    );
+
+    validReports.forEach((report) => {
+      const marker = L.marker([report.latitude, report.longitude]);
+      marker.bindPopup(`
+        <div style="max-width:220px">
+          <strong>${CATEGORY_ICONS[report.category]} ${report.title}</strong>
+          <br/><small>${STATUS_LABELS[report.status]} Â· ${report.votes} votes</small>
+          <br/><small>${report.address}</small>
+        </div>
+      `);
+      layer.addLayer(marker);
+    });
+
+    if (validReports.length > 0) {
+      const bounds = L.latLngBounds(
+        validReports.map((report) => [report.latitude, report.longitude] as [number, number])
+      );
+      mapInstanceRef.current.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
+    }
   }, [reports]);
 
   return (
