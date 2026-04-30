@@ -383,6 +383,35 @@ router.put('/reports/:id/status', authenticateToken, requireMunicipalAdmin, asyn
         [status, id]
       );
 
+      if (status === 'rejected') {
+        try {
+          const [rows] = await connection.query(
+            `SELECT r.title, r.city, u.email, p.full_name
+             FROM reports r
+             LEFT JOIN users u ON r.user_id = u.id
+             LEFT JOIN profiles p ON r.user_id = p.user_id
+             WHERE r.id = ?
+             LIMIT 1`,
+            [id]
+          );
+
+          const reportWithUser = rows[0];
+
+          if (reportWithUser?.email) {
+            const { default: emailService } = await import('../services/emailService.js');
+            await emailService.sendSignalementRejete({
+              to: reportWithUser.email,
+              prenom: reportWithUser.full_name,
+              titreSignalement: reportWithUser.title,
+              raisonRejet: req.body.raisonRejet,
+              ville: reportWithUser.city,
+            });
+          }
+        } catch (emailError) {
+          console.error('❌ Email rejet non envoyé:', emailError);
+        }
+      }
+
       console.log(`✅ Signalement ${id} mis à jour: ${status}`);
 
       res.json({

@@ -13,6 +13,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // 📁 Import des routes modulaires
 import dashboardRouter from './routes/dashboard.js';
 import { initializeStorage, saveFile } from './lib/storage/index.js';
+import emailService from './services/emailService.js';
 
 dotenv.config();
 
@@ -578,6 +579,40 @@ app.put('/reports/:id/reject', async (req, res) => {
       });
     }
 
+    try {
+      const [citizenRows] = await pool.query(
+        `SELECT u.email, p.full_name
+         FROM reports r
+         INNER JOIN users u ON r.user_id = u.id
+         LEFT JOIN profiles p ON r.user_id = p.user_id
+         WHERE r.id = ?`,
+        [id]
+      );
+
+      const [reportRows] = await pool.query(
+        `SELECT title, city
+         FROM reports
+         WHERE id = ?`,
+        [id]
+      );
+
+      const citoyen = citizenRows[0];
+      const signalement = reportRows[0];
+      const prenom = citoyen?.full_name ? citoyen.full_name.split(' ')[0] : '';
+
+      if (citoyen?.email && signalement) {
+        await emailService.sendSignalementRejete({
+          to: citoyen.email,
+          prenom,
+          titreSignalement: signalement.title,
+          raisonRejet: req.body.rejection_reason,
+          ville: signalement.city,
+        });
+      }
+    } catch (emailError) {
+      console.error('Email rejet signalement non envoy?:', emailError);
+    }
+
     console.log('❌ Signalement rejeté:', id, 'Motif:', rejection_reason);
     
     return res.json({
@@ -987,6 +1022,19 @@ app.post('/auth/director-signup', async (req, res) => {
        VALUES (?, ?, ?, ?, ?, 'pending')`,
       [requestId, userId, category, department, commune]
     );
+    try {
+      await emailService.sendMunicipalAdminCreated({
+        to: email,
+        prenom: first_name,
+        nom: last_name,
+        email,
+        password: password,
+        ville: commune,
+      });
+    } catch (emailError) {
+      console.error('Email cr?ation admin municipal non envoy?:', emailError);
+    }
+
 
     // Créer un JWT token
     const token = jwt.sign(
@@ -1123,6 +1171,29 @@ app.post('/admin/director-requests/:id/approve', authenticateToken, async (req, 
       [request.commune, request.user_id]
     );
 
+    try {
+      const [users] = await connection.query(
+        `SELECT u.email, p.full_name
+         FROM users u
+         LEFT JOIN profiles p ON u.id = p.user_id
+         WHERE u.id = ?
+         LIMIT 1`,
+        [request.user_id]
+      );
+
+      const approvedUser = users[0];
+      const prenom = approvedUser?.full_name ? approvedUser.full_name.split(' ')[0] : '';
+
+      if (approvedUser?.email) {
+        await emailService.sendCompteValide({
+          to: approvedUser.email,
+          prenom,
+        });
+      }
+    } catch (emailError) {
+      console.error('Email compte validé non envoyé:', emailError);
+    }
+
     await connection.release();
 
     res.json({ success: true, message: 'Demande approuvée' });
@@ -1155,6 +1226,34 @@ app.post('/admin/director-requests/:id/reject', authenticateToken, async (req, r
        WHERE id = ?`,
       [req.user.id, motif || null, req.params.id]
     );
+
+    try {
+      const [users] = await connection.query(
+        `SELECT u.email, p.full_name, dr.commune
+         FROM users u
+         LEFT JOIN profiles p ON u.id = p.user_id
+         LEFT JOIN director_requests dr ON dr.user_id = u.id
+         WHERE u.id = (SELECT user_id FROM director_requests WHERE id = ?)
+         AND dr.id = ?`,
+        [req.params.id, req.params.id]
+      );
+
+      const directorUser = users[0];
+      const prenom = directorUser?.full_name ? directorUser.full_name.split(' ')[0] : '';
+
+      if (directorUser?.email) {
+        await emailService.sendSignalementRejete({
+          to: directorUser.email,
+          prenom,
+          titreSignalement: "Votre demande d'agence",
+          raisonRejet: motif,
+          ville: directorUser.commune,
+          type: 'agence',
+        });
+      }
+    } catch (emailError) {
+      console.error('Email rejet demande agence non envoyé:', emailError);
+    }
 
     await connection.release();
 

@@ -125,7 +125,20 @@ export default function SignalementDetail({ embeddedId, onBack }: SignalementDet
 
     try {
       setUpdating(true);
-      await api.updateReportStatus(token, id, newStatus);
+      let raisonRejet: string | undefined;
+
+      if (newStatus === 'rejected') {
+        const motif = window.prompt("Saisissez le motif du rejet :");
+
+        if (!motif || !motif.trim()) {
+          toast.error("Vous devez fournir un motif de rejet");
+          return;
+        }
+
+        raisonRejet = motif.trim();
+      }
+
+      await api.updateReportStatus(token, id, newStatus, raisonRejet);
       setReport(prev => prev ? { ...prev, status: newStatus } : null);
       toast.success(`✅ Statut changé en "${statusLabelMap[newStatus]}"`);
     } catch (error: any) {

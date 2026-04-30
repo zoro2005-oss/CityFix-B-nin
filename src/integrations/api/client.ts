@@ -455,14 +455,14 @@ export const api = {
     return await response.json();
   },
 
-  async updateReportStatus(token: string, reportId: string, status: string) {
+  async updateReportStatus(token: string, reportId: string, status: string, raisonRejet?: string) {
     const response = await fetch(`${API_URL}/admin/reports/${reportId}/status`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`
       },
-      body: JSON.stringify({ status })
+      body: JSON.stringify({ status, ...(raisonRejet ? { raisonRejet } : {}) })
     });
 
     if (!response.ok) {
