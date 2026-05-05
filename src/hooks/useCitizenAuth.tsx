@@ -14,12 +14,17 @@ export interface CitizenUser {
   category?: string;
 }
 
+type SignInResult = {
+  error: string | null;
+  response: any | null;
+};
+
 interface CitizenAuthContextType {
   user: CitizenUser | null;
   role: CitizenRole | null;
   token: string | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signIn: (email: string, password: string) => Promise<SignInResult>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: string | null }>;
   signOut: () => void;
 }
@@ -27,11 +32,10 @@ interface CitizenAuthContextType {
 const CitizenAuthContext = createContext<CitizenAuthContextType | undefined>(undefined);
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
-// Clés localStorage EXCLUSIVES au citoyen — jamais utilisées par l'admin
 const KEYS = {
   TOKEN: "citizen_token",
-  USER:  "citizen_user",
-  ROLE:  "citizen_role",
+  USER: "citizen_user",
+  ROLE: "citizen_role",
 };
 
 export function CitizenAuthProvider({ children }: { children: React.ReactNode }) {
@@ -39,18 +43,18 @@ export function CitizenAuthProvider({ children }: { children: React.ReactNode })
     try {
       const stored = localStorage.getItem(KEYS.USER);
       return stored ? JSON.parse(stored) : null;
-    } catch { return null; }
+    } catch {
+      return null;
+    }
   });
-  const [role, setRole] = useState<CitizenRole | null>(() =>
-    localStorage.getItem(KEYS.ROLE) as CitizenRole | null
+  const [role, setRole] = useState<CitizenRole | null>(
+    () => localStorage.getItem(KEYS.ROLE) as CitizenRole | null
   );
-  const [token, setToken] = useState<string | null>(() =>
-    localStorage.getItem(KEYS.TOKEN)
-  );
+  const [token, setToken] = useState<string | null>(() => localStorage.getItem(KEYS.TOKEN));
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const signIn = async (email: string, password: string) => {
+  const signIn = async (email: string, password: string): Promise<SignInResult> => {
     try {
       setLoading(true);
       const res = await fetch(`${API_URL}/auth/signin`, {
@@ -62,16 +66,20 @@ export function CitizenAuthProvider({ children }: { children: React.ReactNode })
 
       if (!res.ok) {
         setLoading(false);
-        return { error: data.error || "Email ou mot de passe incorrect" };
+        return {
+          error: data.error || "Email ou mot de passe incorrect",
+          response: data,
+        };
       }
 
-      // Bloquer les super_admin — ils ont leur propre espace
       if (data.role === "super_admin") {
         setLoading(false);
-        return { error: "Ce compte administrateur doit se connecter via l'espace admin (/superadmin)." };
+        return {
+          error: "Ce compte administrateur doit se connecter via l'espace admin (/superadmin).",
+          response: data,
+        };
       }
 
-      // Sauvegarder uniquement dans les clés citoyens
       localStorage.setItem(KEYS.TOKEN, data.token);
       localStorage.setItem(KEYS.USER, JSON.stringify(data.user));
       localStorage.setItem(KEYS.ROLE, data.role);
@@ -80,11 +88,16 @@ export function CitizenAuthProvider({ children }: { children: React.ReactNode })
       setRole(data.role as CitizenRole);
 
       setLoading(false);
-      navigate("/");
-      return { error: null };
+      return {
+        error: null,
+        response: data,
+      };
     } catch {
       setLoading(false);
-      return { error: "Erreur réseau." };
+      return {
+        error: "Erreur réseau.",
+        response: null,
+      };
     }
   };
 
@@ -120,7 +133,6 @@ export function CitizenAuthProvider({ children }: { children: React.ReactNode })
   };
 
   const signOut = () => {
-    // Efface UNIQUEMENT les clés citoyens — ne touche JAMAIS aux clés admin
     localStorage.removeItem(KEYS.TOKEN);
     localStorage.removeItem(KEYS.USER);
     localStorage.removeItem(KEYS.ROLE);
@@ -139,6 +151,8 @@ export function CitizenAuthProvider({ children }: { children: React.ReactNode })
 
 export function useCitizenAuth() {
   const ctx = useContext(CitizenAuthContext);
-  if (!ctx) throw new Error("useCitizenAuth must be used within CitizenAuthProvider");
+  if (!ctx) {
+    throw new Error("useCitizenAuth must be used within CitizenAuthProvider");
+  }
   return ctx;
 }

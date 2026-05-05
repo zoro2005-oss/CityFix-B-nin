@@ -14,11 +14,20 @@ import { useCitizenAuth } from "@/hooks/useCitizenAuth";
 import { motion, AnimatePresence } from "framer-motion";
 
 type UserType = "none" | "simple" | "director";
+type DirectorTab = "login" | "request";
+type DirectorRejectedState = {
+  message: string;
+  rejectionReason?: string | null;
+} | null;
 
 export default function Connexion() {
   const [userType, setUserType] = useState<UserType>("none");
   const [loading, setLoading] = useState(false);
   const [showCountdown, setShowCountdown] = useState(false);
+  const [directorTab, setDirectorTab] = useState<DirectorTab>("login");
+  const [directorRejectedState, setDirectorRejectedState] = useState<DirectorRejectedState>(null);
+  const [directorEmailError, setDirectorEmailError] = useState<string | null>(null);
+  const [directorEmailVerifying, setDirectorEmailVerifying] = useState(false);
   
   // États pour utilisateur simple
   const [loginEmail, setLoginEmail] = useState("");
@@ -61,10 +70,20 @@ export default function Connexion() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setDirectorRejectedState(null);
     setLoading(true);
-    const { error } = await signIn(loginEmail, loginPassword);
+    const { error, response } = await signIn(loginEmail, loginPassword);
     setLoading(false);
     if (error) {
+      if (response?.code === "DIRECTOR_REJECTED") {
+        setUserType("director");
+        setDirectorTab("login");
+        setDirectorRejectedState({
+          message: "Votre demande a été rejetée. Veuillez soumettre une nouvelle demande.",
+          rejectionReason: response.rejection_reason,
+        });
+        return;
+      }
       toast.error(error || "Email ou mot de passe incorrect");
     } else {
       toast.success("Connexion réussie !");
@@ -101,6 +120,12 @@ export default function Connexion() {
       toast.error("Le mot de passe doit contenir au moins 6 caractères");
       return;
     }
+
+    // Vérifier s'il y a une erreur email
+    if (directorEmailError) {
+      toast.error("Veuillez corriger l'erreur email avant de soumettre");
+      return;
+    }
     
     setLoading(true);
     
@@ -116,6 +141,8 @@ export default function Connexion() {
         commune: directorCommune,
       });
       setLoading(false);
+      setDirectorRejectedState(null);
+      setDirectorEmailError(null);
       setShowModal(true);
       setShowCountdown(true);
       // Auto-fermer le modal après 5 secondes
@@ -125,8 +152,24 @@ export default function Connexion() {
       }, 5000);
     } catch (error: any) {
       setLoading(false);
-      toast.error(error.message || "Erreur lors de l'inscription");
+      
+      // Gérer les erreurs EMAIL_MISMATCH
+      if (error.response?.data?.error === 'EMAIL_MISMATCH') {
+        const emailAttendu = error.response?.data?.emailAttendu;
+        const message = error.response.data.message + 
+          (emailAttendu ? ` (email attendu : ${emailAttendu})` : '');
+        setDirectorEmailError(message);
+        toast.error(message);
+      } else {
+        setDirectorEmailError(null);
+        toast.error(error.message || "Erreur lors de l'inscription");
+      }
     }
+  };
+
+  const handleDirectorEmailBlur = () => {
+    // L'erreur EMAIL_MISMATCH vient uniquement du backend à la soumission
+    // On ne fait rien ici
   };
 
   const handleModalClose = () => {
@@ -194,7 +237,10 @@ export default function Connexion() {
                 <Button
                   variant="outline"
                   className="w-full h-auto py-6 flex flex-col items-center gap-2 hover:bg-primary/5 hover:border-primary"
-                  onClick={() => setUserType("simple")}
+                  onClick={() => {
+                    setUserType("simple");
+                    setDirectorRejectedState(null);
+                  }}
                 >
                   <Users className="h-8 w-8 text-primary" />
                   <div className="text-center">
@@ -206,7 +252,11 @@ export default function Connexion() {
                 <Button
                   variant="outline"
                   className="w-full h-auto py-6 flex flex-col items-center gap-2 hover:bg-primary/5 hover:border-primary"
-                  onClick={() => setUserType("director")}
+                  onClick={() => {
+                    setUserType("director");
+                    setDirectorTab("login");
+                    setDirectorRejectedState(null);
+                  }}
                 >
                   <Building2 className="h-8 w-8 text-primary" />
                   <div className="text-center">
@@ -226,7 +276,10 @@ export default function Connexion() {
                   variant="ghost"
                   size="sm"
                   className="absolute left-4 top-4 gap-1"
-                  onClick={() => setUserType("none")}
+                  onClick={() => {
+                    setUserType("none");
+                    setDirectorRejectedState(null);
+                  }}
                 >
                   <ArrowLeft className="h-4 w-4" />
                   Retour
@@ -317,7 +370,10 @@ export default function Connexion() {
                   variant="ghost"
                   size="sm"
                   className="absolute left-4 top-4 gap-1"
-                  onClick={() => setUserType("none")}
+                  onClick={() => {
+                    setUserType("none");
+                    setDirectorRejectedState(null);
+                  }}
                 >
                   <ArrowLeft className="h-4 w-4" />
                   Retour
@@ -329,7 +385,15 @@ export default function Connexion() {
                 <CardDescription>Connectez-vous ou faites une demande de compte</CardDescription>
               </CardHeader>
               <CardContent>
-                <Tabs defaultValue="login">
+                <Tabs
+                  value={directorTab}
+                  onValueChange={(value) => {
+                    setDirectorTab(value as DirectorTab);
+                    if (value === "request") {
+                      setDirectorRejectedState(null);
+                    }
+                  }}
+                >
                   <TabsList className="grid w-full grid-cols-2">
                     <TabsTrigger value="login">Connexion</TabsTrigger>
                     <TabsTrigger value="request">Demande de compte</TabsTrigger>
@@ -351,6 +415,27 @@ export default function Connexion() {
                           <Input id="director-password-login" type="password" className="pl-9" placeholder="••••••••" required value={loginPassword} onChange={e => setLoginPassword(e.target.value)} />
                         </div>
                       </div>
+                      {directorRejectedState && (
+                        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                          <p className="font-medium">{directorRejectedState.message}</p>
+                          {directorRejectedState.rejectionReason && (
+                            <p className="mt-2 text-red-600">
+                              Motif de rejet : {directorRejectedState.rejectionReason}
+                            </p>
+                          )}
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="mt-3 border-red-300 text-red-700 hover:bg-red-100 hover:text-red-800"
+                            onClick={() => {
+                              setDirectorTab("request");
+                              setDirectorRejectedState(null);
+                            }}
+                          >
+                            Faire une nouvelle demande
+                          </Button>
+                        </div>
+                      )}
                       <Button type="submit" className="w-full" disabled={loading}>
                         <span className="flex items-center justify-center gap-2">
                           <span style={{ display: loading ? "inline-block" : "none" }}>
@@ -396,13 +481,22 @@ export default function Connexion() {
                       <Input
                         id="director-email"
                         type="email"
-                        className="pl-9"
+                        className={`pl-9 ${directorEmailError ? 'border-red-500' : ''}`}
                         placeholder="votre.email@exemple.bj"
                         required
                         value={directorEmail}
-                        onChange={e => setDirectorEmail(e.target.value)}
+                        onChange={e => {
+                          setDirectorEmail(e.target.value);
+                          setDirectorEmailError(null);
+                        }}
+                        onBlur={handleDirectorEmailBlur}
                       />
                     </div>
+                    {directorEmailError && (
+                      <p className="text-sm text-red-600 font-medium">
+                        {directorEmailError}
+                      </p>
+                    )}
                   </div>
 
                   {/* Mot de passe */}
@@ -484,7 +578,7 @@ export default function Connexion() {
                     )}
                   </div>
 
-                  <Button type="submit" className="w-full" disabled={loading}>
+                  <Button type="submit" className="w-full" disabled={loading || !!directorEmailError}>
                     <span className="flex items-center justify-center gap-2">
                       <span style={{ display: loading ? "inline-block" : "none" }}>
                         <Loader2 className="animate-spin h-4 w-4" />

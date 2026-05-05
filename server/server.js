@@ -1,4 +1,4 @@
-import express from 'express';
+﻿import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import mysql from 'mysql2/promise';
@@ -10,7 +10,7 @@ import multer from 'multer';
 import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// 📁 Import des routes modulaires
+// ðŸ“ Import des routes modulaires
 import dashboardRouter from './routes/dashboard.js';
 import { initializeStorage, saveFile } from './lib/storage/index.js';
 import emailService from './services/emailService.js';
@@ -82,7 +82,7 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Health check
 app.get('/health', (req, res) => {
-  res.json({ status: 'Backend is running ✅' });
+  res.json({ status: 'Backend is running âœ…' });
 });
 
 // ============================================================
@@ -98,12 +98,12 @@ app.post('/auth/signup', async (req, res) => {
     }
 
     if (password.length < 6) {
-      return res.status(400).json({ error: 'Password doit être au moins 6 caractères' });
+      return res.status(400).json({ error: 'Password doit Ãªtre au moins 6 caractÃ¨res' });
     }
 
     const connection = await pool.getConnection();
 
-    // Vérifier si l'email existe déjà
+    // VÃ©rifier si l'email existe dÃ©jÃ 
     const [existingUser] = await connection.query(
       'SELECT id FROM users WHERE email = ?',
       [email]
@@ -111,39 +111,39 @@ app.post('/auth/signup', async (req, res) => {
 
     if (existingUser.length > 0) {
       await connection.release();
-      return res.status(400).json({ error: 'Email déjà utilisé' });
+      return res.status(400).json({ error: 'Email dÃ©jÃ  utilisÃ©' });
     }
 
     // Hash le password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Créer l'utilisateur
+    // CrÃ©er l'utilisateur
     const userId = uuidv4();
     await connection.query(
       'INSERT INTO users (id, email, password_hash, email_verified, is_active) VALUES (?, ?, ?, TRUE, TRUE)',
       [userId, email, hashedPassword]
     );
 
-    // Créer le profil
+    // CrÃ©er le profil
     const profileId = uuidv4();
     await connection.query(
       'INSERT INTO profiles (id, user_id, full_name) VALUES (?, ?, ?)',
       [profileId, userId, full_name]
     );
 
-    // Assigner le rôle citizen
+    // Assigner le rÃ´le citizen
     const roleId = uuidv4();
     await connection.query(
       'INSERT INTO user_roles (id, user_id, role) VALUES (?, ?, ?)',
       [roleId, userId, 'citizen']
     );
 
-    // Créer un JWT token (AVEC ROLE INCLUS!)
+    // CrÃ©er un JWT token (AVEC ROLE INCLUS!)
     const token = jwt.sign(
       { 
         id: userId, 
         email: email,
-        role: 'citizen'  // ✅ IMPORTANT: inclure le rôle dans le JWT
+        role: 'citizen'  // âœ… IMPORTANT: inclure le rÃ´le dans le JWT
       },
       JWT_SECRET,
       { expiresIn: '7d' }
@@ -153,13 +153,13 @@ app.post('/auth/signup', async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: 'Compte créé avec succès',
+      message: 'Compte crÃ©Ã© avec succÃ¨s',
       token: token,
       user: {
         id: userId,
         email: email,
         full_name: full_name,
-        role: 'citizen'  // ✅ Inclure dans la réponse aussi
+        role: 'citizen'  // âœ… Inclure dans la rÃ©ponse aussi
       }
     });
 
@@ -182,7 +182,7 @@ app.post('/auth/signin', async (req, res) => {
 
     const connection = await pool.getConnection();
 
-    // Requête optimisée avec JOINs pour récupérer user, role, city et category en une seule requête
+    // RequÃªte optimisÃ©e avec JOINs pour rÃ©cupÃ©rer user, role, city et category en une seule requÃªte
     const [results] = await connection.query(
       `SELECT 
         u.id, 
@@ -210,7 +210,7 @@ app.post('/auth/signin', async (req, res) => {
 
     const userData = results[0];
 
-    // Vérifier le password
+    // VÃ©rifier le password
     const validPassword = await bcrypt.compare(password, userData.password_hash);
 
     if (!validPassword) {
@@ -218,11 +218,26 @@ app.post('/auth/signin', async (req, res) => {
       return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
     }
 
+    const [rejectedRequests] = await connection.query(
+      `SELECT status, rejection_reason FROM director_requests
+       WHERE user_id = ? AND status = 'rejected' LIMIT 1`,
+      [userData.id]
+    );
+
+    if (rejectedRequests.length > 0) {
+      await connection.release();
+      return res.status(403).json({
+        error: 'Votre demande a Ã©tÃ© rejetÃ©e',
+        code: 'DIRECTOR_REJECTED',
+        rejection_reason: rejectedRequests[0].rejection_reason,
+      });
+    }
+
     const userRole = userData.role || 'citizen';
 
-    console.log(`🔍 LOGIN DEBUG - user: ${userData.email}, role: ${userRole}`);
+    console.log(`ðŸ” LOGIN DEBUG - user: ${userData.email}, role: ${userRole}`);
 
-    // 🔥 SI le rôle est NULL en base, ON INSÈRE LA LIGNE
+    // ðŸ”¥ SI le rÃ´le est NULL en base, ON INSÃˆRE LA LIGNE
     if (!userData.role && userData.id) {
       try {
         const roleId = uuidv4();
@@ -230,29 +245,29 @@ app.post('/auth/signin', async (req, res) => {
           'INSERT IGNORE INTO user_roles (id, user_id, role) VALUES (?, ?, ?)',
           [roleId, userData.id, 'citizen']
         );
-        console.log(`✅ Rôle 'citizen' créé pour user ${userData.id}`);
+        console.log(`âœ… RÃ´le 'citizen' crÃ©Ã© pour user ${userData.id}`);
       } catch (err) {
-        console.warn(`⚠️ Impossible d'insérer le rôle pour user ${userData.id}:`, err.message);
+        console.warn(`âš ï¸ Impossible d'insÃ©rer le rÃ´le pour user ${userData.id}:`, err.message);
       }
     }
 
-    // Créer un JWT token avec le role inclus
+    // CrÃ©er un JWT token avec le role inclus
     const token = jwt.sign(
       { id: userData.id, email: userData.email, role: userRole },
       JWT_SECRET,
       { expiresIn: '7d' }
     );
 
-    console.log(`✅ JWT créé avec role: ${userRole}`);
+    console.log(`âœ… JWT crÃ©Ã© avec role: ${userRole}`);
 
     await connection.release();
 
-    console.log(`📨 Réponse login: role=${userRole}, user_id=${userData.id}`);
+    console.log(`ðŸ“¨ RÃ©ponse login: role=${userRole}, user_id=${userData.id}`);
 
-    // Inclure toutes les infos dans la réponse JSON
+    // Inclure toutes les infos dans la rÃ©ponse JSON
     res.json({
       success: true,
-      message: 'Connexion réussie',
+      message: 'Connexion rÃ©ussie',
       role: userRole,
       token: token,
       user: {
@@ -274,13 +289,13 @@ app.post('/auth/signin', async (req, res) => {
 });
 
 // ============================================================
-// UTILISATEURS - Récupérer le profil courant
+// UTILISATEURS - RÃ©cupÃ©rer le profil courant
 // ============================================================
 app.get('/users/profile', authenticateToken, async (req, res) => {
   try {
     const connection = await pool.getConnection();
 
-    // Récupérer les infos de base
+    // RÃ©cupÃ©rer les infos de base
     const [users] = await connection.query(
       `SELECT u.id, u.email, p.full_name, p.phone, p.city, p.avatar_url
        FROM users u
@@ -291,16 +306,16 @@ app.get('/users/profile', authenticateToken, async (req, res) => {
 
     if (users.length === 0) {
       await connection.release();
-      return res.status(404).json({ error: 'Utilisateur non trouvé' });
+      return res.status(404).json({ error: 'Utilisateur non trouvÃ©' });
     }
 
-    // Récupérer TOUS les rôles de l'utilisateur
+    // RÃ©cupÃ©rer TOUS les rÃ´les de l'utilisateur
     const [roles] = await connection.query(
       `SELECT role, city FROM user_roles WHERE user_id = ?`,
       [req.user.id]
     );
 
-    // Récupérer la catégorie si l'utilisateur est admin municipal
+    // RÃ©cupÃ©rer la catÃ©gorie si l'utilisateur est admin municipal
     let category = null;
     const [directorData] = await connection.query(
       `SELECT category FROM director_requests WHERE user_id = ? AND status = 'approved' LIMIT 1`,
@@ -314,11 +329,11 @@ app.get('/users/profile', authenticateToken, async (req, res) => {
 
     const user = users[0];
     
-    // Ajouter les rôles et catégorie à la réponse
+    // Ajouter les rÃ´les et catÃ©gorie Ã  la rÃ©ponse
     res.json({
       ...user,
       category: category,
-      roles: roles || [] // Tableau des rôles
+      roles: roles || [] // Tableau des rÃ´les
     });
 
   } catch (error) {
@@ -328,7 +343,7 @@ app.get('/users/profile', authenticateToken, async (req, res) => {
 });
 
 // ============================================================
-// UTILISATEURS - Mettre à jour le profil
+// UTILISATEURS - Mettre Ã  jour le profil
 // ============================================================
 app.put('/users/profile', authenticateToken, async (req, res) => {
   try {
@@ -342,7 +357,7 @@ app.put('/users/profile', authenticateToken, async (req, res) => {
 
     await connection.release();
 
-    res.json({ success: true, message: 'Profil mis à jour' });
+    res.json({ success: true, message: 'Profil mis Ã  jour' });
 
   } catch (error) {
     console.error('Error updating profile:', error);
@@ -351,7 +366,7 @@ app.put('/users/profile', authenticateToken, async (req, res) => {
 });
 
 // ============================================================
-// SIGNALEMENTS - Créer
+// SIGNALEMENTS - CrÃ©er
 // ============================================================
 app.post('/reports', authenticateToken, upload.fields([{ name: 'image_url' }, { name: 'audio_url' }]), async (req, res) => {
   try {
@@ -368,13 +383,13 @@ app.post('/reports', authenticateToken, upload.fields([{ name: 'image_url' }, { 
     } = req.body;
 
     if (!title || !description || !category || !address || !city || !latitude || !longitude) {
-      return res.status(400).json({ error: 'Données requises manquantes' });
+      return res.status(400).json({ error: 'DonnÃ©es requises manquantes' });
     }
 
     const connection = await pool.getConnection();
     const reportId = uuidv4();
 
-    // Stocker les fichiers uploadés sur disque si présents
+    // Stocker les fichiers uploadÃ©s sur disque si prÃ©sents
     let imageDataUrl = image_url;
     let audioDataUrl = audio_url;
 
@@ -394,7 +409,7 @@ app.post('/reports', authenticateToken, upload.fields([{ name: 'image_url' }, { 
       [reportId, req.user.id, title, description, category, address, city, latitude, longitude, imageDataUrl, audioDataUrl]
     );
 
-    // Récupérer le signalement créé
+    // RÃ©cupÃ©rer le signalement crÃ©Ã©
     const [reports] = await connection.query(
       'SELECT * FROM reports WHERE id = ?',
       [reportId]
@@ -404,7 +419,7 @@ app.post('/reports', authenticateToken, upload.fields([{ name: 'image_url' }, { 
 
     res.status(201).json({
       success: true,
-      message: 'Signalement créé',
+      message: 'Signalement crÃ©Ã©',
       report: reports[0]
     });
 
@@ -415,7 +430,7 @@ app.post('/reports', authenticateToken, upload.fields([{ name: 'image_url' }, { 
 });
 
 // ============================================================
-// SIGNALEMENTS - Récupérer tous
+// SIGNALEMENTS - RÃ©cupÃ©rer tous
 // ============================================================
 app.get('/reports', async (req, res) => {
   try {
@@ -430,13 +445,13 @@ app.get('/reports', async (req, res) => {
                WHERE 1=1`;
     const params = [];
 
-    // 🔥 FILTRE PAR STATUT (si fourni)
+    // ðŸ”¥ FILTRE PAR STATUT (si fourni)
     if (status) {
       sql += ` AND r.status = ?`;
       params.push(status);
     }
 
-    // 🔥 FILTRE PAR VILLE (si fourni)
+    // ðŸ”¥ FILTRE PAR VILLE (si fourni)
     if (city) {
       sql += ` AND r.city = ?`;
       params.push(city);
@@ -444,11 +459,11 @@ app.get('/reports', async (req, res) => {
 
     sql += ` GROUP BY r.id ORDER BY r.created_at DESC`;
 
-    console.log("📋 GET /reports - Filtres:", { status, city });
-    console.log("🔍 SQL:", sql);
+    console.log("ðŸ“‹ GET /reports - Filtres:", { status, city });
+    console.log("ðŸ” SQL:", sql);
 
     const [rows] = await pool.query(sql, params);
-    console.log("🔥 REPORTS RESULT:", rows.length);
+    console.log("ðŸ”¥ REPORTS RESULT:", rows.length);
     res.json(rows);
   } catch (err) {
     console.error(err);
@@ -457,9 +472,9 @@ app.get('/reports', async (req, res) => {
 });
 
 // ============================================================
-// SIGNALEMENTS - Mes signalements (utilisateur connecté)
-// Retourne TOUS les statuts pour le citoyen connecté
-// IMPORTANT: Cette route DOIT être avant /reports/:id
+// SIGNALEMENTS - Mes signalements (utilisateur connectÃ©)
+// Retourne TOUS les statuts pour le citoyen connectÃ©
+// IMPORTANT: Cette route DOIT Ãªtre avant /reports/:id
 // ============================================================
 app.get('/reports/my-reports', authenticateToken, async (req, res) => {
   try {
@@ -467,7 +482,7 @@ app.get('/reports/my-reports', authenticateToken, async (req, res) => {
     
     const connection = await pool.getConnection();
 
-    // Récupérer tous les signalements de l'utilisateur connecté
+    // RÃ©cupÃ©rer tous les signalements de l'utilisateur connectÃ©
     // sans filtrage de statut (inclut pending, rejected, etc.)
     const [reports] = await connection.query(
       `SELECT r.*, p.full_name as reporter_name,
@@ -483,7 +498,7 @@ app.get('/reports/my-reports', authenticateToken, async (req, res) => {
 
     await connection.release();
 
-    console.log('GET /reports/my-reports - Trouvé:', reports.length, 'signalements');
+    console.log('GET /reports/my-reports - TrouvÃ©:', reports.length, 'signalements');
 
     res.json(reports);
 
@@ -494,7 +509,7 @@ app.get('/reports/my-reports', authenticateToken, async (req, res) => {
 });
 
 // ============================================================
-// SIGNALEMENTS - Récupérer par ID
+// SIGNALEMENTS - RÃ©cupÃ©rer par ID
 // ============================================================
 app.get('/reports/:id', async (req, res) => {
   try {
@@ -514,7 +529,7 @@ app.get('/reports/:id', async (req, res) => {
     await connection.release();
 
     if (reports.length === 0) {
-      return res.status(404).json({ error: 'Signalement non trouvé' });
+      return res.status(404).json({ error: 'Signalement non trouvÃ©' });
     }
 
     res.json(reports[0]);
@@ -537,8 +552,8 @@ app.put('/reports/:id/validate', async (req, res) => {
       [id]
     );
 
-    console.log('✅ Signalement validé:', id);
-    res.json({ message: 'Signalement validé' });
+    console.log('âœ… Signalement validÃ©:', id);
+    res.json({ message: 'Signalement validÃ©' });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });
@@ -553,8 +568,8 @@ app.put('/reports/:id/reject', async (req, res) => {
     const { id } = req.params;
     const { rejection_reason } = req.body;
 
-    console.log('🔴 REJECT ID:', id);
-    console.log('📝 REASON:', rejection_reason);
+    console.log('ðŸ”´ REJECT ID:', id);
+    console.log('ðŸ“ REASON:', rejection_reason);
 
     const sql = `
       UPDATE reports
@@ -570,12 +585,12 @@ app.put('/reports/:id/reject', async (req, res) => {
       id
     ]);
 
-    console.log('✅ SQL RESULT:', result);
+    console.log('âœ… SQL RESULT:', result);
 
     if (result.affectedRows === 0) {
-      console.log('❌ No rows affected - Report not found');
+      console.log('âŒ No rows affected - Report not found');
       return res.status(404).json({
-        message: 'Signalement introuvable ou non modifié'
+        message: 'Signalement introuvable ou non modifiÃ©'
       });
     }
 
@@ -613,36 +628,36 @@ app.put('/reports/:id/reject', async (req, res) => {
       console.error('Email rejet signalement non envoy?:', emailError);
     }
 
-    console.log('❌ Signalement rejeté:', id, 'Motif:', rejection_reason);
+    console.log('âŒ Signalement rejetÃ©:', id, 'Motif:', rejection_reason);
     
     return res.json({
-      message: 'Rejet effectué avec succès',
+      message: 'Rejet effectuÃ© avec succÃ¨s',
       rejection_reason
     });
 
   } catch (err) {
-    console.error('🔴 REJECT ERROR:', err);
+    console.error('ðŸ”´ REJECT ERROR:', err);
 
     return res.status(500).json({
-      message: 'Échec du rejet',
+      message: 'Ã‰chec du rejet',
       error: err.message
     });
   }
 });
 
 // ============================================================
-// SIGNALEMENTS - Mettre à jour (Édition complète)
+// SIGNALEMENTS - Mettre Ã  jour (Ã‰dition complÃ¨te)
 // ============================================================
 app.put('/reports/:id', authenticateToken, upload.fields([{ name: 'image_url' }, { name: 'audio_url' }]), async (req, res) => {
   try {
     const connection = await pool.getConnection();
     
-    console.log('🔄 PUT /reports/:id - START');
-    console.log('📥 ID:', req.params.id);
-    console.log('📥 Body:', req.body);
-    console.log('📥 Headers:', req.headers['content-type']);
+    console.log('ðŸ”„ PUT /reports/:id - START');
+    console.log('ðŸ“¥ ID:', req.params.id);
+    console.log('ðŸ“¥ Body:', req.body);
+    console.log('ðŸ“¥ Headers:', req.headers['content-type']);
     
-    // Vérifier que c'est l'auteur ou un admin
+    // VÃ©rifier que c'est l'auteur ou un admin
     const [reports] = await connection.query(
       'SELECT user_id, status FROM reports WHERE id = ?',
       [req.params.id]
@@ -650,17 +665,17 @@ app.put('/reports/:id', authenticateToken, upload.fields([{ name: 'image_url' },
 
     if (reports.length === 0) {
       await connection.release();
-      console.error('❌ Report not found:', req.params.id);
-      return res.status(404).json({ error: 'Signalement non trouvé' });
+      console.error('âŒ Report not found:', req.params.id);
+      return res.status(404).json({ error: 'Signalement non trouvÃ©' });
     }
 
     if (reports[0].user_id !== req.user.id && req.user.role !== 'super_admin') {
       await connection.release();
-      console.error('❌ Unauthorized:', req.user.id, 'vs', reports[0].user_id);
-      return res.status(403).json({ error: 'Non autorisé' });
+      console.error('âŒ Unauthorized:', req.user.id, 'vs', reports[0].user_id);
+      return res.status(403).json({ error: 'Non autorisÃ©' });
     }
 
-    // Extraire les données du body
+    // Extraire les donnÃ©es du body
     const { 
       title, 
       description, 
@@ -671,19 +686,19 @@ app.put('/reports/:id', authenticateToken, upload.fields([{ name: 'image_url' },
       longitude
     } = req.body;
 
-    console.log('📝 Extracted fields:', { title, description, category, city, address, latitude, longitude });
+    console.log('ðŸ“ Extracted fields:', { title, description, category, city, address, latitude, longitude });
 
-    // Si le signalement était rejeté, le remettre en attente
+    // Si le signalement Ã©tait rejetÃ©, le remettre en attente
     const currentStatus = reports[0].status;
     const newStatus = currentStatus === 'rejected' ? 'pending' : currentStatus;
     
-    console.log('🔄 Status change:', currentStatus, '→', newStatus);
+    console.log('ðŸ”„ Status change:', currentStatus, 'â†’', newStatus);
 
-    // Construire la requête UPDATE dynamique
+    // Construire la requÃªte UPDATE dynamique
     const updateFields = [];
     const updateValues = [];
 
-    // Gérer les nouveaux fichiers si présents
+    // GÃ©rer les nouveaux fichiers si prÃ©sents
     if (req.files?.image_url?.[0]) {
       const newImagePath = await saveFile(req.files.image_url[0]);
       updateFields.push('image_url = ?');
@@ -725,11 +740,11 @@ app.put('/reports/:id', authenticateToken, upload.fields([{ name: 'image_url' },
       updateValues.push(longitude);
     }
 
-    // Toujours mettre à jour le statut (surtout si rejeté → pending)
+    // Toujours mettre Ã  jour le statut (surtout si rejetÃ© â†’ pending)
     updateFields.push('status = ?');
     updateValues.push(newStatus);
 
-    // Si le signalement était rejeté, effacer le motif de rejet
+    // Si le signalement Ã©tait rejetÃ©, effacer le motif de rejet
     if (currentStatus === 'rejected') {
       updateFields.push('rejection_reason = NULL');
     }
@@ -737,47 +752,47 @@ app.put('/reports/:id', authenticateToken, upload.fields([{ name: 'image_url' },
     // Ajouter updated_at
     updateFields.push('updated_at = NOW()');
 
-    // Ajouter l'ID à la fin
+    // Ajouter l'ID Ã  la fin
     updateValues.push(req.params.id);
 
-    // Construire la requête SQL
+    // Construire la requÃªte SQL
     const sql = `UPDATE reports SET ${updateFields.join(', ')} WHERE id = ?`;
     
-    console.log('🔄 UPDATE SQL:', sql);
-    console.log('📝 Update values:', updateValues);
+    console.log('ðŸ”„ UPDATE SQL:', sql);
+    console.log('ðŸ“ Update values:', updateValues);
 
     const [result] = await connection.execute(sql, updateValues);
 
-    console.log('📊 Result:', { affectedRows: result.affectedRows, changedRows: result.changedRows });
+    console.log('ðŸ“Š Result:', { affectedRows: result.affectedRows, changedRows: result.changedRows });
 
     await connection.release();
 
     if (result.affectedRows === 0) {
-      console.log('❌ No rows affected - Update failed');
+      console.log('âŒ No rows affected - Update failed');
       return res.status(404).json({
-        error: 'Signalement introuvable ou non modifié',
+        error: 'Signalement introuvable ou non modifiÃ©',
         details: { affectedRows: result.affectedRows, id: req.params.id }
       });
     }
 
-    console.log('✅ Signalement mis à jour avec succès:', req.params.id, 'Nouveau statut:', newStatus);
+    console.log('âœ… Signalement mis Ã  jour avec succÃ¨s:', req.params.id, 'Nouveau statut:', newStatus);
     
     res.json({ 
       success: true, 
-      message: 'Signalement mis à jour avec succès',
+      message: 'Signalement mis Ã  jour avec succÃ¨s',
       id: req.params.id,
       status: newStatus,
       affectedRows: result.affectedRows
     });
 
   } catch (error) {
-    console.error('❌ Error updating report:', error);
+    console.error('âŒ Error updating report:', error);
     res.status(500).json({ error: error.message });
   }
 });
 
 // ============================================================
-// COMMENTAIRES - Créer
+// COMMENTAIRES - CrÃ©er
 // ============================================================
 app.post('/reports/:report_id/comments', authenticateToken, async (req, res) => {
   try {
@@ -791,7 +806,7 @@ app.post('/reports/:report_id/comments', authenticateToken, async (req, res) => 
     const connection = await pool.getConnection();
     const commentId = uuidv4();
 
-    // Vérifier que le signalement existe
+    // VÃ©rifier que le signalement existe
     const [reports] = await connection.query(
       'SELECT id FROM reports WHERE id = ?',
       [report_id]
@@ -799,10 +814,10 @@ app.post('/reports/:report_id/comments', authenticateToken, async (req, res) => 
 
     if (reports.length === 0) {
       await connection.release();
-      return res.status(404).json({ error: 'Signalement non trouvé' });
+      return res.status(404).json({ error: 'Signalement non trouvÃ©' });
     }
 
-    // Créer le commentaire
+    // CrÃ©er le commentaire
     await connection.query(
       `INSERT INTO comments (id, report_id, user_id, content, is_admin_comment)
        VALUES (?, ?, ?, ?, FALSE)`,
@@ -815,7 +830,7 @@ app.post('/reports/:report_id/comments', authenticateToken, async (req, res) => 
       [report_id]
     );
 
-    // Récupérer le commentaire créé
+    // RÃ©cupÃ©rer le commentaire crÃ©Ã©
     const [comments] = await connection.query(
       `SELECT c.*, p.full_name
        FROM comments c
@@ -828,7 +843,7 @@ app.post('/reports/:report_id/comments', authenticateToken, async (req, res) => 
 
     res.status(201).json({
       success: true,
-      message: 'Commentaire créé',
+      message: 'Commentaire crÃ©Ã©',
       comment: comments[0]
     });
 
@@ -839,7 +854,7 @@ app.post('/reports/:report_id/comments', authenticateToken, async (req, res) => 
 });
 
 // ============================================================
-// COMMENTAIRES - Récupérer tous pour un signalement
+// COMMENTAIRES - RÃ©cupÃ©rer tous pour un signalement
 // ============================================================
 app.get('/reports/:report_id/comments', async (req, res) => {
   try {
@@ -865,7 +880,7 @@ app.get('/reports/:report_id/comments', async (req, res) => {
 });
 
 // ============================================================
-// VOTES - Vérifier si l'utilisateur a voté
+// VOTES - VÃ©rifier si l'utilisateur a votÃ©
 // ============================================================
 app.get('/reports/:id/vote/check', authenticateToken, async (req, res) => {
   try {
@@ -899,7 +914,7 @@ app.post('/reports/:id/vote', authenticateToken, async (req, res) => {
 
     const connection = await pool.getConnection();
 
-    // Vérifier que le signalement existe
+    // VÃ©rifier que le signalement existe
     const [reports] = await connection.query(
       'SELECT id, votes_count FROM reports WHERE id = ?',
       [id]
@@ -907,10 +922,10 @@ app.post('/reports/:id/vote', authenticateToken, async (req, res) => {
 
     if (reports.length === 0) {
       await connection.release();
-      return res.status(404).json({ error: 'Signalement non trouvé' });
+      return res.status(404).json({ error: 'Signalement non trouvÃ©' });
     }
 
-    // Vérifier si l'utilisateur a déjà voté
+    // VÃ©rifier si l'utilisateur a dÃ©jÃ  votÃ©
     const [existing] = await connection.query(
       'SELECT id FROM votes WHERE report_id = ? AND user_id = ?',
       [id, userId]
@@ -925,7 +940,7 @@ app.post('/reports/:id/vote', authenticateToken, async (req, res) => {
       );
       hasVoted = false;
     } else {
-      // Ajouter le vote avec UUID généré par MySQL
+      // Ajouter le vote avec UUID gÃ©nÃ©rÃ© par MySQL
       await connection.query(
         'INSERT INTO votes (id, report_id, user_id) VALUES (UUID(), ?, ?)',
         [id, userId]
@@ -940,7 +955,7 @@ app.post('/reports/:id/vote', authenticateToken, async (req, res) => {
     );
     const votesCount = Number(countResult[0].count);
 
-    // Mettre à jour le champ votes_count dans reports
+    // Mettre Ã  jour le champ votes_count dans reports
     await connection.query(
       'UPDATE reports SET votes_count = ? WHERE id = ?',
       [votesCount, id]
@@ -948,7 +963,7 @@ app.post('/reports/:id/vote', authenticateToken, async (req, res) => {
 
     await connection.release();
 
-    console.log(`✅ Vote toggle: report=${id} user=${userId} hasVoted=${hasVoted} total=${votesCount}`);
+    console.log(`âœ… Vote toggle: report=${id} user=${userId} hasVoted=${hasVoted} total=${votesCount}`);
 
     res.json({ hasVoted, votesCount });
 
@@ -958,7 +973,7 @@ app.post('/reports/:id/vote', authenticateToken, async (req, res) => {
   }
 });
 
-// Anciennes routes supprimées et remplacées par le toggle ci-dessus
+// Anciennes routes supprimÃ©es et remplacÃ©es par le toggle ci-dessus
 
 
 // ============================================================
@@ -979,15 +994,66 @@ app.post('/auth/director-signup', async (req, res) => {
 
     const connection = await pool.getConnection();
 
-    // Vérifier si l'email existe déjà
+    // ✅ VÉRIFICATION 1: Chercher une demande rejetée avec le même nom/prénom
+    const fullName = `${first_name} ${last_name}`;
+    const [rejectedByName] = await connection.query(
+      `SELECT dr.id, u.email, dr.status
+       FROM director_requests dr
+       JOIN profiles p ON dr.user_id = p.user_id
+       JOIN users u ON dr.user_id = u.id
+       WHERE p.full_name = ? AND dr.status = 'rejected'
+       LIMIT 1`,
+      [fullName]
+    );
+
+    if (rejectedByName.length > 0) {
+      const rejectedEmail = rejectedByName[0].email;
+      
+      // Si l'email soumis est DIFFÉRENT de celui rejeté →Email que vous avez utilisé pour votre première demande est différent de celui soumis actuellement. Veuillez utiliser le
+      if (rejectedEmail !== email) {
+        await connection.release();
+        
+        // Masquer partiellement l'email pour la sécurité
+        const [emailPrefix, emailDomain] = rejectedEmail.split('@');
+        const maskedEmail = `${emailPrefix.substring(0, 3)}***@${emailDomain}`;
+        
+        return res.status(400).json({
+          error: 'EMAIL_MISMATCH',
+          message: 'Vous devez utiliser l\'email avec lequel vous avez fait votre première demande.',
+          emailAttendu: maskedEmail
+        });
+      }
+      // Si l'email est identique → continuer normalement (suppression et recréation)
+    }
+
+    // VérIFIER si l'email existe déjà avec un autre statut
     const [existingUser] = await connection.query(
       'SELECT id FROM users WHERE email = ?',
       [email]
     );
 
     if (existingUser.length > 0) {
-      await connection.release();
-      return res.status(400).json({ error: 'Email déjà utilisé' });
+      const existingUserId = existingUser[0].id;
+      
+      // Vérifier si c'est une demande rejetée avec le même email
+      const [rejectedByEmail] = await connection.query(
+        `SELECT status FROM director_requests 
+         WHERE user_id = ? AND status = 'rejected'
+         LIMIT 1`,
+        [existingUserId]
+      );
+
+      if (rejectedByEmail.length === 0) {
+        // Email existe mais pas en tant que demande rejetée → erreur
+        await connection.release();
+        return res.status(400).json({ error: 'Email déjà utilisé' });
+      }
+
+      // C'est une résoumission de la même demande rejetée → supprimer et recréer
+      await connection.query('DELETE FROM director_requests WHERE user_id = ?', [existingUserId]);
+      await connection.query('DELETE FROM user_roles WHERE user_id = ?', [existingUserId]);
+      await connection.query('DELETE FROM profiles WHERE user_id = ?', [existingUserId]);
+      await connection.query('DELETE FROM users WHERE id = ?', [existingUserId]);
     }
 
     // Hash le password
@@ -995,7 +1061,6 @@ app.post('/auth/director-signup', async (req, res) => {
 
     // Créer l'utilisateur
     const userId = uuidv4();
-    const fullName = `${first_name} ${last_name}`;
     await connection.query(
       'INSERT INTO users (id, email, password_hash, email_verified, is_active) VALUES (?, ?, ?, TRUE, TRUE)',
       [userId, email, hashedPassword]
@@ -1022,6 +1087,7 @@ app.post('/auth/director-signup', async (req, res) => {
        VALUES (?, ?, ?, ?, ?, 'pending')`,
       [requestId, userId, category, department, commune]
     );
+    
     try {
       await emailService.sendMunicipalAdminCreated({
         to: email,
@@ -1032,9 +1098,8 @@ app.post('/auth/director-signup', async (req, res) => {
         ville: commune,
       });
     } catch (emailError) {
-      console.error('Email cr?ation admin municipal non envoy?:', emailError);
+      console.error('Email création admin municipal non envoyé:', emailError);
     }
-
 
     // Créer un JWT token
     const token = jwt.sign(
@@ -1051,10 +1116,7 @@ app.post('/auth/director-signup', async (req, res) => {
       token: token,
       user: {
         id: userId,
-        email: email,
-        full_name: fullName,
-        role: 'citizen',
-        request_status: 'pending'
+        email: email
       }
     });
 
@@ -1065,18 +1127,53 @@ app.post('/auth/director-signup', async (req, res) => {
 });
 
 // ============================================================
-// DIRIGEANTS - Récupérer les demandes (Super Admin)
+// VÉRIFICATION EMAIL REJETÉ (Public - sans authentification)
 // ============================================================
-app.get('/admin/director-requests', authenticateToken, async (req, res) => {
+app.get('/api/verifier-email-rejete', async (req, res) => {
   try {
-    // Vérifier que l'utilisateur est super_admin (rôle depuis le JWT token)
-    if (req.user.role !== 'super_admin') {
-      return res.status(403).json({ error: 'Accès non autorisé' });
+    const { email } = req.query;
+
+    if (!email) {
+      return res.status(400).json({ error: 'Email requis' });
     }
 
     const connection = await pool.getConnection();
 
-    // Récupérer toutes les demandes
+    // Chercher si cet email existe en base avec statut 'rejeté'
+    const [rejectedRequests] = await connection.query(
+      `SELECT dr.id, dr.status
+       FROM director_requests dr
+       JOIN users u ON dr.user_id = u.id
+       WHERE u.email = ? AND dr.status = 'rejected'
+       LIMIT 1`,
+      [email]
+    );
+
+    await connection.release();
+
+    res.json({
+      existe: rejectedRequests.length > 0
+    });
+
+  } catch (error) {
+    console.error('Error verifying rejected email:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============================================================
+// DIRIGEANTS - RÃ©cupÃ©rer les demandes (Super Admin)
+// ============================================================
+app.get('/admin/director-requests', authenticateToken, async (req, res) => {
+  try {
+    // VÃ©rifier que l'utilisateur est super_admin (rÃ´le depuis le JWT token)
+    if (req.user.role !== 'super_admin') {
+      return res.status(403).json({ error: 'AccÃ¨s non autorisÃ©' });
+    }
+
+    const connection = await pool.getConnection();
+
+    // RÃ©cupÃ©rer toutes les demandes
     const [requests] = await connection.query(
       `SELECT dr.*, p.full_name, u.email
        FROM director_requests dr
@@ -1096,18 +1193,18 @@ app.get('/admin/director-requests', authenticateToken, async (req, res) => {
 });
 
 // ============================================================
-// DIRIGEANTS - Récupérer une demande (Super Admin)
+// DIRIGEANTS - RÃ©cupÃ©rer une demande (Super Admin)
 // ============================================================
 app.get('/admin/director-requests/:id', authenticateToken, async (req, res) => {
   try {
-    // Vérifier que l'utilisateur est super_admin (rôle depuis le JWT token)
+    // VÃ©rifier que l'utilisateur est super_admin (rÃ´le depuis le JWT token)
     if (req.user.role !== 'super_admin') {
-      return res.status(403).json({ error: 'Accès non autorisé' });
+      return res.status(403).json({ error: 'AccÃ¨s non autorisÃ©' });
     }
 
     const connection = await pool.getConnection();
 
-    // Récupérer la demande avec les infos de l'utilisateur
+    // RÃ©cupÃ©rer la demande avec les infos de l'utilisateur
     const [requests] = await connection.query(
       `SELECT dr.*, u.email, p.full_name, p.phone
        FROM director_requests dr
@@ -1120,7 +1217,7 @@ app.get('/admin/director-requests/:id', authenticateToken, async (req, res) => {
     await connection.release();
 
     if (requests.length === 0) {
-      return res.status(404).json({ error: 'Demande non trouvée' });
+      return res.status(404).json({ error: 'Demande non trouvÃ©e' });
     }
 
     res.json(requests[0]);
@@ -1136,14 +1233,14 @@ app.get('/admin/director-requests/:id', authenticateToken, async (req, res) => {
 // ============================================================
 app.post('/admin/director-requests/:id/approve', authenticateToken, async (req, res) => {
   try {
-    // Vérifier que l'utilisateur est super_admin (rôle depuis le JWT token)
+    // VÃ©rifier que l'utilisateur est super_admin (rÃ´le depuis le JWT token)
     if (req.user.role !== 'super_admin') {
-      return res.status(403).json({ error: 'Accès non autorisé' });
+      return res.status(403).json({ error: 'AccÃ¨s non autorisÃ©' });
     }
 
     const connection = await pool.getConnection();
 
-    // Récupérer la demande
+    // RÃ©cupÃ©rer la demande
     const [requests] = await connection.query(
       'SELECT * FROM director_requests WHERE id = ?',
       [req.params.id]
@@ -1151,12 +1248,12 @@ app.post('/admin/director-requests/:id/approve', authenticateToken, async (req, 
 
     if (requests.length === 0) {
       await connection.release();
-      return res.status(404).json({ error: 'Demande non trouvée' });
+      return res.status(404).json({ error: 'Demande non trouvÃ©e' });
     }
 
     const request = requests[0];
 
-    // Mettre à jour le statut de la demande
+    // Mettre Ã  jour le statut de la demande
     await connection.query(
       `UPDATE director_requests 
        SET status = 'approved', reviewed_at = NOW(), reviewed_by = ?
@@ -1164,7 +1261,7 @@ app.post('/admin/director-requests/:id/approve', authenticateToken, async (req, 
       [req.user.id, req.params.id]
     );
 
-    // Mettre à jour le rôle de l'utilisateur
+    // Mettre Ã  jour le rÃ´le de l'utilisateur
     await connection.query(
       `UPDATE user_roles SET role = 'municipal_admin', city = ?
        WHERE user_id = ?`,
@@ -1191,12 +1288,12 @@ app.post('/admin/director-requests/:id/approve', authenticateToken, async (req, 
         });
       }
     } catch (emailError) {
-      console.error('Email compte validé non envoyé:', emailError);
+      console.error('Email compte validÃ© non envoyÃ©:', emailError);
     }
 
     await connection.release();
 
-    res.json({ success: true, message: 'Demande approuvée' });
+    res.json({ success: true, message: 'Demande approuvÃ©e' });
 
   } catch (error) {
     console.error('Error approving request:', error);
@@ -1209,17 +1306,17 @@ app.post('/admin/director-requests/:id/approve', authenticateToken, async (req, 
 // ============================================================
 app.post('/admin/director-requests/:id/reject', authenticateToken, async (req, res) => {
   try {
-    // Vérifier que l'utilisateur est super_admin (rôle depuis le JWT token)
+    // VÃ©rifier que l'utilisateur est super_admin (rÃ´le depuis le JWT token)
     if (req.user.role !== 'super_admin') {
-      return res.status(403).json({ error: 'Accès non autorisé' });
+      return res.status(403).json({ error: 'AccÃ¨s non autorisÃ©' });
     }
 
     const { motif } = req.body;
-    console.log('📝 REJECTION REASON:', motif);
+    console.log('ðŸ“ REJECTION REASON:', motif);
 
     const connection = await pool.getConnection();
 
-    // Mettre à jour le statut de la demande avec le motif du rejet
+    // Mettre Ã  jour le statut de la demande avec le motif du rejet
     await connection.query(
       `UPDATE director_requests 
        SET status = 'rejected', reviewed_at = NOW(), reviewed_by = ?, rejection_reason = ?
@@ -1252,14 +1349,14 @@ app.post('/admin/director-requests/:id/reject', authenticateToken, async (req, r
         });
       }
     } catch (emailError) {
-      console.error('Email rejet demande agence non envoyé:', emailError);
+      console.error('Email rejet demande agence non envoyÃ©:', emailError);
     }
 
     await connection.release();
 
-    console.log('❌ Director request rejetée:', req.params.id, 'Motif:', motif);
+    console.log('âŒ Director request rejetÃ©e:', req.params.id, 'Motif:', motif);
 
-    res.json({ success: true, message: 'Demande rejetée avec motif' });
+    res.json({ success: true, message: 'Demande rejetÃ©e avec motif' });
 
   } catch (error) {
     console.error('Error rejecting request:', error);
@@ -1276,9 +1373,9 @@ app.put('/reports/:id/claim', authenticateToken, async (req, res) => {
     const connection = await pool.getConnection();
     const reportId = req.params.id;
 
-    console.log('🔐 PUT /reports/:id/claim - User ID:', req.user.id);
+    console.log('ðŸ” PUT /reports/:id/claim - User ID:', req.user.id);
 
-    // 1️⃣ Récupérer le signalement
+    // 1ï¸âƒ£ RÃ©cupÃ©rer le signalement
     const [reports] = await connection.query(
       'SELECT assigned_to, status, city FROM reports WHERE id = ?',
       [reportId]
@@ -1290,18 +1387,18 @@ app.put('/reports/:id/claim', authenticateToken, async (req, res) => {
     }
 
     const report = reports[0];
-    console.log('📋 Report found - assigned_to:', report.assigned_to, 'status:', report.status);
+    console.log('ðŸ“‹ Report found - assigned_to:', report.assigned_to, 'status:', report.status);
 
-    // 2️⃣ Bloquer si déjà pris en charge
+    // 2ï¸âƒ£ Bloquer si dÃ©jÃ  pris en charge
     if (report.assigned_to !== null) {
       await connection.release();
-      console.log('❌ Déjà pris par:', report.assigned_to);
+      console.log('âŒ DÃ©jÃ  pris par:', report.assigned_to);
       return res.status(400).json({
-        error: 'Signalement déjà pris en charge par un autre administrateur'
+        error: 'Signalement dÃ©jÃ  pris en charge par un autre administrateur'
       });
     }
 
-    // 3️⃣ Vérifier que c'est dans sa zone (double check sécurité)
+    // 3ï¸âƒ£ VÃ©rifier que c'est dans sa zone (double check sÃ©curitÃ©)
     const [roles] = await connection.query(
       'SELECT city FROM user_roles WHERE user_id = ? AND role = ?',
       [req.user.id, 'municipal_admin']
@@ -1314,7 +1411,7 @@ app.put('/reports/:id/claim', authenticateToken, async (req, res) => {
       });
     }
 
-    // 4️⃣ Assigner à l'admin connecté et mettre statut en cours
+    // 4ï¸âƒ£ Assigner Ã  l'admin connectÃ© et mettre statut en cours
     await connection.query(
       `UPDATE reports 
        SET assigned_to = ?, status = 'in_progress', updated_at = NOW()
@@ -1324,36 +1421,36 @@ app.put('/reports/:id/claim', authenticateToken, async (req, res) => {
 
     await connection.release();
 
-    console.log('✅ Signalement pris en charge par:', req.user.id);
+    console.log('âœ… Signalement pris en charge par:', req.user.id);
     res.json({
       success: true,
-      message: 'Signalement pris en charge avec succès',
+      message: 'Signalement pris en charge avec succÃ¨s',
       status: 'in_progress'
     });
 
   } catch (error) {
-    console.error('❌ Error claiming report:', error);
+    console.error('âŒ Error claiming report:', error);
     res.status(500).json({ error: error.message });
   }
 });
 
 // ============================================================
-// ADMIN - Mettre à jour le statut d'un signalement (Municipal Admin)
+// ADMIN - Mettre Ã  jour le statut d'un signalement (Municipal Admin)
 // ============================================================
 app.put('/admin/reports/:id/status', authenticateToken, async (req, res) => {
   try {
     const { status } = req.body;
 
-    // Vérifier que l'utilisateur est admin (rôle depuis le JWT token)
+    // VÃ©rifier que l'utilisateur est admin (rÃ´le depuis le JWT token)
     const userRole = req.user.role;
     
     if (!userRole || !['municipal_admin', 'super_admin'].includes(userRole)) {
-      return res.status(403).json({ error: 'Accès non autorisé' });
+      return res.status(403).json({ error: 'AccÃ¨s non autorisÃ©' });
     }
 
     const connection = await pool.getConnection();
 
-    // Récupérer le signalement
+    // RÃ©cupÃ©rer le signalement
     const [reports] = await connection.query(
       'SELECT * FROM reports WHERE id = ?',
       [req.params.id]
@@ -1361,10 +1458,10 @@ app.put('/admin/reports/:id/status', authenticateToken, async (req, res) => {
 
     if (reports.length === 0) {
       await connection.release();
-      return res.status(404).json({ error: 'Signalement non trouvé' });
+      return res.status(404).json({ error: 'Signalement non trouvÃ©' });
     }
 
-    // Pour municipal_admin, vérifier que c'est dans sa ville
+    // Pour municipal_admin, vÃ©rifier que c'est dans sa ville
     if (userRole === 'municipal_admin') {
       const [roleData] = await connection.query(
         'SELECT city FROM user_roles WHERE user_id = ? AND role = ? LIMIT 1',
@@ -1377,7 +1474,7 @@ app.put('/admin/reports/:id/status', authenticateToken, async (req, res) => {
       }
     }
 
-    // Mettre à jour le statut
+    // Mettre Ã  jour le statut
     await connection.query(
       'UPDATE reports SET status = ?, assigned_to = ? WHERE id = ?',
       [status, req.user.id, req.params.id]
@@ -1385,7 +1482,7 @@ app.put('/admin/reports/:id/status', authenticateToken, async (req, res) => {
 
     await connection.release();
 
-    res.json({ success: true, message: 'Statut mis à jour' });
+    res.json({ success: true, message: 'Statut mis Ã  jour' });
 
   } catch (error) {
     console.error('Error updating report status:', error);
@@ -1394,7 +1491,7 @@ app.put('/admin/reports/:id/status', authenticateToken, async (req, res) => {
 });
 
 // ============================================================
-// ADMIN - Récupérer les statistiques (Admin)
+// ADMIN - RÃ©cupÃ©rer les statistiques (Admin)
 // ============================================================
 app.get('/admin/stats', authenticateToken, async (req, res) => {
   try {
@@ -1407,11 +1504,11 @@ app.get('/admin/stats', authenticateToken, async (req, res) => {
 
     if (!userRole || !['municipal_admin', 'super_admin'].includes(userRole)) {
       await connection.release();
-      return res.status(403).json({ error: 'Accès non autorisé' });
+      return res.status(403).json({ error: 'AccÃ¨s non autorisÃ©' });
     }
     const role = userRole;
 
-    // Récupérer la ville si municipal_admin
+    // RÃ©cupÃ©rer la ville si municipal_admin
     let city = null;
     if (role === 'municipal_admin') {
       const [roleData] = await connection.query(
@@ -1471,9 +1568,9 @@ app.get('/admin/stats', authenticateToken, async (req, res) => {
 // ============================================================
 app.get('/admin/search', authenticateToken, async (req, res) => {
   try {
-    // Vérifier que l'utilisateur est super_admin (rôle depuis le JWT token)
+    // VÃ©rifier que l'utilisateur est super_admin (rÃ´le depuis le JWT token)
     if (req.user.role !== 'super_admin') {
-      return res.status(403).json({ error: 'Accès non autorisé' });
+      return res.status(403).json({ error: 'AccÃ¨s non autorisÃ©' });
     }
 
     const { q } = req.query;
@@ -1507,7 +1604,7 @@ app.get('/admin/search', authenticateToken, async (req, res) => {
     
     await connection.release();
     
-    // Formater les résultats
+    // Formater les rÃ©sultats
     const formattedResults = [
       ...reports.map(r => ({ type: 'report', ...r })),
       ...users.map(u => ({ type: 'user', ...u }))
@@ -1521,13 +1618,13 @@ app.get('/admin/search', authenticateToken, async (req, res) => {
 });
 
 // ============================================================
-// ADMIN - Récupérer les utilisateurs (Super Admin)
+// ADMIN - RÃ©cupÃ©rer les utilisateurs (Super Admin)
 // ============================================================
 app.get('/admin/users', authenticateToken, async (req, res) => {
   try {
-    // Vérifier que l'utilisateur est super_admin (rôle depuis le JWT token)
+    // VÃ©rifier que l'utilisateur est super_admin (rÃ´le depuis le JWT token)
     if (req.user.role !== 'super_admin') {
-      return res.status(403).json({ error: 'Accès non autorisé' });
+      return res.status(403).json({ error: 'AccÃ¨s non autorisÃ©' });
     }
 
     const connection = await pool.getConnection();
@@ -1551,13 +1648,13 @@ app.get('/admin/users', authenticateToken, async (req, res) => {
 });
 
 // ============================================================
-// ADMIN - Désactiver un utilisateur (Super Admin)
+// ADMIN - DÃ©sactiver un utilisateur (Super Admin)
 // ============================================================
 app.put('/admin/users/:id/deactivate', authenticateToken, async (req, res) => {
   try {
-    // Vérifier que l'utilisateur est super_admin (rôle depuis le JWT token)
+    // VÃ©rifier que l'utilisateur est super_admin (rÃ´le depuis le JWT token)
     if (req.user.role !== 'super_admin') {
-      return res.status(403).json({ error: 'Accès non autorisé' });
+      return res.status(403).json({ error: 'AccÃ¨s non autorisÃ©' });
     }
 
     const connection = await pool.getConnection();
@@ -1569,7 +1666,7 @@ app.put('/admin/users/:id/deactivate', authenticateToken, async (req, res) => {
 
     await connection.release();
 
-    res.json({ success: true, message: 'Utilisateur désactivé' });
+    res.json({ success: true, message: 'Utilisateur dÃ©sactivÃ©' });
 
   } catch (error) {
     console.error('Error deactivating user:', error);
@@ -1578,7 +1675,7 @@ app.put('/admin/users/:id/deactivate', authenticateToken, async (req, res) => {
 });
 
 // ============================================================
-// Vérifier le statut de demande du dirigeant
+// VÃ©rifier le statut de demande du dirigeant
 // ============================================================
 app.get('/users/director-request', authenticateToken, async (req, res) => {
   try {
@@ -1613,19 +1710,19 @@ app.use((err, req, res, next) => {
     });
   }
   
-  // Gérer les autres erreurs
+  // GÃ©rer les autres erreurs
   res.status(500).json({
     error: "Erreur serveur"
   });
 });
 
 // ============================================================
-// Démarrer le serveur
+// DÃ©marrer le serveur
 // ============================================================
 const PORT = process.env.PORT || 3001;
 
 app.listen(PORT, () => {
-  console.log(`🚀 Backend MySQL is running on http://localhost:${PORT}`);
-  console.log(`📊 MySQL: ${process.env.DB_HOST}:${process.env.DB_PORT}/${process.env.DB_NAME}`);
-  console.log(`🔐 Authentication: JWT enabled`);
+  console.log(`ðŸš€ Backend MySQL is running on http://localhost:${PORT}`);
+  console.log(`ðŸ“Š MySQL: ${process.env.DB_HOST}:${process.env.DB_PORT}/${process.env.DB_NAME}`);
+  console.log(`ðŸ” Authentication: JWT enabled`);
 });

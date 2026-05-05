@@ -44,7 +44,7 @@ const sendMunicipalAdminCreated = async ({ to, prenom, nom, email, password, vil
             </p>
 
             <div class="danger-box">
-              Pensez a changer votre mot de passe des votre premiere connexion.
+              Pensez a vous connecter grace a ces identifiants.
             </div>
 
             <p class="muted">Si vous n'etes pas a l'origine de cette creation, contactez l'administrateur principal.</p>
