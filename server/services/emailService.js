@@ -16,6 +16,7 @@ const baseStyles = `
   .button { display: inline-block; padding: 12px 20px; border-radius: 8px; text-decoration: none; font-weight: 700; }
   .button-primary { background: #2563eb; color: #ffffff !important; }
   .button-warning { background: #d97706; color: #ffffff !important; }
+  .button-action { background: #d97706; color: #ffffff !important; }
   .card { background: #f3f4f6; border-radius: 10px; padding: 16px; margin: 16px 0; }
   .danger-box { background: #fef2f2; border-left: 4px solid #dc2626; color: #991b1b; padding: 16px; border-radius: 8px; margin: 16px 0; }
   .muted { color: #6b7280; font-size: 14px; }
@@ -55,14 +56,14 @@ const sendMunicipalAdminCreated = async ({ to, prenom, nom, email, password, vil
   });
 };
 
-const sendSignalementRejete = async ({ to, prenom, titreSignalement, raisonRejet, ville, type = 'signalement' }) => {
+const sendSignalementRejete = async ({ to, prenom, titreSignalement, raisonRejet, ville, type = 'signalement', reportId = '' }) => {
   const isAgence = type === 'agence';
   const message = isAgence
     ? `Votre demande de création de compte pour la ville de <strong>${ville}</strong> a été rejetée.`
     : `Votre signalement <strong>${titreSignalement}</strong> pour la ville de <strong>${ville}</strong> a ete rejete apres verification.`;
-  const actionHref = isAgence ? `${frontendUrl}/connexion` : `${frontendUrl}/signaler`;
+  const actionHref = isAgence ? `${frontendUrl}/connexion` : `${frontendUrl}/signaler?edit=${reportId}`;
   const actionLabel = isAgence ? 'Se connecter' : 'Faire un nouveau signalement';
-  const actionClass = isAgence ? 'button-warning' : 'button-primary';
+  const actionClass = isAgence ? 'button-warning' : 'button-action';
   const subject = isAgence
     ? 'Votre demande de création de compte a été rejetée'
     : 'Votre signalement a ete rejete';
@@ -94,6 +95,44 @@ const sendSignalementRejete = async ({ to, prenom, titreSignalement, raisonRejet
             </p>
 
             <p class="muted">Merci de contribuer a l'amelioration de votre ville.</p>
+          </div>
+        </body>
+      </html>
+    `,
+  });
+};
+
+const sendSignalementValide = async ({ to, prenom, titreSignalement, ville }) => {
+  await transporter.sendMail({
+    from: `"CityFix Benin" <${process.env.GMAIL_USER}>`,
+    to,
+    subject: '✅ Votre signalement a été validé - CityFix Bénin',
+    html: `
+      <html>
+        <head><style>${baseStyles}</style></head>
+        <body>
+          <div class="container">
+            <h2>Bonjour ${prenom || ''},</h2>
+
+            <div class="card">
+              <p>Bonne nouvelle ! Votre signalement 
+              <strong>"${titreSignalement}"</strong> 
+              à <strong>${ville}</strong> a été 
+              <strong style="color: #16a34a;">validé</strong> 
+              par notre équipe.</p>
+              <p>Il sera maintenant traité par les autorités 
+              compétentes de votre commune.</p>
+            </div>
+
+            <p>
+              <a class="button button-primary" href="${frontendUrl}">
+                Suivre mon signalement
+              </a>
+            </p>
+
+            <p class="muted">
+              Merci pour votre contribution à l'amélioration de votre ville.
+            </p>
           </div>
         </body>
       </html>
@@ -133,6 +172,7 @@ const sendCompteValide = async ({ to, prenom }) => {
 const emailService = {
   sendMunicipalAdminCreated,
   sendSignalementRejete,
+  sendSignalementValide,
   sendCompteValide,
 };
 

@@ -552,6 +552,38 @@ app.put('/reports/:id/validate', async (req, res) => {
       [id]
     );
 
+    // Envoyer un email de confirmation au citoyen
+    try {
+      const [citizenRows] = await pool.query(
+        `SELECT u.email, p.full_name
+         FROM reports r
+         INNER JOIN users u ON r.user_id = u.id
+         LEFT JOIN profiles p ON r.user_id = p.user_id
+         WHERE r.id = ?`,
+        [id]
+      );
+
+      const [reportRows] = await pool.query(
+        `SELECT title, city FROM reports WHERE id = ?`,
+        [id]
+      );
+
+      const citoyen = citizenRows[0];
+      const signalement = reportRows[0];
+      const prenom = citoyen?.full_name ? citoyen.full_name.split(' ')[0] : '';
+
+      if (citoyen?.email && signalement) {
+        await emailService.sendSignalementValide({
+          to: citoyen.email,
+          prenom,
+          titreSignalement: signalement.title,
+          ville: signalement.city,
+        });
+      }
+    } catch (emailError) {
+      console.error('Email validation signalement non envoyé:', emailError);
+    }
+
     console.log('âœ… Signalement validÃ©:', id);
     res.json({ message: 'Signalement validÃ©' });
   } catch (err) {
@@ -613,19 +645,31 @@ app.put('/reports/:id/reject', async (req, res) => {
 
       const citoyen = citizenRows[0];
       const signalement = reportRows[0];
+
+      console.log('📧 EMAIL REJET DEBUG:');
+      console.log('  citoyen:', citoyen);
+      console.log('  signalement:', signalement);
+      console.log('  rejection_reason:', req.body.rejection_reason);
+
       const prenom = citoyen?.full_name ? citoyen.full_name.split(' ')[0] : '';
 
       if (citoyen?.email && signalement) {
+        console.log('📤 Envoi email rejet à:', citoyen.email);
         await emailService.sendSignalementRejete({
           to: citoyen.email,
           prenom,
           titreSignalement: signalement.title,
           raisonRejet: req.body.rejection_reason,
           ville: signalement.city,
+          reportId: id,
         });
+        console.log('✅ Email rejet envoyé avec succès');
+      } else {
+        console.log('❌ Email non envoyé - citoyen.email:', citoyen?.email, '- signalement:', !!signalement);
       }
     } catch (emailError) {
-      console.error('Email rejet signalement non envoy?:', emailError);
+      console.error('❌ ERREUR EMAIL REJET SIGNALEMENT:', emailError);
+      console.error('❌ Stack:', emailError.stack);
     }
 
     console.log('âŒ Signalement rejetÃ©:', id, 'Motif:', rejection_reason);
