@@ -8,6 +8,7 @@ import { CTASection } from "@/components/design/CTASection";
 import { SectionHeading } from "@/components/design/SectionHeading";
 import { useReportsBackend } from "@/hooks/useReportsBackend";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "@/components/animations/ScrollReveal";
+import { RotatingText } from "@/components/animations/RotatingText";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { MapPin, Shield, Zap, BarChart3, ChevronRight, Star, MessageSquare, ThumbsUp, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
@@ -43,6 +44,13 @@ const testimonials = [
   }
 ];
 
+const heroPhrases = [
+  { text: "Améliorons nos villes, conjointement", accent: [3] },
+  { text: "Ensemble, transformons notre quotidien", accent: [1] },
+  { text: "Chaque signalement fait la différence", accent: [2, 3, 4] },
+  { text: "Votre voix change la ville", accent: [2, 3, 4] },
+];
+
 export default function Index() {
   const { reports, loading } = useReportsBackend();
 
@@ -63,7 +71,7 @@ export default function Index() {
       {/* Hero */}
       <section className="container pt-8">
         <HeroBanner
-          title={<>Améliorons nos villes, <span className="text-primary">conjointement</span></>}
+          title={<RotatingText texts={heroPhrases} interval={5000} />}
           subtitle="Signalez les problèmes urbains dans votre ville au Bénin. Routes, éclairage, déchets, eau — chaque signalement compte."
           primaryLabel="Signaler un problème"
           primaryTo="/signaler"
@@ -142,7 +150,9 @@ export default function Index() {
 
       {/* CTA */}
       <section className="container mb-20">
-        <CTASection />
+        <ScrollReveal>
+          <CTASection />
+        </ScrollReveal>
       </section>
 
       {/* Testimonials */}

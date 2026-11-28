@@ -1,4 +1,6 @@
 import { ReactNode } from "react";
+import { useLocation } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import { Topbar } from "./Topbar";
 import type { SidebarNavItem } from "./Sidebar";
 import { Footer } from "./Footer";
@@ -16,6 +18,8 @@ interface LayoutProps {
 
 export function Layout({ children, municipalActiveTab, municipalOnTabChange }: LayoutProps) {
   const { user } = useCitizenAuth();
+  const location = useLocation();
+  const prefersReducedMotion = useReducedMotion();
   const isMunicipalAdmin = user?.role === 'municipal_admin';
 
   return (
@@ -23,7 +27,15 @@ export function Layout({ children, municipalActiveTab, municipalOnTabChange }: L
       <Topbar />
 
       <div className="flex min-h-screen flex-col">
-        <main className="flex-1 pb-24 md:pb-0">{children}</main>
+        <motion.main
+          key={location.pathname}
+          className="flex-1 pb-24 md:pb-0"
+          initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: prefersReducedMotion ? 0 : 0.35, ease: "easeOut" }}
+        >
+          {children}
+        </motion.main>
         <Footer />
       </div>
 

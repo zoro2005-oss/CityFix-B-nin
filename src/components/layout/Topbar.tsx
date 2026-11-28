@@ -101,19 +101,25 @@ export function Topbar() {
           />
         </form>
 
-        <div className="flex shrink-0 items-center gap-2 rounded-full border border-border/70 bg-card/80 py-1 pl-1 pr-2 shadow-sm">
-          <Avatar className="h-8 w-8">
-            {user?.avatar_url ? <AvatarImage src={user.avatar_url} alt={user.full_name || "Avatar"} /> : null}
-            <AvatarFallback className="bg-accent text-xs font-bold text-primary">{initials || <UserRound className="h-4 w-4" />}</AvatarFallback>
-          </Avatar>
-          <div className="hidden min-w-0 md:block">
-            <p className="max-w-32 truncate text-xs font-semibold">{user?.full_name || user?.email || "Invité"}</p>
-            <p className="flex items-center gap-1 text-[10px] text-muted-foreground">
-              <RoleIcon className="h-3 w-3" aria-hidden="true" />
-              {roleLabel}
-            </p>
+        {user ? (
+          <div className="flex shrink-0 items-center gap-2 rounded-full border border-border/70 bg-card/80 py-1 pl-1 pr-2 shadow-sm">
+            <Avatar className="h-8 w-8">
+              {user.avatar_url ? <AvatarImage src={user.avatar_url} alt={user.full_name || "Avatar"} /> : null}
+              <AvatarFallback className="bg-accent text-xs font-bold text-primary">{initials || <UserRound className="h-4 w-4" />}</AvatarFallback>
+            </Avatar>
+            <div className="hidden min-w-0 md:block">
+              <p className="max-w-32 truncate text-xs font-semibold">{user.full_name || user.email}</p>
+              <p className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                <RoleIcon className="h-3 w-3" aria-hidden="true" />
+                {roleLabel}
+              </p>
+            </div>
           </div>
-        </div>
+        ) : (
+          <Button asChild size="sm" className="shrink-0 rounded-full px-4">
+            <Link to="/connexion">Connexion</Link>
+          </Button>
+        )}
 
         {user && (
           <Button
