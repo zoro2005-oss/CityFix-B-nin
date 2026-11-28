@@ -6,10 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/reports/StatusBadge";
 import { ReportCard } from "@/components/reports/ReportCard";
-import { HeroBanner } from "@/components/design/HeroBanner";
 import { SectionHeading } from "@/components/design/SectionHeading";
 import { ActivityList, type ActivityItem } from "@/components/design/ActivityList";
-import { CTASection } from "@/components/design/CTASection";
 import { CategoryIcon } from "@/components/design/CategoryIcon";
 import { MobileMenuSheet } from "@/components/dashboard/MobileMenuSheet";
 import { MunicipalMobileMenuSheet } from "@/components/dashboard/MunicipalMobileMenuSheet";
@@ -20,7 +18,7 @@ import { useReports } from "@/hooks/useReports";
 import { useCitizenAuth } from "@/hooks/useCitizenAuth";
 import { api } from "@/integrations/api/client";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
-import { Loader2, Users, Clock, CheckCircle, XCircle, UserX, Building2, AlertCircle, FileText, User, Settings, HelpCircle, Home, BarChart3, Briefcase, MapPin, ArrowRight } from "lucide-react";
+import { Loader2, Users, Clock, CheckCircle, XCircle, UserX, Building2, AlertCircle, FileText, User, Settings, HelpCircle, Home, BarChart3, Briefcase, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -156,10 +154,6 @@ export default function Dashboard() {
   const recentReports = [...reports]
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     .slice(0, 6);
-  const heroImages = reports
-    .filter((report) => Boolean(report.imageUrl))
-    .slice(0, 3)
-    .map((report) => report.imageUrl as string);
   const activityItems: ActivityItem[] = reports.slice(0, 5).map((report) => {
     const value = formatDistanceToNow(new Date(report.createdAt), { addSuffix: true, locale: fr });
     return {
@@ -215,20 +209,37 @@ export default function Dashboard() {
         case 'overview':
           return (
             <ScrollReveal className="space-y-8">
-              <HeroBanner
-                title={<>Améliorons nos villes, <span className="text-primary">conjointement</span></>}
-                subtitle="Signalez un problème, suivez son traitement et contribuez à une ville plus propre au Bénin."
-                primaryLabel="Signaler un problème"
-                primaryTo="/signaler"
-                secondaryLabel="Voir la carte"
-                secondaryTo="/carte"
-                images={heroImages}
-              />
+              <section className="relative overflow-hidden rounded-[24px] border border-border/60 bg-card/70 p-6 shadow-[0_14px_45px_rgba(15,23,42,0.06)] backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
+                <div className="absolute -right-12 -top-12 h-40 w-40 rounded-full bg-primary/10 blur-2xl" aria-hidden="true" />
+                <div className="relative flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Espace citoyen</p>
+                    <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight md:text-4xl">
+                      Bonjour, <span className="text-primary">{user?.full_name?.split(" ")[0] ?? "citoyen"}</span>
+                    </h1>
+                    <p className="mt-2 max-w-xl text-sm text-muted-foreground">
+                      Voici l’état de vos signalements et de l’activité dans votre ville.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button className="rounded-full" onClick={() => navigate('/signaler')}>
+                      <FileText className="h-4 w-4" aria-hidden="true" />
+                      Nouveau signalement
+                    </Button>
+                    <Button variant="outline" className="rounded-full" onClick={() => navigate('/signalements')}>
+                      Mes signalements
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                  </div>
+                </div>
+              </section>
 
               <section aria-labelledby="stats-title">
                 <h2 id="stats-title" className="sr-only">Statistiques de la plateforme</h2>
                 <StatsCards />
               </section>
+
+              {!isLoading && <DashboardCharts reports={reports} />}
 
               <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
                 <section>
@@ -236,7 +247,7 @@ export default function Dashboard() {
                     title="Signalements récents"
                     subtitle="Les derniers signalements remontés par la communauté"
                     action={
-                      <Button variant="ghost" size="sm" className="rounded-full gap-2" onClick={() => navigate('/signalements')}>
+                      <Button variant="ghost" size="sm" className="gap-2 rounded-full" onClick={() => navigate('/signalements')}>
                         Voir tout <ArrowRight className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     }
@@ -255,22 +266,6 @@ export default function Dashboard() {
                 </section>
 
                 <aside className="space-y-6">
-                  <div className="cf-card overflow-hidden bg-gradient-to-br from-primary to-secondary p-6 text-white">
-                    <MapPin className="h-7 w-7" aria-hidden="true" />
-                    <h3 className="mt-4 text-lg font-bold">Signaler facilement depuis votre position</h3>
-                    <p className="mt-2 text-sm text-white/80">
-                      Une photo, une description et votre position suffisent pour alerter votre mairie.
-                    </p>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className="mt-5 rounded-full"
-                      onClick={() => navigate('/signaler')}
-                    >
-                      Faire un signalement
-                    </Button>
-                  </div>
-
                   <div className="cf-card p-6">
                     <h3 className="cf-section-title text-lg">Activité récente</h3>
                     <div className="mt-5">
@@ -279,10 +274,6 @@ export default function Dashboard() {
                   </div>
                 </aside>
               </div>
-
-              <CTASection />
-
-              {!isLoading && <DashboardCharts reports={reports} />}
             </ScrollReveal>
           );
         case 'reports':

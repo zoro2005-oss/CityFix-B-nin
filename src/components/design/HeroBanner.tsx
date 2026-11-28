@@ -65,7 +65,7 @@ export function HeroBanner({ title, subtitle, primaryLabel, primaryTo, secondary
               </Link>
             </Button>
             {secondaryLabel && secondaryTo && (
-              <Button asChild size="lg" variant="outline" className="rounded-full bg-card px-6">
+              <Button asChild size="lg" variant="outline" className="rounded-full border-primary/25 bg-card px-6 text-foreground">
                 <Link to={secondaryTo}>
                   {secondaryLabel}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />

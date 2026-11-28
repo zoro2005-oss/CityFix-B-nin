@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useId, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Building2, LogOut, MapPin, Menu, Search, ShieldCheck, UserRound, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { useCitizenAuth } from "@/hooks/useCitizenAuth";
 import { useMobileMenu } from "@/contexts/MobileMenuContext";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { motion } from "framer-motion";
 
 const publicNavLinks = [
   { to: "/", label: "Accueil" },
@@ -21,12 +22,13 @@ const privateNavLinks = [
   { to: "/signaler", label: "Signaler" },
 ];
 
-export function Topbar() {
+export function Topbar({ withSidebar = false }: { withSidebar?: boolean }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, role, signOut } = useCitizenAuth();
   const { onOpenChange } = useMobileMenu();
   const [search, setSearch] = useState(() => new URLSearchParams(location.search).get("q") ?? "");
+  const activeLayoutId = useId();
 
   useEffect(() => {
     setSearch(new URLSearchParams(location.search).get("q") ?? "");
@@ -63,7 +65,7 @@ export function Topbar() {
     .join("");
 
   return (
-    <header className="sticky top-3 z-40 mx-3 rounded-full border border-border/60 bg-card/70 py-1.5 text-foreground shadow-[0_10px_32px_rgba(0,0,0,0.12)] backdrop-blur-md dark:border-white/10 dark:bg-[#0b0c0f]/70 dark:text-white dark:shadow-[0_10px_32px_rgba(0,0,0,0.22)] md:mx-6">
+    <header className={cn("sticky top-3 z-40 mx-3 rounded-full border border-border/60 bg-card/70 py-1.5 text-foreground shadow-[0_10px_32px_rgba(0,0,0,0.12)] backdrop-blur-md dark:border-white/10 dark:bg-[#0b0c0f]/70 dark:text-white dark:shadow-[0_10px_32px_rgba(0,0,0,0.22)] md:mx-6", withSidebar && "sidebar:ml-[250px]")}>
       <div className="mx-auto flex h-12 w-full max-w-[1400px] items-center gap-2.5 px-4 sm:px-6 lg:gap-5 lg:px-8">
         <Link to="/" className="flex items-center gap-2" aria-label="CityFix Bénin, accueil">
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_4px_16px_rgba(255,104,55,0.28)]">
@@ -73,20 +75,31 @@ export function Topbar() {
         </Link>
 
         <nav className="hidden flex-1 items-center justify-center gap-0.5 lg:flex" aria-label="Navigation rapide">
-          {filteredNavLinks.map((link) => (
-            <Link
-              key={link.to}
-              to={link.to}
-              className={cn(
-                "whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors",
-                location.pathname === link.to
-                  ? "text-primary"
-                  : "text-muted-foreground hover:bg-accent hover:text-primary dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white",
-              )}
-            >
-              {link.label}
-            </Link>
-          ))}
+          {filteredNavLinks.map((link) => {
+            const active = location.pathname === link.to;
+            return (
+              <Link
+                key={link.to}
+                to={link.to}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "relative whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors",
+                  active
+                    ? "text-primary"
+                    : "text-muted-foreground hover:bg-accent hover:text-primary dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white",
+                )}
+              >
+                {active && (
+                  <motion.span
+                    layoutId={activeLayoutId}
+                    className="absolute inset-0 rounded-full bg-primary/10"
+                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                  />
+                )}
+                <span className="relative z-10">{link.label}</span>
+              </Link>
+            );
+          })}
           <span className="mx-1.5 h-4 w-px bg-border dark:bg-white/15" aria-hidden="true" />
         </nav>
 

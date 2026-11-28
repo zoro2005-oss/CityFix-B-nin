@@ -2,12 +2,13 @@ import { ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { Topbar } from "./Topbar";
-import type { SidebarNavItem } from "./Sidebar";
+import { Sidebar, type SidebarNavItem } from "./Sidebar";
 import { Footer } from "./Footer";
 import { PublicBottomNav } from "./PublicBottomNav";
 import { MunicipalBottomNav } from "./MunicipalBottomNav";
 import { PublicMobileMenuSheet } from "@/components/dashboard/PublicMobileMenuSheet";
 import { useCitizenAuth } from "@/hooks/useCitizenAuth";
+import { cn } from "@/lib/utils";
 
 interface LayoutProps {
   children: ReactNode;
@@ -16,17 +17,19 @@ interface LayoutProps {
   sidebarItems?: SidebarNavItem[];
 }
 
-export function Layout({ children, municipalActiveTab, municipalOnTabChange }: LayoutProps) {
+export function Layout({ children, municipalActiveTab, municipalOnTabChange, sidebarItems }: LayoutProps) {
   const { user } = useCitizenAuth();
   const location = useLocation();
   const prefersReducedMotion = useReducedMotion();
   const isMunicipalAdmin = user?.role === 'municipal_admin';
+  const hasSidebar = Boolean(sidebarItems?.length);
 
   return (
     <div className="min-h-screen">
-      <Topbar />
+      <Topbar withSidebar={hasSidebar} />
+      {hasSidebar && <Sidebar items={sidebarItems} />}
 
-      <div className="flex min-h-screen flex-col">
+      <div className={cn("flex min-h-screen flex-col", hasSidebar && "sidebar:pl-[250px]")}>
         <motion.main
           key={location.pathname}
           className="flex-1 pb-24 md:pb-0"

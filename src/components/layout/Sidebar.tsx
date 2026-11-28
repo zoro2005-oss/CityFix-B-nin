@@ -1,4 +1,6 @@
+import { useId } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { motion } from "framer-motion";
 import { MapPinned, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +20,7 @@ interface SidebarProps {
 
 export function Sidebar({ items = [] }: SidebarProps) {
   const location = useLocation();
+  const activeLayoutId = useId();
 
   const isActive = (item: SidebarNavItem) => {
     if (item.active !== undefined) return item.active;
@@ -29,15 +32,20 @@ export function Sidebar({ items = [] }: SidebarProps) {
   const renderItem = (item: SidebarNavItem) => {
     const active = isActive(item);
     const className = cn(
-      "flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition-colors duration-200",
-      active
-        ? "bg-accent text-primary shadow-sm"
-        : "text-muted-foreground hover:bg-accent/60 hover:text-primary",
+      "relative flex w-full items-center gap-3 overflow-hidden rounded-2xl px-3 py-2.5 text-sm font-medium transition-colors duration-200",
+      active ? "text-primary" : "text-muted-foreground hover:text-primary",
     );
     const content = (
       <>
-        <item.icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-        <span className="flex-1 text-left">{item.label}</span>
+        {active && (
+          <motion.span
+            layoutId={`${activeLayoutId}-sidebar-active`}
+            className="absolute inset-0 rounded-2xl bg-accent shadow-sm"
+            transition={{ type: "spring", stiffness: 380, damping: 32 }}
+          />
+        )}
+        <item.icon className="relative z-10 h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+        <span className="relative z-10 flex-1 text-left">{item.label}</span>
       </>
     );
 

@@ -84,7 +84,7 @@ export default function Index() {
       {/* Stats */}
       <section className="container mt-6 mb-16">
         <ScrollReveal direction="up">
-          <StatsCards />
+          <StatsCards variant="home" />
         </ScrollReveal>
       </section>
 
