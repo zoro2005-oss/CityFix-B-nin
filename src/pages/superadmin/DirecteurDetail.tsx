@@ -88,7 +88,7 @@ export default function SuperAdminDirecteurDetail() {
       });
 
       if (response.ok) {
-        toast.success("✅ Demande approuvée !");
+        toast.success("Demande approuvée");
         loadDirector(token);
       } else {
         toast.error("Échec de l'approbation");
@@ -122,7 +122,7 @@ export default function SuperAdminDirecteurDetail() {
         }
       );
       if (response.ok) {
-        toast.success("❌ Demande rejetée avec motif");
+        toast.success("Demande rejetée avec motif");
         setRejectModalOpen(false);
         loadDirector(token);
       } else {
@@ -142,14 +142,14 @@ export default function SuperAdminDirecteurDetail() {
 
   const getCategoryLabel = (category: string) => {
     const labels: Record<string, string> = {
-      road: "🛣️ Routes",
-      lighting: "💡 Éclairage",
-      flood: "🌊 Inondations",
-      waste: "🗑️ Déchets",
-      traffic: "🚦 Signalisation",
-      water: "💧 Eau",
-      electricity: "⚡ Électricité",
-      infrastructure: "🏗️ Infrastructure",
+      road: "Routes",
+      lighting: "Éclairage",
+      flood: "Inondations",
+      waste: "Déchets",
+      traffic: "Signalisation",
+      water: "Eau",
+      electricity: "Électricité",
+      infrastructure: "Infrastructure",
     };
     return labels[category] || category;
   };
@@ -237,9 +237,9 @@ export default function SuperAdminDirecteurDetail() {
                     variant={director.status === "approved" ? "default" : director.status === "rejected" ? "destructive" : "secondary"}
                     className="text-sm"
                   >
-                    {director.status === "pending" && "📋 En attente"}
-                    {director.status === "approved" && "✅ Approuvé"}
-                    {director.status === "rejected" && "❌ Rejeté"}
+                    {director.status === "pending" && "En attente"}
+                    {director.status === "approved" && "Approuvé"}
+                    {director.status === "rejected" && "Rejeté"}
                   </Badge>
                 </div>
               </CardHeader>

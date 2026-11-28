@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,97 +6,101 @@
 
 @layer base {
   :root {
-    --background: 40 20% 97%;
-    --foreground: 160 30% 10%;
+    --background: 220 18% 97%;
+    --foreground: 222 24% 12%;
 
     --card: 0 0% 100%;
-    --card-foreground: 160 30% 10%;
+    --card-foreground: 222 24% 12%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 160 30% 10%;
+    --popover-foreground: 222 24% 12%;
 
-    --primary: 45 85% 45%;
-    --primary-foreground: 160 30% 10%;
+    --primary: 14 95% 57%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 155 45% 28%;
-    --secondary-foreground: 0 0% 98%;
+    --secondary: 223 38% 13%;
+    --secondary-foreground: 0 0% 100%;
 
-    --muted: 40 15% 92%;
-    --muted-foreground: 160 10% 45%;
+    --muted: 220 16% 94%;
+    --muted-foreground: 220 9% 42%;
 
-    --accent: 15 65% 50%;
-    --accent-foreground: 0 0% 98%;
+    --accent: 14 95% 95%;
+    --accent-foreground: 14 95% 45%;
 
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 40 15% 88%;
-    --input: 40 15% 88%;
-    --ring: 45 85% 45%;
+    --border: 220 16% 88%;
+    --input: 220 16% 88%;
+    --ring: 14 95% 57%;
 
-    --radius: 0.75rem;
+    --radius: 1.25rem;
 
-    --success: 155 45% 28%;
-    --success-foreground: 0 0% 98%;
-    --warning: 38 92% 50%;
-    --warning-foreground: 160 30% 10%;
-    --info: 210 80% 50%;
-    --info-foreground: 0 0% 98%;
+    --success: 145 55% 42%;
+    --success-foreground: 0 0% 100%;
+    --warning: 14 95% 57%;
+    --warning-foreground: 0 0% 100%;
+    --info: 217 91% 60%;
+    --info-foreground: 0 0% 100%;
 
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-background: 223 38% 11%;
+    --sidebar-foreground: 210 20% 96%;
+    --sidebar-primary: 14 95% 57%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 223 30% 18%;
+    --sidebar-accent-foreground: 210 20% 96%;
+    --sidebar-border: 223 22% 20%;
+    --sidebar-ring: 14 95% 57%;
+
+    --app-gradient: linear-gradient(135deg, #eef1f5 0%, #f7f8fa 55%, #edf2f7 100%);
   }
 
   .dark {
-    --background: 160 20% 7%;
-    --foreground: 40 20% 95%;
+    --background: 224 31% 9%;
+    --foreground: 210 20% 96%;
 
-    --card: 160 20% 10%;
-    --card-foreground: 40 20% 95%;
+    --card: 222 28% 12%;
+    --card-foreground: 210 20% 96%;
 
-    --popover: 160 20% 10%;
-    --popover-foreground: 40 20% 95%;
+    --popover: 222 28% 12%;
+    --popover-foreground: 210 20% 96%;
 
-    --primary: 45 85% 50%;
-    --primary-foreground: 160 30% 10%;
+    --primary: 14 95% 57%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 155 40% 35%;
-    --secondary-foreground: 0 0% 98%;
+    --secondary: 223 38% 15%;
+    --secondary-foreground: 210 20% 96%;
 
-    --muted: 160 15% 15%;
-    --muted-foreground: 40 10% 60%;
+    --muted: 222 25% 16%;
+    --muted-foreground: 218 12% 66%;
 
-    --accent: 15 65% 55%;
-    --accent-foreground: 0 0% 98%;
+    --accent: 14 55% 18%;
+    --accent-foreground: 14 95% 68%;
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive: 0 72% 55%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 160 15% 18%;
-    --input: 160 15% 18%;
-    --ring: 45 85% 50%;
+    --border: 220 22% 20%;
+    --input: 220 22% 20%;
+    --ring: 14 95% 57%;
 
-    --success: 155 40% 35%;
-    --success-foreground: 0 0% 98%;
-    --warning: 38 92% 50%;
-    --warning-foreground: 160 30% 10%;
-    --info: 210 80% 55%;
-    --info-foreground: 0 0% 98%;
+    --success: 145 55% 42%;
+    --success-foreground: 0 0% 100%;
+    --warning: 14 95% 57%;
+    --warning-foreground: 0 0% 100%;
+    --info: 217 90% 65%;
+    --info-foreground: 0 0% 100%;
 
-    --sidebar-background: 160 20% 7%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-background: 224 31% 8%;
+    --sidebar-foreground: 210 20% 96%;
+    --sidebar-primary: 14 95% 57%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 160 15% 15%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 160 15% 18%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-accent: 223 30% 16%;
+    --sidebar-accent-foreground: 210 20% 96%;
+    --sidebar-border: 220 22% 18%;
+    --sidebar-ring: 14 95% 57%;
+
+    --app-gradient: radial-gradient(circle at 85% 5%, rgba(250, 96, 48, 0.09), transparent 24rem), linear-gradient(135deg, #101521 0%, #151a27 100%);
   }
 }
 
@@ -105,87 +109,59 @@
     @apply border-border;
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
-    @apply bg-background text-foreground font-sans antialiased;
+    @apply text-foreground font-sans antialiased;
+    background-color: hsl(var(--background));
+    background-image: var(--app-gradient);
+    background-attachment: fixed;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+
+  :where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .cf-card {
+    @apply rounded-[22px] border border-border/70 bg-card/95 shadow-[0_12px_40px_rgba(5,10,20,0.12)];
+  }
+
+  .cf-card-hover {
+    transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+  }
+
+  .cf-card-hover:hover {
+    transform: translateY(-4px);
+    border-color: hsl(var(--primary) / 0.35);
+    box-shadow: 0 18px 44px rgba(5, 10, 20, 0.22);
+  }
+
+  .cf-section-title {
+    @apply flex items-center gap-3 text-xl font-bold tracking-tight;
+  }
+
+  .cf-section-title::before {
+    content: "";
+    display: block;
+    width: 6px;
+    height: 24px;
+    flex-shrink: 0;
+    border-radius: 999px;
+    background: hsl(var(--primary));
   }
 }
 
 @layer utilities {
   .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary via-accent to-secondary;
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary via-orange-400 to-amber-300;
   }
-
-  /* Animations SuperAdmin */
-  @keyframes fadeInUp {
-    from {
-      opacity: 0;
-      transform: translateY(30px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  @keyframes fadeInLeft {
-    from {
-      opacity: 0;
-      transform: translateX(-30px);
-    }
-    to {
-      opacity: 1;
-      transform: translateX(0);
-    }
-  }
-
-  @keyframes fadeInRight {
-    from {
-      opacity: 0;
-      transform: translateX(30px);
-    }
-    to {
-      opacity: 1;
-      transform: translateX(0);
-    }
-  }
-
-  @keyframes scaleIn {
-    from {
-      opacity: 0;
-      transform: scale(0.95);
-    }
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-
-  .animate-fadeInUp {
-    animation: fadeInUp 0.6s ease forwards;
-  }
-
-  .animate-fadeInLeft {
-    animation: fadeInLeft 0.6s ease forwards;
-  }
-
-  .animate-fadeInRight {
-    animation: fadeInRight 0.6s ease forwards;
-  }
-
-  .animate-scaleIn {
-    animation: scaleIn 0.5s ease forwards;
-  }
-
-  .delay-100 { animation-delay: 0.1s; opacity: 0; }
-  .delay-200 { animation-delay: 0.2s; opacity: 0; }
-  .delay-300 { animation-delay: 0.3s; opacity: 0; }
-  .delay-400 { animation-delay: 0.4s; opacity: 0; }
-  .delay-500 { animation-delay: 0.5s; opacity: 0; }
-  .delay-600 { animation-delay: 0.6s; opacity: 0; }
-  .delay-700 { animation-delay: 0.7s; opacity: 0; }
-  .delay-800 { animation-delay: 0.8s; opacity: 0; }
 }

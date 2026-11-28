@@ -11,6 +11,7 @@ import {
   LogOut
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem } from "@/components/ui/command";
 import {
@@ -35,7 +36,7 @@ interface SuperAdminHeaderProps {
 
 export function SuperAdminHeader({
   title = "Super Admin",
-  icon = <Shield className="h-6 w-6 text-white" />,
+  icon = <Shield className="h-6 w-6 text-primary" />,
   showBackButton = false,
   onBack,
   onMenuClick,
@@ -81,16 +82,16 @@ export function SuperAdminHeader({
 
 
   return (
-    <header className="sticky top-0 w-full h-16 z-50 bg-gradient-to-r from-primary via-primary/90 to-accent border-b border-primary/20 flex items-center px-3 sm:px-6 shadow-lg">
+    <header className="sticky top-0 z-50 flex h-16 w-full items-center border-b border-border/70 bg-card/90 px-3 shadow-soft backdrop-blur-xl sm:px-6">
       <div className="flex items-center justify-between gap-4 sm:gap-6 w-full">
         {/* Section gauche - Titre + Retour */}
         <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0 min-w-0">
           {showBackButton && onBack && (
             <Button
               onClick={onBack}
-              variant="outline"
+              variant="ghost"
               size="sm"
-              className="gap-2 border-primary/30 text-white hover:bg-primary/80 hidden sm:flex flex-shrink-0"
+              className="hidden flex-shrink-0 gap-2 text-muted-foreground hover:bg-accent hover:text-primary sm:flex"
             >
               <ArrowLeft className="h-4 w-4" />
               Retour
@@ -98,10 +99,10 @@ export function SuperAdminHeader({
           )}
           
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <div className="p-1.5 sm:p-2 bg-primary/30 rounded-lg shadow-inner flex-shrink-0">
+            <div className="flex flex-shrink-0 items-center justify-center rounded-xl bg-accent p-1.5 text-primary sm:p-2">
               {icon}
             </div>
-            <h1 className="text-lg sm:text-2xl font-bold text-white tracking-wide whitespace-nowrap truncate">
+            <h1 className="truncate whitespace-nowrap text-lg font-bold tracking-wide text-foreground sm:text-2xl">
               {title}
             </h1>
           </div>
@@ -119,7 +120,8 @@ export function SuperAdminHeader({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onFocus={() => setIsOpen(true)}
-                  className="pl-10 h-9 text-sm bg-background/50 border-primary/30 focus-visible:ring-primary rounded-md"
+                  aria-label="Rechercher dans l’administration"
+                  className="h-11 rounded-full border-border/70 bg-background/80 pl-10 text-sm shadow-sm"
                 />
               </div>
             </PopoverTrigger>
@@ -174,15 +176,16 @@ export function SuperAdminHeader({
         </div>
 
         {/* Section droite - Bouton Menu */}
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex flex-shrink-0 items-center gap-2">
+          <ThemeToggle className="h-10 w-10" />
           {onLogout && (
             <Button
               onClick={() => setShowLogoutDialog(true)}
-              variant="outline"
+              variant="ghost"
               size="sm"
-              className="gap-2 border-primary/30 text-white hover:bg-primary/80 hidden sm:flex"
+              className="hidden gap-2 rounded-full text-muted-foreground hover:bg-accent hover:text-destructive sm:flex"
             >
-              <LogOut className="h-4 w-4" />
+              <LogOut className="h-4 w-4" aria-hidden="true" />
               Déconnexion
             </Button>
           )}
@@ -191,9 +194,10 @@ export function SuperAdminHeader({
               onClick={onMenuClick}
               variant="ghost"
               size="sm"
-              className="lg:hidden text-white hover:bg-primary/80"
+              className="rounded-full text-muted-foreground hover:bg-accent hover:text-primary lg:hidden"
+              aria-label="Ouvrir le menu d’administration"
             >
-              <Menu className="h-5 w-5" />
+              <Menu className="h-5 w-5" aria-hidden="true" />
             </Button>
           )}
         </div>

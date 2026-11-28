@@ -91,8 +91,8 @@ const App = () => (
                   <Route path="/mes-signalements/:id" element={<MonSignalementDetail />} />
                   <Route path="/dashboard" element={<Dashboard />} />
                   <Route path="/dashboard/signalements" element={<MunicipalSignalements />} />
-                  <Route path="/dashboard/signalements-zone" element={<SignalementsZone />} />
-                  <Route path="/dashboard/signalement/:id" element={<SignalementDetail />} />
+                  <Route path="/dashboard/signalements-zone" element={<Dashboard />} />
+                  <Route path="/dashboard/signalement/:id" element={<Dashboard />} />
                   <Route path="/connexion" element={<Connexion />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>

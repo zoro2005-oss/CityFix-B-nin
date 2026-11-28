@@ -98,7 +98,7 @@ export default function SuperAdminMunicipalAdmins() {
         <div className="flex-shrink-0 animate-fadeInLeft delay-100">
           <SuperAdminHeader
             title="Administrateurs Municipaux"
-            icon={<MapPin className="h-6 w-6 text-white" />}
+            icon={<MapPin className="h-6 w-6 text-primary" />}
             showBackButton
             onBack={() => navigate("/superadmin/utilisateurs")}
             onMenuClick={() => setSidebarOpen(true)}
@@ -119,7 +119,7 @@ export default function SuperAdminMunicipalAdmins() {
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 animate-fadeInUp delay-100">
               {admins.map((admin, idx) => (
                 <ScrollReveal key={admin.id} delay={idx * 100}>
-                  <Card className="shadow-lg border-primary/20 hover:shadow-xl transition-shadow h-full">
+                  <Card className="cf-card cf-card-hover h-full">
                     <CardHeader>
                       <div className="flex items-start justify-between">
                         <div className="flex items-center gap-3">
@@ -157,7 +157,8 @@ export default function SuperAdminMunicipalAdmins() {
                     </Badge>
                   </div>
                 </CardContent>
-              </Card>
+                  </Card>
+                </ScrollReveal>
             ))}
           </div>
 
@@ -167,6 +168,7 @@ export default function SuperAdminMunicipalAdmins() {
               <p className="text-muted-foreground">Aucun municipal admin inscrit</p>
             </div>
           )}
+          </div>
         </main>
       </div>
     </div>

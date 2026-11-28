@@ -117,15 +117,15 @@ export default function SuperAdminDatabaseView() {
     if (type === "report") {
       switch (status) {
         case "reported":
-          return <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">📋 En attente</Badge>;
+          return <Badge variant="outline" className="rounded-full border-warning/25 bg-warning/10 text-warning">En attente</Badge>;
         case "confirmed":
-          return <Badge className="bg-green-500 text-white">✅ Confirmé</Badge>;
+          return <Badge variant="outline" className="rounded-full border-success/25 bg-success/10 text-success">Confirmé</Badge>;
         case "rejected":
-          return <Badge variant="destructive">❌ Rejeté</Badge>;
+          return <Badge variant="outline" className="rounded-full border-destructive/25 bg-destructive/10 text-destructive">Rejeté</Badge>;
         case "in_progress":
-          return <Badge className="bg-blue-500 text-white">🔧 En cours</Badge>;
+          return <Badge variant="outline" className="rounded-full border-info/25 bg-info/10 text-info">En cours</Badge>;
         case "resolved":
-          return <Badge className="bg-emerald-500 text-white">✅ Résolu</Badge>;
+          return <Badge variant="outline" className="rounded-full border-success/25 bg-success/10 text-success">Résolu</Badge>;
         default:
           return <Badge variant="outline">{status}</Badge>;
       }
@@ -134,9 +134,9 @@ export default function SuperAdminDatabaseView() {
         case "pending":
           return <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">⏳ En attente</Badge>;
         case "approved":
-          return <Badge className="bg-green-500 text-white">✅ Approuvé</Badge>;
+          return <Badge variant="outline" className="rounded-full border-success/25 bg-success/10 text-success">Approuvé</Badge>;
         case "rejected":
-          return <Badge variant="destructive">❌ Rejeté</Badge>;
+          return <Badge variant="outline" className="rounded-full border-destructive/25 bg-destructive/10 text-destructive">Rejeté</Badge>;
         default:
           return <Badge variant="outline">{status}</Badge>;
       }
@@ -155,14 +155,14 @@ export default function SuperAdminDatabaseView() {
 
   const getCategoryLabel = (category: string) => {
     const labels: Record<string, string> = {
-      road: "🛣️ Routes",
-      lighting: "💡 Éclairage",
-      flood: "🌊 Inondations",
-      waste: "🗑️ Déchets",
-      traffic: "🚦 Signalisation",
-      water: "💧 Eau",
-      electricity: "⚡ Électricité",
-      infrastructure: "🏗️ Infrastructure",
+      road: "Routes",
+      lighting: "Éclairage",
+      flood: "Inondations",
+      waste: "Déchets",
+      traffic: "Signalisation",
+      water: "Eau",
+      electricity: "Électricité",
+      infrastructure: "Infrastructure",
     };
     return labels[category] || category;
   };
@@ -179,8 +179,8 @@ export default function SuperAdminDatabaseView() {
       <div className="flex-1 ml-0 lg:ml-64 transition-all duration-300">
         {/* Header */}
         <SuperAdminHeader
-          title="📊 Base de Données - Tous les Signalements et Demandes"
-          icon={<Database className="h-6 w-6 text-white" />}
+          title="Base de données — tous les signalements et demandes"
+          icon={<Database className="h-6 w-6 text-primary" />}
           showBackButton
           onBack={() => navigate("/superadmin/dashboard")}
           onMenuClick={() => setSidebarOpen(true)}
@@ -191,7 +191,7 @@ export default function SuperAdminDatabaseView() {
         <main className="container mx-auto px-4 py-8">
           {/* Stats Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-            <Card className="shadow-lg border-primary/20">
+            <Card className="cf-card">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Total Signalements</CardTitle>
                 <FileText className="h-4 w-4 text-muted-foreground" />
@@ -204,7 +204,7 @@ export default function SuperAdminDatabaseView() {
               </CardContent>
             </Card>
 
-            <Card className="shadow-lg border-primary/20">
+            <Card className="cf-card">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Total Demandes</CardTitle>
                 <Users className="h-4 w-4 text-muted-foreground" />
@@ -217,7 +217,7 @@ export default function SuperAdminDatabaseView() {
               </CardContent>
             </Card>
 
-            <Card className="shadow-lg border-primary/20">
+            <Card className="cf-card">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">En Attente</CardTitle>
                 <Clock className="h-4 w-4 text-muted-foreground" />
@@ -263,7 +263,7 @@ export default function SuperAdminDatabaseView() {
 
           {/* Content based on active tab */}
           {activeTab === "reports" && (
-            <Card className="shadow-lg border-primary/20">
+            <Card className="cf-card">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <FileText className="h-5 w-5" />
@@ -314,7 +314,7 @@ export default function SuperAdminDatabaseView() {
           )}
 
           {activeTab === "requests" && (
-            <Card className="shadow-lg border-primary/20">
+            <Card className="cf-card">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Users className="h-5 w-5" />

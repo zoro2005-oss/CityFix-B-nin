@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Sidebar } from "@/components/layout/SuperAdminSidebar";
 import { SuperAdminHeader } from "@/components/superadmin/SuperAdminHeader";
 import { ScrollReveal } from "@/components/animations/ScrollReveal";
@@ -17,11 +18,12 @@ import {
   XCircle,
   Clock,
   Menu,
-  Database
+  Database,
+  AlertTriangle
 } from "lucide-react";
 import { toast } from "sonner";
 import { useSuperAdminAuth } from "@/hooks/useSuperAdminAuth";
-import { BarChart, Bar, PieChart, Pie, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell } from "recharts";
+import { PieChart, Pie, Tooltip, ResponsiveContainer, Cell } from "recharts";
 
 interface Stats {
   totalReports: number;
@@ -43,33 +45,30 @@ export default function SuperAdminDashboard() {
   const navigate = useNavigate();
   const { token, loading, signOut } = useSuperAdminAuth();
   const [stats, setStats] = useState<Stats | null>(null);
-  const [chartData, setChartData] = useState<ChartData | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  const statusDistribution: ChartData["statusDistribution"] = [
+    { name: "En attente", value: stats?.pendingReports ?? 0 },
+    { name: "En cours", value: stats?.inProgressReports ?? 0 },
+    { name: "Résolus", value: stats?.resolvedReports ?? 0 },
+  ].filter((item) => item.value > 0);
+
   useEffect(() => {
-    // Si pas de token après le chargement, rediriger vers login
     if (!loading && !token) {
-      console.warn("SuperAdminDashboard: Aucun token trouvé, redirection vers login");
       navigate("/superadmin/login");
       return;
     }
 
     if (!loading && token) {
-      console.log("SuperAdminDashboard: Token trouvé, chargement des données");
-      loadStats(token);
-      loadChartData(token);
+      void loadStats();
     }
   }, [token, loading, navigate]);
 
-  const loadStats = async (token: string) => {
+  const loadStats = async () => {
     try {
-      console.log("Chargement des stats avec token:", token.substring(0, 20) + "...");
-      
       const response = await fetchWithAuth("http://localhost:3001/admin/stats", {
         method: "GET"
       });
-
-      console.log("Réponse /admin/stats:", response.status, response.statusText);
 
       if (response.ok) {
         const data = await response.json();
@@ -85,38 +84,6 @@ export default function SuperAdminDashboard() {
     } catch (error) {
       console.error("Erreur chargement stats:", error);
       toast.error("Erreur de connexion au serveur");
-    }
-  };
-
-  const loadChartData = async (token: string) => {
-    try {
-      // Données mockées pour l'exemple - à remplacer par des vraies données API
-      const mockChartData: ChartData = {
-        monthlyReports: [
-          { month: 'Jan', count: 12 },
-          { month: 'Fév', count: 19 },
-          { month: 'Mar', count: 15 },
-          { month: 'Avr', count: 25 },
-          { month: 'Mai', count: 32 },
-          { month: 'Juin', count: 28 },
-        ],
-        statusDistribution: [
-          { name: 'En attente', value: stats?.pendingReports ?? 10 },
-          { name: 'Confirmés', value: stats?.resolvedReports ?? 25 },
-          { name: 'Rejetés', value: stats?.inProgressReports ?? 5 },
-        ],
-        monthlyUsers: [
-          { month: 'Jan', count: 5 },
-          { month: 'Fév', count: 8 },
-          { month: 'Mar', count: 12 },
-          { month: 'Avr', count: 15 },
-          { month: 'Mai', count: 20 },
-          { month: 'Juin', count: 18 },
-        ],
-      };
-      setChartData(mockChartData);
-    } catch (error) {
-      console.error("Erreur chargement graphiques:", error);
     }
   };
 
@@ -155,7 +122,7 @@ export default function SuperAdminDashboard() {
         <div className="flex-shrink-0 animate-fadeInLeft delay-100">
           <SuperAdminHeader
             title="Tableau de Bord"
-            icon={<Shield className="h-6 w-6 text-white" />}
+            icon={<Shield className="h-6 w-6 text-primary" />}
             onMenuClick={() => setSidebarOpen(true)}
             onLogout={handleLogout}
           />
@@ -240,96 +207,40 @@ export default function SuperAdminDashboard() {
             </div>
           </div>
 
-          {/* Graphiques */}
-          {chartData && (
-            <>
-              {/* Graphique en barres - Évolution des signalements */}
-              <div className="animate-fadeInUp delay-400 mb-8">
-                <Card className="shadow-lg border-primary/20 hover:shadow-xl transition-shadow">
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <BarChart className="h-5 w-5 text-primary" />
-                      Évolution des Signalements par Mois
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <ResponsiveContainer width="100%" height={300}>
-                      <BarChart data={chartData.monthlyReports}>
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="month" />
-                        <YAxis />
-                        <Tooltip />
-                        <Legend />
-                        <Bar dataKey="count" fill="#3b82f6" name="Signalements" />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* PieChart + LineChart côte à côte */}
-              <div className="animate-fadeInUp delay-500">
-                <div className="grid gap-6 md:grid-cols-2 mb-8">
-                  {/* Répartition par statut */}
-                  <Card className="shadow-lg border-primary/20 hover:shadow-xl transition-shadow">
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2">
-                        <PieChart className="h-5 w-5 text-primary" />
-                        Répartition par Statut
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <ResponsiveContainer width="100%" height={300}>
-                        <PieChart>
-                          <Pie
-                            data={chartData.statusDistribution}
-                            cx="50%"
-                            cy="50%"
-                            labelLine={false}
-                            label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                            outerRadius={80}
-                            fill="#8884d8"
-                            dataKey="value"
-                          >
-                            {chartData.statusDistribution?.map((entry, index) => (
-                              <Cell key={`cell-${index}`} fill={['#fbbf24', '#22c55e', '#ef4444'][index % 3]} />
-                            ))}
-                          </Pie>
-                          <Tooltip />
-                        </PieChart>
-                      </ResponsiveContainer>
-                    </CardContent>
-                  </Card>
-
-                  {/* Évolution des inscriptions */}
-                  <Card className="shadow-lg border-primary/20 hover:shadow-xl transition-shadow">
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2">
-                        <TrendingUp className="h-5 w-5 text-primary" />
-                        Évolution des Inscriptions
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <ResponsiveContainer width="100%" height={300}>
-                        <LineChart data={chartData.monthlyUsers}>
-                          <CartesianGrid strokeDasharray="3 3" />
-                          <XAxis dataKey="month" />
-                          <YAxis />
-                          <Tooltip />
-                          <Legend />
-                          <Line type="monotone" dataKey="count" stroke="#8b5cf6" strokeWidth={2} name="Inscriptions" />
-                        </LineChart>
-                      </ResponsiveContainer>
-                    </CardContent>
-                  </Card>
-                </div>
-              </div>
-            </>
+          {/* Répartition réelle par statut */}
+          {statusDistribution.length > 0 && (
+            <div className="animate-fadeInUp mb-8">
+              <Card className="cf-card">
+                <CardHeader>
+                  <CardTitle>Répartition par statut</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <PieChart>
+                      <Pie
+                        data={statusDistribution}
+                        cx="50%"
+                        cy="50%"
+                        labelLine={false}
+                        label={({ name, percent }) => `${name} : ${(percent * 100).toFixed(0)} %`}
+                        outerRadius={90}
+                        dataKey="value"
+                      >
+                        {statusDistribution.map((entry, index) => (
+                          <Cell key={entry.name} fill={["hsl(var(--warning))", "hsl(var(--info))", "hsl(var(--primary))"][index % 3]} />
+                        ))}
+                      </Pie>
+                      <Tooltip />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+            </div>
           )}
 
           {/* Actions rapides */}
           <div className="animate-fadeInRight delay-600">
-            <Card className="shadow-lg border-primary/20 hover:shadow-xl transition-shadow">
+            <Card className="cf-card cf-card-hover">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Shield className="h-5 w-5 text-primary" />

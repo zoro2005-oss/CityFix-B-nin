@@ -221,6 +221,8 @@ export const api = {
       imageUrl: result.image_url ? `${BASE_URL}/${result.image_url.replace(/^\//, '')}` : undefined,
       audioUrl: result.audio_url ? `${BASE_URL}/${result.audio_url.replace(/^\//, '')}` : undefined,
       assignedTo: result.assigned_to ?? null,
+      rejectionReason: result.rejection_reason ?? null,
+      citizenConfirmed: result.citizen_confirmed ?? null,
     };
   },
 

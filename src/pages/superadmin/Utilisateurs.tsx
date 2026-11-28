@@ -144,7 +144,7 @@ export default function SuperAdminUtilisateurs() {
       });
 
       if (response.ok) {
-        toast.success("✅ Utilisateur créé avec succès !");
+        toast.success("Utilisateur créé avec succès");
         // Réinitialiser le formulaire
         setNewUserName("");
         setNewUserEmail("");
@@ -195,7 +195,7 @@ export default function SuperAdminUtilisateurs() {
         <div className="flex-shrink-0 animate-fadeInLeft delay-100">
           <SuperAdminHeader
             title="Gestion des Utilisateurs"
-            icon={<Users className="h-6 w-6 text-white" />}
+            icon={<Users className="h-6 w-6 text-primary" />}
             showBackButton
             onBack={() => navigate("/superadmin/dashboard")}
             onMenuClick={() => setSidebarOpen(true)}
@@ -281,10 +281,10 @@ export default function SuperAdminUtilisateurs() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Users className="h-5 w-5 text-blue-600" />
-                    {selectedFilter === "citizen" && "👥 Liste des Citoyens"}
-                    {selectedFilter === "municipal_admin" && "🏛️ Liste des Municipal Admins"}
-                    {selectedFilter === "super_admin" && "🛡️ Liste des Super Admins"}
-                    {!selectedFilter && "📋 Tous les Utilisateurs"}
+                    {selectedFilter === "citizen" && "Liste des citoyens"}
+                    {selectedFilter === "municipal_admin" && "Liste des administrateurs municipaux"}
+                    {selectedFilter === "super_admin" && "Liste des super administrateurs"}
+                    {!selectedFilter && "Tous les utilisateurs"}
                   </CardTitle>
                   <div className="flex items-center gap-2 mt-2">
                     {selectedFilter && (
@@ -349,9 +349,9 @@ export default function SuperAdminUtilisateurs() {
                                     ? "bg-blue-100 text-blue-800"
                                     : "bg-green-100 text-green-800"
                                 }`}>
-                                  {user.role === "citizen" && "👥 Citoyen"}
-                                  {user.role === "municipal_admin" && "🏛️ Municipal Admin"}
-                                  {user.role === "super_admin" && "🛡️ Super Admin"}
+                                  {user.role === "citizen" && "Citoyen"}
+                                  {user.role === "municipal_admin" && "Admin municipal"}
+                                  {user.role === "super_admin" && "Super admin"}
                                 </span>
                               </td>
                               <td className="px-4 py-3">

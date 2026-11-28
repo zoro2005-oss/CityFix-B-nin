@@ -1,10 +1,10 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { CATEGORY_ICONS } from "@/types/report";
-import { format } from "date-fns";
+import { CategoryIcon } from "@/components/design/CategoryIcon";
+import { ReportImage } from "@/components/design/ReportImage";
+import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
-import { MapPin, Calendar, Loader2, Clock } from "lucide-react";
+import { MapPin, Calendar, Loader2, Clock, AlertTriangle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 interface SignalementCardProps {
@@ -21,10 +21,11 @@ interface SignalementCardProps {
   onAction?: () => void;
   isLoading?: boolean;
   showAction?: boolean;
-  claimedByOther?: boolean; // ✨ NOUVEAU : Badge si pris en charge par un autre admin
+  claimedByOther?: boolean;
+  rejectionReason?: string | null;
   statusLabelMap?: Record<string, string>;
   getStatusBadgeClass?: (status: string) => string;
-  detailLink?: string; // Optional: custom detail link (default: /dashboard/signalement/:id)
+  detailLink?: string;
 }
 
 export function SignalementCard({
@@ -42,97 +43,78 @@ export function SignalementCard({
   isLoading = false,
   showAction = true,
   claimedByOther = false,
+  rejectionReason,
   statusLabelMap = {},
   getStatusBadgeClass = () => "",
   detailLink,
 }: SignalementCardProps) {
   const navigate = useNavigate();
-  const categoryIcon = CATEGORY_ICONS[category as keyof typeof CATEGORY_ICONS] || '📋';
   const statusLabel = statusLabelMap[status] || status;
   const badgeClass = getStatusBadgeClass(status);
-
-  const handleCardClick = (e: React.MouseEvent) => {
-    // Don't navigate if clicking on action button
-    if ((e.target as HTMLElement).closest('button')) {
-      return;
+  const relativeDate = (() => {
+    try {
+      const date = new Date(createdAt);
+      if (isNaN(date.getTime())) return "Date invalide";
+      const value = formatDistanceToNow(date, { addSuffix: true, locale: fr });
+      return value.charAt(0).toUpperCase() + value.slice(1);
+    } catch {
+      return "Date invalide";
     }
-    
-    const link = detailLink || `/dashboard/signalement/${id}`;
-    navigate(link);
+  })();
+
+  const handleCardClick = (event: React.MouseEvent) => {
+    if ((event.target as HTMLElement).closest("button")) return;
+    navigate(detailLink || `/dashboard/signalement/${id}`);
   };
 
   return (
-    <Card 
-      className="overflow-hidden hover:shadow-lg transition-all duration-300 border border-gray-200 cursor-pointer"
-      onClick={handleCardClick}
-    >
+    <Card className="cf-card cf-card-hover cursor-pointer overflow-hidden" onClick={handleCardClick}>
       <CardContent className="p-0">
         <div className="flex gap-4 p-5">
-          {/* Image / Icon */}
-          <div className="w-28 h-28 flex-shrink-0 rounded-lg overflow-hidden bg-gradient-to-br from-primary/10 to-primary/5 flex items-center justify-center">
-            {imageUrl ? (
-              <img
-                src={imageUrl}
-                alt={title}
-                className="w-full h-full object-cover hover:scale-110 transition-transform duration-300"
-              />
-            ) : (
-              <span className="text-4xl">{categoryIcon}</span>
+          <ReportImage
+            src={imageUrl}
+            alt={title}
+            className="h-28 w-28 shrink-0 rounded-2xl"
+          />
+
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-3">
+              <h3 className="line-clamp-1 text-base font-bold hover:text-primary">{title}</h3>
+              {badgeClass && <span className={badgeClass}>{statusLabel}</span>}
+            </div>
+            <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-primary">
+              <CategoryIcon category={category} className="h-3.5 w-3.5" />
+              {category}
+            </p>
+            {description && (
+              <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
             )}
-          </div>
-
-          {/* Content */}
-          <div className="flex-1 min-w-0 flex flex-col justify-between">
-            {/* Header */}
-            <div>
-              <div className="flex items-start justify-between gap-3 mb-2">
-                <h3 className="font-bold text-lg text-gray-900 line-clamp-1 flex-1 hover:text-primary transition-colors">
-                  {title}
-                </h3>
-                {badgeClass && (
-                  <span className={badgeClass}>
-                    {statusLabel}
-                  </span>
-                )}
-              </div>
-
-              {description && (
-                <p className="text-sm text-gray-600 line-clamp-2 mb-3 leading-relaxed">
-                  {description}
-                </p>
-              )}
-
-              {/* Meta Info */}
-              <div className="flex items-center gap-4 text-xs text-gray-500">
-                <span className="flex items-center gap-1.5 font-medium">
-                  <MapPin className="h-3.5 w-3.5" />
-                  {city}
-                </span>
-                <span className="flex items-center gap-1.5 font-medium">
-                  <Calendar className="h-3.5 w-3.5" />
-                  {format(new Date(createdAt), 'dd MMM yyyy', { locale: fr })}
-                </span>
-              </div>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1.5 font-medium">
+                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                {city}
+              </span>
+              <span className="flex items-center gap-1.5 font-medium">
+                <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                {relativeDate}
+              </span>
             </div>
 
-            {/* Action Button */}
             {!claimedByOther && showAction && actionLabel && onAction && (
               <Button
                 size="sm"
-                onClick={(e) => {
-                  e.stopPropagation();
+                onClick={(event) => {
+                  event.stopPropagation();
                   onAction();
                 }}
                 disabled={isLoading}
-                className={`mt-4 w-fit text-xs h-9 px-4 shadow-sm ${
-                  actionStatus === 'resolved'
-                    ? 'bg-emerald-500 hover:bg-emerald-600 text-white'
-                    : 'bg-amber-500 hover:bg-amber-600 text-white'
+                className={`mt-4 h-9 w-fit rounded-full px-4 text-xs text-white ${
+                  actionStatus === "resolved" ? "bg-success hover:bg-success/90" : "bg-primary hover:bg-primary/90"
                 }`}
               >
                 {isLoading ? (
                   <>
-                    <Loader2 className="h-3 w-3 animate-spin mr-1.5" />
+                    <Loader2 className="mr-1.5 h-3 w-3 animate-spin" aria-hidden="true" />
                     Chargement...
                   </>
                 ) : (
@@ -141,12 +123,20 @@ export function SignalementCard({
               </Button>
             )}
 
-            {/* ✨ NOUVEAU : Badge "Déjà pris en charge par un autre admin" */}
             {claimedByOther && (
-              <div className="flex items-center gap-2 px-3 py-2 mt-4 
-                rounded-lg bg-orange-50 border border-orange-200 text-orange-700 text-xs font-medium w-fit">
-                <Clock className="h-3.5 w-3.5" />
+              <div className="mt-4 flex w-fit items-center gap-2 rounded-xl border border-warning/20 bg-warning/10 px-3 py-2 text-xs font-medium text-warning">
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                 Déjà pris en charge par un autre admin
+              </div>
+            )}
+
+            {status === "rejected" && rejectionReason && (
+              <div className="mt-3 rounded-r-xl border-l-4 border-destructive bg-destructive/10 p-3">
+                <p className="flex items-center gap-2 text-xs font-semibold text-destructive">
+                  <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                  Contesté par le citoyen
+                </p>
+                <p className="mt-1 line-clamp-2 text-xs text-destructive/90">{rejectionReason}</p>
               </div>
             )}
           </div>

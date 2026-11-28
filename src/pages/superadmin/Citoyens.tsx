@@ -98,7 +98,7 @@ export default function SuperAdminCitoyens() {
         <div className="flex-shrink-0 animate-fadeInLeft delay-100">
           <SuperAdminHeader
             title="Citoyens Inscrits"
-            icon={<UserCheck className="h-6 w-6 text-white" />}
+            icon={<UserCheck className="h-6 w-6 text-primary" />}
             showBackButton
             onBack={() => navigate("/superadmin/utilisateurs")}
             onMenuClick={() => setSidebarOpen(true)}
@@ -124,7 +124,7 @@ export default function SuperAdminCitoyens() {
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 animate-fadeInUp delay-100">
                 {citizens.map((citizen, idx) => (
                   <ScrollReveal key={citizen.id} delay={idx * 50}>
-                    <Card className="shadow-lg border-primary/20 hover:shadow-xl transition-shadow h-full">
+                    <Card className="cf-card cf-card-hover h-full">
                       <CardHeader>
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex items-center gap-3 min-w-0">

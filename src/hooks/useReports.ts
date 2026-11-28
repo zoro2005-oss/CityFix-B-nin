@@ -2,9 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import type { Report } from "@/types/report";
 import { getAuthHeaders, fetchWithAuth } from "@/utils/api";
 
-export function useReports(userRole?: string | null) {
+export function useReports(userRole?: string | null, enabled = true) {
   return useQuery({
     queryKey: ["reports", userRole],
+    enabled,
     queryFn: async (): Promise<Report[]> => {
       try {
         const url = userRole === 'super_admin' 

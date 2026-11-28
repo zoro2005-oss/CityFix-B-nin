@@ -1,7 +1,9 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { Report, CATEGORY_ICONS, CATEGORY_LABELS } from "@/types/report";
+import { Report, CATEGORY_LABELS } from "@/types/report";
 import { StatusBadge } from "./StatusBadge";
-import { ThumbsUp, MessageCircle, MapPin, Clock, Mic, Play, Pause } from "lucide-react";
+import { CategoryIcon } from "@/components/design/CategoryIcon";
+import { ReportImage } from "@/components/design/ReportImage";
+import { ThumbsUp, MessageCircle, MapPin, Clock, Mic, ArrowRight } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
 import { useVote } from "@/hooks/useVote";
@@ -45,30 +47,39 @@ export function ReportCard({ report }: { report: Report }) {
     toggleVote();
   };
 
+  const rawDate = (() => {
+    try {
+      const date = new Date(report.createdAt);
+      if (isNaN(date.getTime())) return "Date invalide";
+      return formatDistanceToNow(date, { addSuffix: true, locale: fr });
+    } catch {
+      return "Date invalide";
+    }
+  })();
+  const relativeDate = rawDate.charAt(0).toUpperCase() + rawDate.slice(1);
+
   return (
     <Card
-      className="group cursor-pointer overflow-hidden transition-all hover:shadow-lg hover:-translate-y-1"
+      className="cf-card cf-card-hover group cursor-pointer overflow-hidden"
       onClick={() => navigate(`/signalements/${report.id}`)}
     >
-      {report.imageUrl && (
-        <div className="relative h-52 overflow-hidden">
-          <img
-            src={report.imageUrl}
-            alt={report.title}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-            loading="lazy"
-          />
-          <div className="absolute left-3 top-3">
-            <StatusBadge status={report.status} />
-          </div>
-          <div className="absolute right-3 top-3 rounded-full bg-card/90 px-2 py-1 text-xs font-medium backdrop-blur-sm">
-            {CATEGORY_ICONS[report.category]} {CATEGORY_LABELS[report.category]}
-          </div>
+      <div className="relative h-44 overflow-hidden">
+        <ReportImage
+          src={report.imageUrl}
+          alt={report.title}
+          className="h-full w-full transition-transform duration-300 group-hover:scale-105"
+        />
+        <div className="absolute left-3 top-3">
+          <StatusBadge status={report.status} className="shadow-sm" />
         </div>
-      )}
-      <CardContent className="p-4">
+        <div className="absolute right-3 top-3 flex items-center gap-1.5 rounded-full bg-card/90 px-3 py-1 text-xs font-medium text-foreground backdrop-blur-sm">
+          <CategoryIcon category={report.category} className="h-3.5 w-3.5 text-primary" />
+          {CATEGORY_LABELS[report.category]}
+        </div>
+      </div>
+      <CardContent className="p-5">
         <div className="flex items-start justify-between gap-2 mb-2">
-          <h3 className="font-display text-lg font-semibold leading-tight line-clamp-2 flex-1">
+          <h3 className="text-lg font-bold leading-tight line-clamp-2 flex-1">
             {report.title}
           </h3>
           {report.audioUrl && (
@@ -100,11 +111,11 @@ export function ReportCard({ report }: { report: Report }) {
         )}
 
         <div className="mb-4 flex items-center gap-1 text-xs text-muted-foreground">
-          <MapPin className="h-3 w-3" />
+          <MapPin className="h-3 w-3" aria-hidden="true" />
           <span className="line-clamp-1">{report.address}, {report.city}</span>
         </div>
 
-        <div className="flex items-center justify-between text-sm">
+        <div className="flex items-center justify-between gap-2 border-t border-border/70 pt-4 text-sm">
           <div className="flex items-center gap-3">
             <button
               onClick={handleVote}
@@ -124,20 +135,15 @@ export function ReportCard({ report }: { report: Report }) {
               <span>{report.commentsCount}</span>
             </span>
           </div>
-          <span className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Clock className="h-3 w-3" />
-            {(() => {
-              try {
-                const date = new Date(report.createdAt);
-                if (isNaN(date.getTime())) {
-                  return 'Date invalide';
-                }
-                return formatDistanceToNow(date, { addSuffix: true, locale: fr });
-              } catch (error) {
-                return 'Date invalide';
-              }
-            })()}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="flex items-center gap-1 text-xs text-muted-foreground">
+              <Clock className="h-3 w-3" aria-hidden="true" />
+              {relativeDate}
+            </span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-primary" aria-hidden="true">
+              <ArrowRight className="h-4 w-4" />
+            </span>
+          </div>
         </div>
       </CardContent>
     </Card>

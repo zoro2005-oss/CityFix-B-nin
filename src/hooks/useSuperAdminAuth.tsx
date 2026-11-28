@@ -81,7 +81,6 @@ export function SuperAdminAuthProvider({ children }: { children: React.ReactNode
       localStorage.setItem(KEYS.TOKEN, data.token);
       localStorage.setItem(KEYS.USER, JSON.stringify(data.user));
       localStorage.setItem(KEYS.ROLE, "super_admin");
-      console.log("Token sauvegardé:", data.token?.substring(0, 20));
       setToken(data.token);
       setAdmin(data.user);
       setLoading(false);

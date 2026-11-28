@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,21 +8,22 @@ import { Badge } from "@/components/ui/badge";
 import { useReportsBackend } from "@/hooks/useReportsBackend";
 import { ReportCard } from "@/components/reports/ReportCard";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "@/components/animations/ScrollReveal";
+import { SectionHeading } from "@/components/design/SectionHeading";
 import { CATEGORY_LABELS, STATUS_LABELS, type ReportCategory, type ReportStatus } from "@/types/report";
-import { Search, Filter, MapPin, Loader2, List } from "lucide-react";
+import { Search, MapPin, Loader2, List } from "lucide-react";
 
 export default function Signalements() {
   const { reports, loading } = useReportsBackend();
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const searchTerm = searchParams.get("q") ?? "";
+  const setSearchTerm = (value: string) => setSearchParams(value ? { q: value } : {});
   const [selectedCategory, setSelectedCategory] = useState<ReportCategory | "all">("all");
   const [selectedStatus, setSelectedStatus] = useState<ReportStatus | "all">("all");
 
-  // Filtrer UNIQUEMENT les signalements validés (confirmed, resolved, in_progress)
-  // On ne montre pas les pending/rejected au public
+  // Filtrer UNIQUEMENT les signalements résolus
+  // (confirmés par le citoyen OU simplement résolus)
   const validatedReports = (reports || []).filter(r => 
-    r.status === 'confirmed' || 
-    r.status === 'resolved' || 
-    r.status === 'in_progress'
+    r.status === 'resolved'
   );
 
   // Appliquer les filtres de recherche sur les signalements validés
@@ -41,10 +42,8 @@ export default function Signalements() {
   const categories = Object.entries(CATEGORY_LABELS) as [ReportCategory, string][];
   
   // Options de statut visibles publiquement uniquement
-  // On n'affiche pas "pending", "reported" ou "rejected" car ce sont des statuts internes
   const statusOptions = [
-    { value: "all", label: "Tous les statuts" },
-    { value: "confirmed", label: "Confirmé" },
+    { value: "all", label: "Tous les résolus" },
     { value: "resolved", label: "Résolu" },
   ];
 
@@ -53,15 +52,15 @@ export default function Signalements() {
       <div className="container py-8">
         {/* Header */}
         <ScrollReveal className="mb-8">
-          <h1 className="font-display text-3xl font-bold">Liste des signalements</h1>
-          <p className="mt-2 text-muted-foreground">
-            Consultez tous les problèmes signalés par les citoyens
-          </p>
+          <SectionHeading
+            title="Liste des signalements"
+            subtitle="Consultez tous les problèmes signalés par les citoyens"
+          />
         </ScrollReveal>
 
         {/* Filters */}
         <ScrollReveal delay={0.1}>
-          <Card className="mb-8">
+          <Card className="cf-card mb-8">
           <CardContent className="p-6">
             <div className="flex flex-col gap-4 md:flex-row md:items-end">
               {/* Search */}
@@ -73,7 +72,7 @@ export default function Signalements() {
                     placeholder="Titre, description, ville..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10"
+                    className="h-11 rounded-full pl-10"
                   />
                 </div>
               </div>
@@ -84,7 +83,7 @@ export default function Signalements() {
                 <select
                   value={selectedCategory}
                   onChange={(e) => setSelectedCategory(e.target.value as ReportCategory | "all")}
-                  className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                  className="h-11 rounded-xl border-input bg-background px-3 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
                   <option value="all">Toutes les catégories</option>
                   {categories.map(([key, label]) => (
@@ -101,7 +100,7 @@ export default function Signalements() {
                 <select
                   value={selectedStatus}
                   onChange={(e) => setSelectedStatus(e.target.value as ReportStatus | "all")}
-                  className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                  className="h-11 rounded-xl border-input bg-background px-3 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
                   {statusOptions.map((option) => (
                     <option key={option.value} value={option.value}>
@@ -131,6 +130,8 @@ export default function Signalements() {
                   <Badge variant="secondary" className="gap-1">
                     {CATEGORY_LABELS[selectedCategory]}
                     <button
+                      type="button"
+                      aria-label="Retirer le filtre catégorie"
                       onClick={() => setSelectedCategory("all")}
                       className="ml-1 hover:text-destructive"
                     >
@@ -142,6 +143,8 @@ export default function Signalements() {
                   <Badge variant="secondary" className="gap-1">
                     {STATUS_LABELS[selectedStatus]}
                     <button
+                      type="button"
+                      aria-label="Retirer le filtre statut"
                       onClick={() => setSelectedStatus("all")}
                       className="ml-1 hover:text-destructive"
                     >

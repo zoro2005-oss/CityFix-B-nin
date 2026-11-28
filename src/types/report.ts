@@ -45,6 +45,7 @@ export interface Report {
   rejectionReason?: string;
   rejectionCount?: number;
   claimedBy?: string | null;
+  citizenConfirmed?: boolean | null;
 }
 
 export const CATEGORY_LABELS: Record<ReportCategory, string> = {

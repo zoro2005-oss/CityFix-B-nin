@@ -4,7 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { SignalementCard } from "@/components/dashboard/SignalementCard";
 import { useMunicipalReports } from "@/hooks/useMunicipalReports";
 import { useCitizenAuth } from "@/hooks/useCitizenAuth";
-import { FileText, CheckCircle, Clock } from "lucide-react";
+import { AlertTriangle, CheckCircle, CheckCircle2, ClipboardList, Clock, FileText, Wrench } from "lucide-react";
+import { StatCard } from "@/components/design/StatCard";
 import { toast } from "sonner";
 import { useState } from "react";
 
@@ -36,14 +37,14 @@ export default function DashboardMunicipalAdmin() {
 
   // Status badge color mapping
   const getStatusBadgeClass = (status: string) => {
-    const baseClass = "inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold transition-all";
+    const baseClass = "inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-semibold transition-all";
     const statusClasses: Record<string, string> = {
-      reported: "bg-yellow-100 text-yellow-800 border border-yellow-200",
-      pending: "bg-amber-100 text-amber-800 border border-amber-200",
-      in_progress: "bg-blue-100 text-blue-800 border border-blue-200",
-      confirmed: "bg-green-100 text-green-800 border border-green-200",
-      resolved: "bg-emerald-500 text-white border border-emerald-600",
-      rejected: "bg-red-100 text-red-800 border border-red-200"
+      reported: "border-border bg-muted text-muted-foreground",
+      pending: "border-warning/25 bg-warning/10 text-warning",
+      in_progress: "border-info/25 bg-info/10 text-info",
+      confirmed: "border-success/25 bg-success/10 text-success",
+      resolved: "border-success/25 bg-success/10 text-success",
+      rejected: "border-destructive/25 bg-destructive/10 text-destructive"
     };
     return `${baseClass} ${statusClasses[status] || statusClasses.reported}`;
   };
@@ -52,11 +53,13 @@ export default function DashboardMunicipalAdmin() {
   const confirmedCount = zoneReports.filter(r => r.status === 'confirmed').length;
   const inProgressCount = zoneReports.filter(r => r.status === 'in_progress').length;
   const resolvedCount = zoneReports.filter(r => r.status === 'resolved').length;
+  const rejectedCount = zoneReports.filter(r => r.status === 'rejected').length;
 
   // Filtrer par sections workflow
-  const reportsToHandle = zoneReports.filter(r => r.status === 'confirmed'); // À traiter
-  const reportsInProgress = zoneReports.filter(r => r.status === 'in_progress'); // En cours
-  const reportsResolved = zoneReports.filter(r => r.status === 'resolved'); // Résolus
+  const reportsToHandle = zoneReports.filter(r => r.status === 'confirmed');
+  const reportsInProgress = zoneReports.filter(r => r.status === 'in_progress');
+  const reportsResolved = zoneReports.filter(r => r.status === 'resolved');
+  const reportsRejected = zoneReports.filter(r => r.status === 'rejected');
 
   console.log('📊 Zone Reports:', zoneReports);
   console.log('👤 User:', user);
@@ -107,79 +110,41 @@ export default function DashboardMunicipalAdmin() {
       </ScrollReveal>
 
       {/* Stats rapides */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <ScrollReveal>
-          <Card>
-            <CardContent className="flex items-center gap-4 p-5">
-              <div className="rounded-xl bg-primary/10 p-3">
-                <FileText className="h-6 w-6 text-primary" />
-              </div>
-              <div>
-                <p className="font-display text-2xl font-bold">{zoneReports.length}</p>
-                <p className="text-sm text-muted-foreground">Total signalements</p>
-              </div>
-            </CardContent>
-          </Card>
+          <StatCard label="Total signalements" value={zoneReports.length} icon={FileText} tone="green" />
         </ScrollReveal>
-
         <ScrollReveal delay={0.1}>
-          <Card>
-            <CardContent className="flex items-center gap-4 p-5">
-              <div className="rounded-xl bg-yellow-100 p-3">
-                <Clock className="h-6 w-6 text-yellow-600" />
-              </div>
-              <div>
-                <p className="font-display text-2xl font-bold">{confirmedCount}</p>
-                <p className="text-sm text-muted-foreground">À traiter</p>
-              </div>
-            </CardContent>
-          </Card>
+          <StatCard label="À traiter" value={confirmedCount} icon={Clock} tone="orange" />
         </ScrollReveal>
-
         <ScrollReveal delay={0.2}>
-          <Card>
-            <CardContent className="flex items-center gap-4 p-5">
-              <div className="rounded-xl bg-blue-100 p-3">
-                <CheckCircle className="h-6 w-6 text-blue-600" />
-              </div>
-              <div>
-                <p className="font-display text-2xl font-bold">{inProgressCount}</p>
-                <p className="text-sm text-muted-foreground">En cours</p>
-              </div>
-            </CardContent>
-          </Card>
+          <StatCard label="En cours" value={inProgressCount} icon={CheckCircle} tone="blue" />
         </ScrollReveal>
-
         <ScrollReveal delay={0.3}>
-          <Card>
-            <CardContent className="flex items-center gap-4 p-5">
-              <div className="rounded-xl bg-green-100 p-3">
-                <CheckCircle className="h-6 w-6 text-green-600" />
-              </div>
-              <div>
-                <p className="font-display text-2xl font-bold">{resolvedCount}</p>
-                <p className="text-sm text-muted-foreground">Résolus</p>
-              </div>
-            </CardContent>
-          </Card>
+          <StatCard label="Résolus" value={resolvedCount} icon={CheckCircle2} tone="green" />
         </ScrollReveal>
       </div>
+      {rejectedCount > 0 && (
+        <ScrollReveal delay={0.35}>
+          <StatCard label="Contestés" value={rejectedCount} icon={AlertTriangle} tone="orange" />
+        </ScrollReveal>
+      )}
 
       {/* SECTION 1: SIGNALEMENTS À TRAITER (confirmed) */}
       <ScrollReveal delay={0.4}>
-        <Card className="border-2 shadow-lg border-yellow-200">
-          <CardHeader className="bg-gradient-to-r from-yellow-50 to-amber-50 border-b">
+        <Card className="cf-card overflow-hidden">
+          <CardHeader className="border-b bg-warning/10">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-xl font-display flex items-center gap-2">
-                  <span className="text-2xl">📋</span>
+                <CardTitle className="cf-section-title text-lg">
+                  <ClipboardList className="h-5 w-5 text-warning" aria-hidden="true" />
                   Signalements à traiter
                 </CardTitle>
-                <p className="text-sm text-muted-foreground mt-1">
-                  {confirmedCount} signalement{confirmedCount !== 1 ? 's' : ''} valides par le SuperAdmin
+                <p className="mt-1 pl-3 text-sm text-muted-foreground">
+                  {confirmedCount} signalement{confirmedCount !== 1 ? 's' : ''} validé{confirmedCount !== 1 ? 's' : ''} par le SuperAdmin
                 </p>
               </div>
-              <Badge className="bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-1">
+              <Badge variant="outline" className="border-warning/25 bg-card text-warning">
                 {confirmedCount}
               </Badge>
             </div>
@@ -224,19 +189,19 @@ export default function DashboardMunicipalAdmin() {
 
       {/* SECTION 2: EN COURS DE TRAITEMENT (in_progress) */}
       <ScrollReveal delay={0.5}>
-        <Card className="border-2 shadow-lg border-blue-200">
-          <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 border-b">
+        <Card className="cf-card overflow-hidden">
+          <CardHeader className="border-b bg-info/10">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-xl font-display flex items-center gap-2">
-                  <span className="text-2xl">🔧</span>
+                <CardTitle className="cf-section-title text-lg">
+                  <Wrench className="h-5 w-5 text-info" aria-hidden="true" />
                   En cours de traitement
                 </CardTitle>
-                <p className="text-sm text-muted-foreground mt-1">
+                <p className="mt-1 pl-3 text-sm text-muted-foreground">
                   {inProgressCount} signalement{inProgressCount !== 1 ? 's' : ''} en cours de résolution
                 </p>
               </div>
-              <Badge className="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1">
+              <Badge variant="outline" className="border-info/25 bg-card text-info">
                 {inProgressCount}
               </Badge>
             </div>
@@ -278,19 +243,19 @@ export default function DashboardMunicipalAdmin() {
 
       {/* SECTION 3: RÉSOLUS (resolved) */}
       <ScrollReveal delay={0.6}>
-        <Card className="border-2 shadow-lg border-green-200">
-          <CardHeader className="bg-gradient-to-r from-green-50 to-emerald-50 border-b">
+        <Card className="cf-card overflow-hidden">
+          <CardHeader className="border-b bg-success/10">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-xl font-display flex items-center gap-2">
-                  <span className="text-2xl">✅</span>
+                <CardTitle className="cf-section-title text-lg">
+                  <CheckCircle2 className="h-5 w-5 text-success" aria-hidden="true" />
                   Résolus
                 </CardTitle>
-                <p className="text-sm text-muted-foreground mt-1">
-                  {resolvedCount} signalement{resolvedCount !== 1 ? 's' : ''} resolus
+                <p className="mt-1 pl-3 text-sm text-muted-foreground">
+                  {resolvedCount} signalement{resolvedCount !== 1 ? 's' : ''} résolu{resolvedCount !== 1 ? 's' : ''}
                 </p>
               </div>
-              <Badge className="bg-green-500 hover:bg-green-600 text-white px-3 py-1">
+              <Badge variant="outline" className="border-success/25 bg-card text-success">
                 {resolvedCount}
               </Badge>
             </div>
@@ -324,6 +289,51 @@ export default function DashboardMunicipalAdmin() {
           </CardContent>
         </Card>
       </ScrollReveal>
+
+      {/* SECTION 4: CONTESTÉS PAR LE CITOYEN (rejected) */}
+      {reportsRejected.length > 0 && (
+        <ScrollReveal delay={0.7}>
+          <Card className="cf-card overflow-hidden">
+            <CardHeader className="border-b bg-destructive/10">
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="cf-section-title text-lg text-destructive">
+                    <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+                    Contestés par les citoyens
+                  </CardTitle>
+                  <p className="mt-1 pl-3 text-sm text-destructive/90">
+                    {rejectedCount} signalement{rejectedCount !== 1 ? 's' : ''} contesté{rejectedCount !== 1 ? 's' : ''} — le citoyen indique que le problème n’est pas résolu
+                  </p>
+                </div>
+                <Badge variant="outline" className="border-destructive/25 bg-card text-destructive">
+                  {rejectedCount}
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="grid gap-4 p-6">
+                {reportsRejected.map((report) => (
+                  <SignalementCard
+                    key={report.id}
+                    id={report.id}
+                    title={report.title}
+                    description={report.description}
+                    category={report.category}
+                    status={report.status}
+                    city={report.city}
+                    createdAt={report.createdAt}
+                    imageUrl={report.imageUrl}
+                    showAction={false}
+                    rejectionReason={(report as any).rejectionReason}
+                    statusLabelMap={statusLabelMap}
+                    getStatusBadgeClass={getStatusBadgeClass}
+                  />
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </ScrollReveal>
+      )}
     </div>
   );
 }

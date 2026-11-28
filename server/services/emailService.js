@@ -169,11 +169,179 @@ const sendCompteValide = async ({ to, prenom }) => {
   });
 };
 
+const sendCitizenWelcome = async ({ to, prenom, nom, email, password }) => {
+  await transporter.sendMail({
+    from: `"CityFix Benin" <${process.env.GMAIL_USER}>`,
+    to,
+    subject: '🎉 Bienvenue sur CityFix Bénin - Vos identifiants de connexion',
+    html: `
+      <html>
+        <head><style>${baseStyles}</style></head>
+        <body>
+          <div class="container">
+            <h2>Bienvenue ${prenom || ''} ${nom || ''} !</h2>
+            <p>Votre compte citoyen a été créé avec succès sur <strong>CityFix Bénin</strong>.</p>
+            <p>Vous pouvez maintenant signaler des problèmes urbains dans votre ville.</p>
+
+            <div class="card">
+              <p><strong>📧 Email de connexion :</strong> ${email}</p>
+              <p><strong>🔑 Mot de passe :</strong> ${password}</p>
+            </div>
+
+            <p>
+              <a class="button button-primary" href="${frontendUrl}/connexion">Se connecter maintenant</a>
+            </p>
+
+            <div class="danger-box">
+              Pour votre sécurité, nous vous recommandons de changer votre mot de passe après votre première connexion.
+            </div>
+
+            <p class="muted">Si vous n'êtes pas à l'origine de cette inscription, ignorez cet email.</p>
+            <p class="muted">Merci de contribuer à l'amélioration de votre ville avec CityFix Bénin.</p>
+          </div>
+        </body>
+      </html>
+    `,
+  });
+};
+
+// Email envoyé au citoyen quand son signalement est pris en charge
+const sendSignalementPrisEnCharge = async ({ to, prenom, titreSignalement, ville }) => {
+  await transporter.sendMail({
+    from: `"CityFix Benin" <${process.env.GMAIL_USER}>`,
+    to,
+    subject: '⚙️ Votre signalement est en cours de traitement - CityFix Bénin',
+    html: `
+      <html>
+        <head><style>${baseStyles}</style></head>
+        <body>
+          <div class="container">
+            <h2>Bonjour ${prenom || ''},</h2>
+
+            <div class="card">
+              <p>Bonne nouvelle ! Votre signalement 
+              <strong>"${titreSignalement}"</strong> 
+              à <strong>${ville}</strong> a été 
+              <strong style="color: #2563eb;">pris en charge</strong> 
+              par un administrateur municipal.</p>
+              <p>Il est actuellement <strong>en cours de traitement</strong>. Nous vous informerons dès qu'il sera résolu.</p>
+            </div>
+
+            <p>
+              <a class="button button-primary" href="${frontendUrl}/mes-signalements">
+                Suivre mon signalement
+              </a>
+            </p>
+
+            <p class="muted">
+              Merci pour votre contribution à l'amélioration de votre ville.
+            </p>
+          </div>
+        </body>
+      </html>
+    `,
+  });
+};
+
+// Email envoyé au citoyen quand son signalement est marqué résolu
+// Contient les boutons OUI / NON pour confirmer ou contester
+const sendSignalementResolu = async ({ to, prenom, titreSignalement, ville, reportId, feedbackToken }) => {
+  const ouiUrl = `${frontendUrl}/signalement-feedback?id=${reportId}&token=${feedbackToken}&reponse=oui`;
+  const nonUrl = `${frontendUrl}/signalement-feedback?id=${reportId}&token=${feedbackToken}&reponse=non`;
+
+  await transporter.sendMail({
+    from: `"CityFix Benin" <${process.env.GMAIL_USER}>`,
+    to,
+    subject: '✅ Votre signalement a été résolu - Confirmez-vous ? - CityFix Bénin',
+    html: `
+      <html>
+        <head><style>${baseStyles}</style></head>
+        <body>
+          <div class="container">
+            <h2>Bonjour ${prenom || ''},</h2>
+
+            <div class="card">
+              <p>Votre signalement <strong>"${titreSignalement}"</strong> 
+              à <strong>${ville}</strong> a été marqué comme 
+              <strong style="color: #16a34a;">résolu</strong> 
+              par l'équipe municipale.</p>
+              <p>Veuillez vérifier sur le terrain si le problème a bien été résolu.</p>
+            </div>
+
+            <p><strong>Le problème a-t-il été résolu ?</strong></p>
+
+            <div style="display: flex; gap: 16px; margin: 24px 0;">
+              <a class="button" style="background: #16a34a; color: #ffffff; padding: 14px 28px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 16px;" href="${ouiUrl}">
+                ✅ OUI, c'est résolu
+              </a>
+              <a class="button" style="background: #dc2626; color: #ffffff; padding: 14px 28px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 16px;" href="${nonUrl}">
+                ❌ NON, pas encore
+              </a>
+            </div>
+
+            <div class="danger-box">
+              Si vous cliquez sur NON, vous pourrez expliquer pourquoi le problème n'est pas résolu. 
+              Votre retour sera transmis à l'administrateur municipal.
+            </div>
+
+            <p class="muted">Ce lien est valable 7 jours. Merci de votre contribution.</p>
+          </div>
+        </body>
+      </html>
+    `,
+  });
+};
+
+// Email envoyé au municipal admin quand le citoyen conteste la résolution
+const sendContestationAdmin = async ({ to, prenomAdmin, titreSignalement, ville, motifCitoyen, prenomCitoyen, reportId }) => {
+  await transporter.sendMail({
+    from: `"CityFix Benin" <${process.env.GMAIL_USER}>`,
+    to,
+    subject: '⚠️ Un citoyen conteste la résolution d\'un signalement - CityFix Bénin',
+    html: `
+      <html>
+        <head><style>${baseStyles}</style></head>
+        <body>
+          <div class="container">
+            <h2>Bonjour ${prenomAdmin || ''},</h2>
+
+            <p>Le citoyen <strong>${prenomCitoyen || 'Inconnu'}</strong> conteste la résolution du signalement suivant :</p>
+
+            <div class="card">
+              <p><strong>Signalement :</strong> ${titreSignalement}</p>
+              <p><strong>Ville :</strong> ${ville}</p>
+            </div>
+
+            <div class="danger-box">
+              <strong>Motif du citoyen :</strong><br />
+              ${motifCitoyen || 'Aucun motif fourni.'}
+            </div>
+
+            <p>Le statut du signalement a été remis à <strong style="color: #dc2626;">Rejeté</strong>. Veuillez vérifier et reprendre le traitement.</p>
+
+            <p>
+              <a class="button button-primary" href="${frontendUrl}/dashboard/signalement/${reportId}">
+                Voir le signalement
+              </a>
+            </p>
+
+            <p class="muted">CityFix Bénin - Plateforme de signalement urbain</p>
+          </div>
+        </body>
+      </html>
+    `,
+  });
+};
+
 const emailService = {
   sendMunicipalAdminCreated,
   sendSignalementRejete,
   sendSignalementValide,
   sendCompteValide,
+  sendCitizenWelcome,
+  sendSignalementPrisEnCharge,
+  sendSignalementResolu,
+  sendContestationAdmin,
 };
 
 if (typeof module !== 'undefined') {

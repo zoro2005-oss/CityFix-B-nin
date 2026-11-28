@@ -1,6 +1,6 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { LucideIcon } from "lucide-react";
+import { CheckCircle2, MousePointerClick, type LucideIcon } from "lucide-react";
 
 interface StatCardProps {
   title: string;
@@ -12,14 +12,14 @@ interface StatCardProps {
   clickable?: boolean;
 }
 
-const colorClasses = {
-  blue: "from-primary to-primary/90", // Jaune doré
-  orange: "from-warning to-warning/90", // Orange/ambre
-  green: "from-secondary to-secondary/90", // Vert
-  red: "from-destructive to-destructive/90", // Rouge
-  purple: "from-accent to-accent/90", // Orange/coral
-  indigo: "from-info to-info/90", // Bleu
-  teal: "from-success to-success/90", // Vert
+const toneClasses: Record<StatCardProps["color"], string> = {
+  blue: "bg-info/10 text-info",
+  orange: "bg-warning/10 text-warning",
+  green: "bg-success/10 text-success",
+  red: "bg-destructive/10 text-destructive",
+  purple: "bg-purple-500/10 text-purple-500",
+  indigo: "bg-primary/10 text-primary",
+  teal: "bg-secondary/10 text-secondary",
 };
 
 export function StatCard({
@@ -35,24 +35,31 @@ export function StatCard({
     <Card
       onClick={onClick}
       className={cn(
-        "shadow-lg transition-all",
-        clickable && "cursor-pointer hover:scale-105 hover:shadow-xl",
-        active && "ring-4 ring-primary/40"
+        "cf-card transition-all",
+        clickable && "cf-card-hover cursor-pointer",
+        active && "ring-2 ring-primary/40"
       )}
     >
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">
-          {title}
-        </CardTitle>
-        <div className={`p-2 rounded-lg bg-gradient-to-br ${colorClasses[color]}`}>
-          <Icon className="h-5 w-5 text-white" />
+      <CardContent className="p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-muted-foreground">{title}</p>
+            <p className="mt-2 text-3xl font-bold">
+              {typeof value === "number" ? value.toLocaleString("fr-FR") : value}
+            </p>
+          </div>
+          <div className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl", toneClasses[color])}>
+            <Icon className="h-5 w-5" aria-hidden="true" />
+          </div>
         </div>
-      </CardHeader>
-      <CardContent>
-        <div className="text-3xl font-bold">{value.toLocaleString()}</div>
         {clickable && (
-          <p className="mt-2 text-xs text-muted-foreground">
-            {active ? "✅ Filtré" : "👆 Cliquer pour filtrer"}
+          <p className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground">
+            {active ? (
+              <CheckCircle2 className="h-3.5 w-3.5 text-success" aria-hidden="true" />
+            ) : (
+              <MousePointerClick className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            {active ? "Filtre actif" : "Cliquer pour filtrer"}
           </p>
         )}
       </CardContent>

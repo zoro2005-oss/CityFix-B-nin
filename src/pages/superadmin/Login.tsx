@@ -44,7 +44,7 @@ export default function SuperAdminLogin() {
         toast.error(result.error);
       } else {
         // Succès - la navigation est gérée par useEffect
-        toast.success("✅ Connexion réussie !");
+        toast.success("Connexion réussie");
       }
     } catch (err: any) {
       console.error("Erreur connexion:", err);
@@ -191,7 +191,7 @@ export default function SuperAdminLogin() {
 
           <div className="mt-6 pt-6 border-t border-gray-200">
             <p className="text-xs text-center text-muted-foreground">
-              🔒 Accès réservé aux administrateurs principaux uniquement
+              Accès réservé aux administrateurs principaux
             </p>
           </div>
         </CardContent>

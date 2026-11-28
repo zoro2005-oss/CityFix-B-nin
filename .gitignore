@@ -23,3 +23,11 @@ dist-ssr
 *.sln
 *.sw?
 uploads/
+
+# Environnements locaux (ne jamais versionner)
+.env
+.env.*
+!.env.example
+server/.env
+server/.env.*
+!server/.env.example

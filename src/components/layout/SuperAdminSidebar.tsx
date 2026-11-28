@@ -19,6 +19,7 @@ import {
   Building2
 } from "lucide-react";
 import { toast } from "sonner";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { useState } from "react";
 import { useSuperAdminAuth } from "@/hooks/useSuperAdminAuth";
 import {
@@ -121,13 +122,13 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
     <>
       {/* Sheet Mobile */}
       <Sheet open={isOpen} onOpenChange={onClose}>
-        <SheetContent side="left" className="w-64 p-0 bg-card border-r border-primary/20 flex flex-col">
+        <SheetContent side="left" className="w-64 p-0 bg-card border-r border-border/70 flex flex-col">
           {/* Header */}
-          <div className="p-6 border-b border-primary/20">
+          <div className="p-6 border-b border-border/70">
             <div className="flex items-center justify-between">
               {/* Logo CityFix Benin */}
               <div className="flex items-center gap-2">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary flex-shrink-0 shadow-lg">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary flex-shrink-0 shadow-soft">
                   <MapPin className="h-5 w-5 text-primary-foreground" />
                 </div>
                 <div>
@@ -152,12 +153,12 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
               }}
               className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
                 location.pathname === "/superadmin/dashboard"
-                  ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-md' 
-                  : 'text-foreground hover:bg-primary/10'
+                  ? 'bg-accent text-primary font-semibold shadow-sm'
+                  : 'text-muted-foreground hover:bg-accent hover:text-primary'
               }`}
             >
               <div className="flex items-center gap-3">
-                <LayoutDashboard className={`h-5 w-5 ${location.pathname === "/superadmin/dashboard" ? 'text-white' : 'text-muted-foreground'}`} />
+                <LayoutDashboard className={`h-5 w-5 ${location.pathname === "/superadmin/dashboard" ? 'text-primary' : 'text-muted-foreground'}`} />
                 <span className="font-medium">Tableau de bord</span>
               </div>
             </button>
@@ -168,12 +169,12 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
                 onClick={() => toggleMenu('signalements')}
                 className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
                   isSignalementsActive 
-                    ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-md' 
-                    : 'text-foreground hover:bg-primary/10'
+                    ? 'bg-accent text-primary font-semibold shadow-sm'
+                    : 'text-muted-foreground hover:bg-accent hover:text-primary'
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <ClipboardList className={`h-5 w-5 ${isSignalementsActive ? 'text-white' : 'text-muted-foreground'}`} />
+                  <ClipboardList className={`h-5 w-5 ${isSignalementsActive ? 'text-primary' : 'text-muted-foreground'}`} />
                   <span className="font-medium">Signalements</span>
                 </div>
                 <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${openMenus.signalements || isSignalementsActive ? 'rotate-0' : '-rotate-90'}`} />
@@ -192,7 +193,7 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
                     className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-colors ${
                       location.pathname === "/superadmin/signalements" && location.search === "?filter=pending"
                         ? 'bg-primary/20 text-primary font-semibold border-l-2 border-primary'
-                        : 'text-foreground hover:bg-primary/10'
+                        : 'text-muted-foreground hover:bg-accent hover:text-primary'
                     }`}
                   >
                     <Clock className="w-4 h-4" />
@@ -206,7 +207,7 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
                     className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-colors ${
                       location.pathname === "/superadmin/signalements" && location.search === "?filter=validated"
                         ? 'bg-primary/20 text-primary font-semibold border-l-2 border-primary'
-                        : 'text-foreground hover:bg-primary/10'
+                        : 'text-muted-foreground hover:bg-accent hover:text-primary'
                     }`}
                   >
                     <CheckCircle className="w-4 h-4" />
@@ -220,7 +221,7 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
                     className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-colors ${
                       location.pathname === "/superadmin/signalements" && location.search === "?filter=rejected"
                         ? 'bg-primary/20 text-primary font-semibold border-l-2 border-primary'
-                        : 'text-foreground hover:bg-primary/10'
+                        : 'text-muted-foreground hover:bg-accent hover:text-primary'
                     }`}
                   >
                     <XCircle className="w-4 h-4" />
@@ -236,16 +237,16 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
                 onClick={() => toggleMenu('agences')}
                 className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
                   isAgencesActive 
-                    ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-md' 
-                    : 'text-foreground hover:bg-primary/10'
+                    ? 'bg-accent text-primary font-semibold shadow-sm'
+                    : 'text-muted-foreground hover:bg-accent hover:text-primary'
                 }`}
               >
                 <div className="flex items-center gap-3 flex-1">
-                  <UserCheck className={`h-5 w-5 ${isAgencesActive ? 'text-white' : 'text-muted-foreground'}`} />
+                  <UserCheck className={`h-5 w-5 ${isAgencesActive ? 'text-primary' : 'text-muted-foreground'}`} />
                   <span className="font-medium">Agence</span>
                   {stats?.directorRequests !== undefined && stats.directorRequests > 0 && (
                     <span className={`px-2 py-1 rounded-full text-xs font-bold ${
-                      isAgencesActive ? 'bg-white text-primary' : 'bg-primary text-white'
+                      isAgencesActive ? 'bg-primary text-white' : 'bg-primary/10 text-primary'
                     }`}>
                       {stats.directorRequests}
                     </span>
@@ -267,7 +268,7 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
                     className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-colors ${
                       location.search === "?filter=pending"
                         ? 'bg-primary/20 text-primary font-semibold border-l-2 border-primary'
-                        : 'text-foreground hover:bg-primary/10'
+                        : 'text-muted-foreground hover:bg-accent hover:text-primary'
                     }`}
                   >
                     <Clock className="w-4 h-4" />
@@ -281,7 +282,7 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
                     className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-colors ${
                       location.search === "?filter=validated"
                         ? 'bg-primary/20 text-primary font-semibold border-l-2 border-primary'
-                        : 'text-foreground hover:bg-primary/10'
+                        : 'text-muted-foreground hover:bg-accent hover:text-primary'
                     }`}
                   >
                     <CheckCircle className="w-4 h-4" />
@@ -295,7 +296,7 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
                     className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-colors ${
                       location.search === "?filter=rejected"
                         ? 'bg-primary/20 text-primary font-semibold border-l-2 border-primary'
-                        : 'text-foreground hover:bg-primary/10'
+                        : 'text-muted-foreground hover:bg-accent hover:text-primary'
                     }`}
                   >
                     <XCircle className="w-4 h-4" />
@@ -313,12 +314,12 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
               }}
               className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
                 location.pathname === "/superadmin/utilisateurs"
-                  ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-md' 
-                  : 'text-foreground hover:bg-primary/10'
+                  ? 'bg-accent text-primary font-semibold shadow-sm'
+                  : 'text-muted-foreground hover:bg-accent hover:text-primary'
               }`}
             >
               <div className="flex items-center gap-3">
-                <Users className={`h-5 w-5 ${location.pathname === "/superadmin/utilisateurs" ? 'text-white' : 'text-muted-foreground'}`} />
+                <Users className={`h-5 w-5 ${location.pathname === "/superadmin/utilisateurs" ? 'text-primary' : 'text-muted-foreground'}`} />
                 <span className="font-medium">Utilisateurs</span>
               </div>
             </button>
@@ -331,12 +332,12 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
               }}
               className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
                 location.pathname === "/superadmin/statistiques"
-                  ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-md' 
-                  : 'text-foreground hover:bg-primary/10'
+                  ? 'bg-accent text-primary font-semibold shadow-sm'
+                  : 'text-muted-foreground hover:bg-accent hover:text-primary'
               }`}
             >
               <div className="flex items-center gap-3">
-                <BarChart3 className={`h-5 w-5 ${location.pathname === "/superadmin/statistiques" ? 'text-white' : 'text-muted-foreground'}`} />
+                <BarChart3 className={`h-5 w-5 ${location.pathname === "/superadmin/statistiques" ? 'text-primary' : 'text-muted-foreground'}`} />
                 <span className="font-medium">Statistiques</span>
               </div>
             </button>
@@ -349,25 +350,26 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
               }}
               className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
                 location.pathname === "/superadmin/parametres"
-                  ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-md' 
-                  : 'text-foreground hover:bg-primary/10'
+                  ? 'bg-accent text-primary font-semibold shadow-sm'
+                  : 'text-muted-foreground hover:bg-accent hover:text-primary'
               }`}
             >
               <div className="flex items-center gap-3">
-                <Settings className={`h-5 w-5 ${location.pathname === "/superadmin/parametres" ? 'text-white' : 'text-muted-foreground'}`} />
+                <Settings className={`h-5 w-5 ${location.pathname === "/superadmin/parametres" ? 'text-primary' : 'text-muted-foreground'}`} />
                 <span className="font-medium">Paramètres</span>
               </div>
             </button>
           </nav>
 
           {/* Logout */}
-          <div className="p-4 border-t border-primary/20">
+          <div className="flex items-center gap-2 border-t border-border/70 p-4">
+            <ThemeToggle className="h-10 w-10" />
             <Button
               onClick={() => setShowLogoutDialog(true)}
               variant="outline"
-              className="w-full gap-2 border-destructive/30 text-destructive hover:bg-destructive/10"
+              className="w-full gap-2 rounded-full border-destructive/30 text-destructive hover:bg-destructive/10"
             >
-              <LogOut className="h-4 w-4" />
+              <LogOut className="h-4 w-4" aria-hidden="true" />
               Déconnexion
             </Button>
           </div>
@@ -375,14 +377,14 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
       </Sheet>
 
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:fixed lg:left-0 lg:top-0 lg:h-screen lg:w-64 lg:flex-col bg-card shadow-xl border-r border-primary/20 z-10">
+      <aside className="hidden lg:flex lg:fixed lg:left-0 lg:top-0 lg:h-screen lg:w-64 lg:flex-col bg-card/95 shadow-soft border-r border-border/70 z-10">
         
         {/* Header */}
-        <div className="p-6 border-b border-primary/20">
+        <div className="p-6 border-b border-border/70">
           <div className="flex items-center justify-between">
             {/* Logo CityFix Benin - IDENTIQUE au site principal */}
             <div className="flex items-center gap-2">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary flex-shrink-0 shadow-lg">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary flex-shrink-0 shadow-soft">
                 <MapPin className="h-5 w-5 text-primary-foreground" />
               </div>
               <div>
@@ -415,12 +417,12 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
             }}
             className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
               location.pathname === "/superadmin/dashboard"
-                ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-md' 
-                : 'text-foreground hover:bg-primary/10'
+                ? 'bg-accent text-primary font-semibold shadow-sm'
+                : 'text-muted-foreground hover:bg-accent hover:text-primary'
             }`}
           >
             <div className="flex items-center gap-3">
-              <LayoutDashboard className={`h-5 w-5 ${location.pathname === "/superadmin/dashboard" ? 'text-white' : 'text-muted-foreground'}`} />
+              <LayoutDashboard className={`h-5 w-5 ${location.pathname === "/superadmin/dashboard" ? 'text-primary' : 'text-muted-foreground'}`} />
               <span className="font-medium">Tableau de bord</span>
             </div>
           </button>
@@ -431,12 +433,12 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
               onClick={() => toggleMenu('signalements')}
               className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
                 isSignalementsActive 
-                  ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-md' 
-                  : 'text-foreground hover:bg-primary/10'
+                  ? 'bg-accent text-primary font-semibold shadow-sm'
+                  : 'text-muted-foreground hover:bg-accent hover:text-primary'
               }`}
             >
               <div className="flex items-center gap-3">
-                <ClipboardList className={`h-5 w-5 ${isSignalementsActive ? 'text-white' : 'text-muted-foreground'}`} />
+                <ClipboardList className={`h-5 w-5 ${isSignalementsActive ? 'text-primary' : 'text-muted-foreground'}`} />
                 <span className="font-medium">Signalements</span>
               </div>
               <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${openMenus.signalements || isSignalementsActive ? 'rotate-0' : '-rotate-90'}`} />
@@ -455,7 +457,7 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
                   className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-colors ${
                     location.pathname === "/superadmin/signalements" && location.search === "?filter=pending"
                       ? 'bg-primary/20 text-primary font-semibold border-l-2 border-primary'
-                      : 'text-foreground hover:bg-primary/10'
+                      : 'text-muted-foreground hover:bg-accent hover:text-primary'
                   }`}
                 >
                   <Clock className="w-4 h-4" />
@@ -469,7 +471,7 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
                   className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-colors ${
                     location.pathname === "/superadmin/signalements" && location.search === "?filter=validated"
                       ? 'bg-primary/20 text-primary font-semibold border-l-2 border-primary'
-                      : 'text-foreground hover:bg-primary/10'
+                      : 'text-muted-foreground hover:bg-accent hover:text-primary'
                   }`}
                 >
                   <CheckCircle className="w-4 h-4" />
@@ -483,7 +485,7 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
                   className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-colors ${
                     location.pathname === "/superadmin/signalements" && location.search === "?filter=rejected"
                       ? 'bg-primary/20 text-primary font-semibold border-l-2 border-primary'
-                      : 'text-foreground hover:bg-primary/10'
+                      : 'text-muted-foreground hover:bg-accent hover:text-primary'
                   }`}
                 >
                   <XCircle className="w-4 h-4" />
@@ -499,16 +501,16 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
               onClick={() => toggleMenu('agences')}
               className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
                 isAgencesActive 
-                  ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-md' 
-                  : 'text-foreground hover:bg-primary/10'
+                  ? 'bg-accent text-primary font-semibold shadow-sm'
+                  : 'text-muted-foreground hover:bg-accent hover:text-primary'
               }`}
             >
               <div className="flex items-center gap-3 flex-1">
-                <UserCheck className={`h-5 w-5 ${isAgencesActive ? 'text-white' : 'text-muted-foreground'}`} />
+                <UserCheck className={`h-5 w-5 ${isAgencesActive ? 'text-primary' : 'text-muted-foreground'}`} />
                 <span className="font-medium">Agence</span>
                 {stats?.directorRequests !== undefined && stats.directorRequests > 0 && (
                   <span className={`px-2 py-1 rounded-full text-xs font-bold ${
-                    isAgencesActive ? 'bg-white text-primary' : 'bg-primary text-white'
+                    isAgencesActive ? 'bg-primary text-white' : 'bg-primary/10 text-primary'
                   }`}>
                     {stats.directorRequests}
                   </span>
@@ -530,7 +532,7 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
                   className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-colors ${
                     location.search === "?filter=pending"
                       ? 'bg-primary/20 text-primary font-semibold border-l-2 border-primary'
-                      : 'text-foreground hover:bg-primary/10'
+                      : 'text-muted-foreground hover:bg-accent hover:text-primary'
                   }`}
                 >
                   <Clock className="w-4 h-4" />
@@ -544,7 +546,7 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
                   className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-colors ${
                     location.search === "?filter=validated"
                       ? 'bg-primary/20 text-primary font-semibold border-l-2 border-primary'
-                      : 'text-foreground hover:bg-primary/10'
+                      : 'text-muted-foreground hover:bg-accent hover:text-primary'
                   }`}
                 >
                   <CheckCircle className="w-4 h-4" />
@@ -558,7 +560,7 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
                   className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-colors ${
                     location.search === "?filter=rejected"
                       ? 'bg-primary/20 text-primary font-semibold border-l-2 border-primary'
-                      : 'text-foreground hover:bg-primary/10'
+                      : 'text-muted-foreground hover:bg-accent hover:text-primary'
                   }`}
                 >
                   <XCircle className="w-4 h-4" />
@@ -576,12 +578,12 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
             }}
             className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
               location.pathname === "/superadmin/utilisateurs"
-                ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-md' 
-                : 'text-foreground hover:bg-primary/10'
+                ? 'bg-accent text-primary font-semibold shadow-sm'
+                : 'text-muted-foreground hover:bg-accent hover:text-primary'
             }`}
           >
             <div className="flex items-center gap-3">
-              <Users className={`h-5 w-5 ${location.pathname === "/superadmin/utilisateurs" ? 'text-white' : 'text-muted-foreground'}`} />
+              <Users className={`h-5 w-5 ${location.pathname === "/superadmin/utilisateurs" ? 'text-primary' : 'text-muted-foreground'}`} />
               <span className="font-medium">Utilisateurs</span>
             </div>
           </button>
@@ -594,12 +596,12 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
             }}
             className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
               location.pathname === "/superadmin/statistiques"
-                ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-md' 
-                : 'text-foreground hover:bg-primary/10'
+                ? 'bg-accent text-primary font-semibold shadow-sm'
+                : 'text-muted-foreground hover:bg-accent hover:text-primary'
             }`}
           >
             <div className="flex items-center gap-3">
-              <BarChart3 className={`h-5 w-5 ${location.pathname === "/superadmin/statistiques" ? 'text-white' : 'text-muted-foreground'}`} />
+              <BarChart3 className={`h-5 w-5 ${location.pathname === "/superadmin/statistiques" ? 'text-primary' : 'text-muted-foreground'}`} />
               <span className="font-medium">Statistiques</span>
             </div>
           </button>
@@ -612,25 +614,26 @@ export function Sidebar({ isOpen, onClose, stats }: SidebarProps) {
             }}
             className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
               location.pathname === "/superadmin/parametres"
-                ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-md' 
-                : 'text-foreground hover:bg-primary/10'
+                ? 'bg-accent text-primary font-semibold shadow-sm'
+                : 'text-muted-foreground hover:bg-accent hover:text-primary'
             }`}
           >
             <div className="flex items-center gap-3">
-              <Settings className={`h-5 w-5 ${location.pathname === "/superadmin/parametres" ? 'text-white' : 'text-muted-foreground'}`} />
+              <Settings className={`h-5 w-5 ${location.pathname === "/superadmin/parametres" ? 'text-primary' : 'text-muted-foreground'}`} />
               <span className="font-medium">Paramètres</span>
             </div>
           </button>
         </nav>
 
         {/* Logout */}
-        <div className="p-4 border-t border-primary/20">
+        <div className="flex items-center gap-2 border-t border-border/70 p-4">
+          <ThemeToggle className="h-10 w-10" />
           <Button
             onClick={() => setShowLogoutDialog(true)}
             variant="outline"
-            className="w-full gap-2 border-destructive/30 text-destructive hover:bg-destructive/10"
+            className="w-full gap-2 rounded-full border-destructive/30 text-destructive hover:bg-destructive/10"
           >
-            <LogOut className="h-4 w-4" />
+            <LogOut className="h-4 w-4" aria-hidden="true" />
             Déconnexion
           </Button>
         </div>

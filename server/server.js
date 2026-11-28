@@ -151,15 +151,32 @@ app.post('/auth/signup', async (req, res) => {
 
     await connection.release();
 
+    // Envoyer l'email de bienvenue avec les identifiants
+    try {
+      const prenom = full_name ? full_name.split(' ')[0] : '';
+      const nom = full_name ? full_name.split(' ').slice(1).join(' ') : '';
+      await emailService.sendCitizenWelcome({
+        to: email,
+        prenom,
+        nom,
+        email,
+        password,
+      });
+      console.log('✅ Email de bienvenue envoyé à:', email);
+    } catch (emailError) {
+      console.error('⚠️ Email de bienvenue non envoyé:', emailError.message);
+      // On ne bloque pas l'inscription si l'email échoue
+    }
+
     res.status(201).json({
       success: true,
-      message: 'Compte crÃ©Ã© avec succÃ¨s',
+      message: 'Compte créé avec succès',
       token: token,
       user: {
         id: userId,
         email: email,
         full_name: full_name,
-        role: 'citizen'  // âœ… Inclure dans la rÃ©ponse aussi
+        role: 'citizen'  // ✅ Inclure dans la réponse aussi
       }
     });
 

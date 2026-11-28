@@ -35,6 +35,8 @@ interface Report {
   created_at: string;
   reporter_name?: string;
   image_url?: string;
+  citizen_confirmed?: number | boolean | null;
+  rejection_reason?: string | null;
 }
 
 export default function SuperAdminSignalements() {
@@ -44,7 +46,7 @@ export default function SuperAdminSignalements() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<"pending" | "validated" | "rejected">("pending");
+  const [filter, setFilter] = useState<"pending" | "validated" | "rejected" | "citizen_confirmed">("pending");
   const [dropdownOpen, setDropdownOpen] = useState(false);
   
   // Rejection modal state
@@ -57,6 +59,7 @@ export default function SuperAdminSignalements() {
     { key: "pending", label: "En attente" },
     { key: "validated", label: "Validés" },
     { key: "rejected", label: "Rejetés" },
+    { key: "citizen_confirmed", label: "Confirmés citoyens" },
   ];
 
   useEffect(() => {
@@ -64,14 +67,13 @@ export default function SuperAdminSignalements() {
       navigate("/superadmin");
       return;
     }
-
     loadReports();
   }, [token, navigate]);
 
   useEffect(() => {
-    const filterParam = searchParams.get("filter");
-    if (filterParam === "pending" || filterParam === "validated" || filterParam === "rejected") {
-      setFilter(filterParam as "pending" | "validated" | "rejected");
+    const filterValue = searchParams.get("filter");
+    if (filterValue === "pending" || filterValue === "validated" || filterValue === "rejected" || filterValue === "citizen_confirmed") {
+      setFilter(filterValue as "pending" | "validated" | "rejected" | "citizen_confirmed");
     }
   }, [searchParams]);
 
@@ -79,7 +81,6 @@ export default function SuperAdminSignalements() {
     if (!token) return;
     
     try {
-      console.log("TOKEN UTILISÉ:", token);
       const response = await fetch("http://localhost:3001/reports", {
         headers: {
           "Authorization": `Bearer ${token}`,
@@ -125,7 +126,7 @@ export default function SuperAdminSignalements() {
       console.log("✅ RESPONSE STATUS:", response.status);
 
       if (response.ok) {
-        toast.success("✅ Signalement confirmé !");
+        toast.success("Signalement confirmé");
         console.log("🔄 RELOAD REPORTS...");
         loadReports();
       } else {
@@ -163,7 +164,7 @@ export default function SuperAdminSignalements() {
       console.log("✅ RESPONSE STATUS:", response.status);
 
       if (response.ok) {
-        toast.success("❌ Signalement rejeté avec motif");
+        toast.success("Signalement rejeté avec motif");
         console.log("🔄 RELOAD REPORTS...");
         loadReports();
       } else {
@@ -245,6 +246,12 @@ export default function SuperAdminSignalements() {
         result = reports.filter(r => r.status === "rejected");
         console.log("🔍 Filtre 'rejected' - Trouvé:", result.length);
         break;
+      case "citizen_confirmed":
+        result = reports.filter(r => 
+          r.status === "resolved" && (r.citizen_confirmed === 1 || r.citizen_confirmed === true)
+        );
+        console.log("🔍 Filtre 'citizen_confirmed' - Trouvé:", result.length);
+        break;
       default:
         result = reports.filter(r => 
           r.status === "reported" || r.status === "pending"
@@ -258,15 +265,15 @@ export default function SuperAdminSignalements() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "reported":
-        return <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">📋 En attente</Badge>;
+        return <Badge variant="outline" className="rounded-full border-warning/25 bg-warning/10 text-warning">En attente</Badge>;
       case "confirmed":
-        return <Badge className="bg-green-500 text-white">✅ Confirmé</Badge>;
+        return <Badge variant="outline" className="rounded-full border-success/25 bg-success/10 text-success">Confirmé</Badge>;
       case "rejected":
-        return <Badge variant="destructive">❌ Rejeté</Badge>;
+        return <Badge variant="outline" className="rounded-full border-destructive/25 bg-destructive/10 text-destructive">Rejeté</Badge>;
       case "in_progress":
-        return <Badge className="bg-blue-500 text-white">🔧 En cours</Badge>;
+        return <Badge variant="outline" className="rounded-full border-info/25 bg-info/10 text-info">En cours</Badge>;
       case "resolved":
-        return <Badge className="bg-emerald-500 text-white">✅ Résolu</Badge>;
+        return <Badge variant="outline" className="rounded-full border-success/25 bg-success/10 text-success">Résolu</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
@@ -294,7 +301,7 @@ export default function SuperAdminSignalements() {
         <div className="flex-shrink-0">
           <SuperAdminHeader
             title="Gestion des Signalements"
-            icon={<Shield className="h-6 w-6 text-white" />}
+            icon={<Shield className="h-6 w-6 text-primary" />}
             showBackButton
             onBack={() => navigate("/superadmin/dashboard")}
             onMenuClick={() => setSidebarOpen(true)}
@@ -444,9 +451,21 @@ export default function SuperAdminSignalements() {
                           <span className="px-3 py-1 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-800">
                             En attente
                           </span>
-                        ) : report.status === 'confirmed' || report.status === 'validated' || report.status === 'resolved' ? (
+                        ) : report.status === 'confirmed' ? (
                           <span className="px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">
                             Validé
+                          </span>
+                        ) : report.status === 'resolved' && (report.citizen_confirmed === 1 || report.citizen_confirmed === true) ? (
+                          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-600 text-white">
+                            Résolu (confirmé)
+                          </span>
+                        ) : report.status === 'resolved' ? (
+                          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                            Résolu
+                          </span>
+                        ) : report.status === 'in_progress' ? (
+                          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
+                            En cours
                           </span>
                         ) : report.status === 'rejected' ? (
                           <span className="px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800">

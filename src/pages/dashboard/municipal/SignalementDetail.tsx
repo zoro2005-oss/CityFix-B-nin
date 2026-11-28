@@ -9,7 +9,7 @@ import { ScrollReveal } from "@/components/animations/ScrollReveal";
 import { CATEGORY_ICONS, CATEGORY_LABELS } from "@/types/report";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
-import { ArrowLeft, MapPin, Calendar, User, FileText, Loader2, CheckCircle, Clock } from "lucide-react";
+import { ArrowLeft, MapPin, Calendar, User, FileText, Loader2, CheckCircle, Clock, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 
 interface ReportDetail {
@@ -30,6 +30,8 @@ interface ReportDetail {
   votesCount?: number;
   commentsCount?: number;
   assignedTo?: string | null;
+  rejectionReason?: string | null;
+  citizenConfirmed?: boolean | null;
 }
 
 interface SignalementDetailProps {
@@ -433,6 +435,37 @@ export default function SignalementDetail({ embeddedId, onBack }: SignalementDet
                   <div className="sm:col-span-2 flex items-center justify-center p-4 bg-emerald-50 border border-emerald-200 rounded-lg">
                     <CheckCircle className="h-6 w-6 text-emerald-600 mr-2" />
                     <span className="text-emerald-700 font-semibold">Signalement résolu ✅</span>
+                  </div>
+                )}
+
+                {/* ⚠️ Signalement rejeté par le citoyen — motif visible par l'admin */}
+                {report.status === 'rejected' && report.rejectionReason && (
+                  <div className="sm:col-span-2">
+                    <div className="p-4 bg-red-50 border-l-4 border-red-500 rounded-r-lg">
+                      <div className="flex items-start gap-3">
+                        <AlertTriangle className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
+                        <div className="flex-1">
+                          <h4 className="font-semibold text-red-900 mb-1">
+                            ⚠️ Contesté par le citoyen
+                          </h4>
+                          <p className="text-red-800 text-sm leading-relaxed">
+                            {report.rejectionReason}
+                          </p>
+                          <p className="text-red-600 text-xs mt-2">
+                            Le citoyen a vérifié sur le terrain et indique que le problème n'est pas résolu. Veuillez reprendre le traitement.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    {/* Bouton pour reprendre en charge */}
+                    <Button
+                      onClick={() => handleStatusChange('confirmed')}
+                      disabled={updating}
+                      className="w-full mt-3 bg-amber-500 hover:bg-amber-600 text-white"
+                    >
+                      {updating ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                      🔄 Reprendre le traitement
+                    </Button>
                   </div>
                 )}
 

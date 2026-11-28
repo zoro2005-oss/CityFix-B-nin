@@ -55,7 +55,7 @@ export default function SuperAdminParametres() {
   }
 
   const handleSaveSettings = () => {
-    toast.success("✅ Paramètres enregistrés avec succès !");
+    toast.success("Paramètres enregistrés avec succès");
   };
 
   const handleClearCache = () => {
@@ -84,7 +84,7 @@ export default function SuperAdminParametres() {
         <div className="flex-shrink-0">
           <SuperAdminHeader
             title="Paramètres"
-            icon={<Settings className="h-6 w-6 text-white" />}
+            icon={<Settings className="h-6 w-6 text-primary" />}
             showBackButton
             onMenuClick={() => setSidebarOpen(true)}
             onLogout={handleLogout}
@@ -95,7 +95,7 @@ export default function SuperAdminParametres() {
         <main className="flex-1 overflow-y-auto container mx-auto px-4 py-4 pt-0">
           <div className="space-y-6">
             {/* Notifications */}
-            <Card className="shadow-lg border-primary/20">
+            <Card className="cf-card">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Bell className="h-5 w-5 text-primary" />

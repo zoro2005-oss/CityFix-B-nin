@@ -1,23 +1,30 @@
 import { useState, useEffect } from "react";
 import { Layout } from "@/components/layout/Layout";
-import { MunicipalBottomNav } from "@/components/layout/MunicipalBottomNav";
 import { StatsCards } from "@/components/reports/StatsCards";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/reports/StatusBadge";
+import { ReportCard } from "@/components/reports/ReportCard";
+import { HeroBanner } from "@/components/design/HeroBanner";
+import { SectionHeading } from "@/components/design/SectionHeading";
+import { ActivityList, type ActivityItem } from "@/components/design/ActivityList";
+import { CTASection } from "@/components/design/CTASection";
+import { CategoryIcon } from "@/components/design/CategoryIcon";
 import { MobileMenuSheet } from "@/components/dashboard/MobileMenuSheet";
 import { MunicipalMobileMenuSheet } from "@/components/dashboard/MunicipalMobileMenuSheet";
 import { useMobileMenu } from "@/contexts/MobileMenuContext";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "@/components/animations/ScrollReveal";
-import { CATEGORY_LABELS, CATEGORY_ICONS, ReportCategory, STATUS_LABELS } from "@/types/report";
+import { CATEGORY_LABELS, CATEGORY_ICONS, type Report, type ReportCategory, STATUS_LABELS } from "@/types/report";
 import { useReports } from "@/hooks/useReports";
 import { useCitizenAuth } from "@/hooks/useCitizenAuth";
 import { api } from "@/integrations/api/client";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
-import { Loader2, Users, Clock, CheckCircle, XCircle, UserX, Building2, AlertCircle, FileText, User, Settings, HelpCircle, Home, BarChart3, Briefcase } from "lucide-react";
+import { Loader2, Users, Clock, CheckCircle, XCircle, UserX, Building2, AlertCircle, FileText, User, Settings, HelpCircle, Home, BarChart3, Briefcase, MapPin, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
-import { useNavigate, useLocation, useParams } from "react-router-dom";
+import { formatDistanceToNow } from "date-fns";
+import { fr } from "date-fns/locale";
+import { useNavigate, useLocation } from "react-router-dom";
 import MesSignalements from "./dashboard/MesSignalements";
 import MonProfil from "./dashboard/MonProfil";
 import Parametres from "./dashboard/Parametres";
@@ -107,8 +114,22 @@ export default function Dashboard() {
   useEffect(() => {
     if (location.state?.tab) {
       setMunicipalActiveTab(location.state.tab as MunicipalAdminTab);
+      if (["profile", "settings", "help", "reports"].includes(location.state.tab)) {
+        setActiveTab(location.state.tab as DashboardTab);
+      }
     }
   }, [location.state]);
+
+  // Synchroniser municipalActiveTab avec l'URL courante
+  useEffect(() => {
+    if (location.pathname === '/dashboard/signalements-zone') {
+      setMunicipalActiveTab('reports');
+    } else if (location.pathname.match(/\/dashboard\/signalement\/[^/]+$/)) {
+      setMunicipalActiveTab('reports');
+    } else if (location.pathname === '/dashboard') {
+      // ne pas écraser si déjà sur un tab
+    }
+  }, [location.pathname]);
 
   // Afficher un loader tant que le profil n'est pas chargé
   if (authLoading || !userRole) {
@@ -132,14 +153,31 @@ export default function Dashboard() {
     { id: 'help' as DashboardTab, label: 'Aide & Support', icon: HelpCircle },
   ] as const;
 
+  const recentReports = [...reports]
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .slice(0, 6);
+  const heroImages = reports
+    .filter((report) => Boolean(report.imageUrl))
+    .slice(0, 3)
+    .map((report) => report.imageUrl as string);
+  const activityItems: ActivityItem[] = reports.slice(0, 5).map((report) => {
+    const value = formatDistanceToNow(new Date(report.createdAt), { addSuffix: true, locale: fr });
+    return {
+      id: report.id,
+      title: report.title,
+      detail: `${STATUS_LABELS[report.status]} · ${report.city}`,
+      time: value.charAt(0).toUpperCase() + value.slice(1),
+    };
+  });
+
   const handleApproveRequest = async (requestId: string) => {
     if (!token) return;
     try {
       await api.approveDirectorRequest(token, requestId);
       toast.success("Demande approuvée");
       loadDirectorRequests();
-    } catch (error: any) {
-      toast.error(error.message || "Erreur lors de l'approbation");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Erreur lors de l'approbation");
     }
   };
 
@@ -149,8 +187,8 @@ export default function Dashboard() {
       await api.rejectDirectorRequest(token, requestId);
       toast.success("Demande rejetée");
       loadDirectorRequests();
-    } catch (error: any) {
-      toast.error(error.message || "Erreur lors du rejet");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Erreur lors du rejet");
     }
   };
 
@@ -159,8 +197,8 @@ export default function Dashboard() {
     try {
       await api.updateReportStatus(token, reportId, status);
       toast.success("Statut mis à jour");
-    } catch (error: any) {
-      toast.error(error.message || "Erreur lors de la mise à jour");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Erreur lors de la mise à jour");
     }
   };
 
@@ -176,22 +214,76 @@ export default function Dashboard() {
       switch (activeTab) {
         case 'overview':
           return (
-            <>
-              <ScrollReveal className="mb-8">
-                <h1 className="font-display text-3xl font-bold">Vue d'ensemble</h1>
-                <p className="text-muted-foreground">Bienvenue sur votre espace personnel</p>
-              </ScrollReveal>
-              <ScrollReveal delay={0.1} className="mb-8">
+            <ScrollReveal className="space-y-8">
+              <HeroBanner
+                title={<>Améliorons nos villes, <span className="text-primary">conjointement</span></>}
+                subtitle="Signalez un problème, suivez son traitement et contribuez à une ville plus propre au Bénin."
+                primaryLabel="Signaler un problème"
+                primaryTo="/signaler"
+                secondaryLabel="Voir la carte"
+                secondaryTo="/carte"
+                images={heroImages}
+              />
+
+              <section aria-labelledby="stats-title">
+                <h2 id="stats-title" className="sr-only">Statistiques de la plateforme</h2>
                 <StatsCards />
-              </ScrollReveal>
-              {isLoading ? (
-                <div className="flex items-center justify-center py-20">
-                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                </div>
-              ) : (
-                <DashboardCharts reports={reports} />
-              )}
-            </>
+              </section>
+
+              <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+                <section>
+                  <SectionHeading
+                    title="Signalements récents"
+                    subtitle="Les derniers signalements remontés par la communauté"
+                    action={
+                      <Button variant="ghost" size="sm" className="rounded-full gap-2" onClick={() => navigate('/signalements')}>
+                        Voir tout <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    }
+                  />
+                  {isLoading ? (
+                    <div className="flex items-center justify-center py-16">
+                      <Loader2 className="h-8 w-8 animate-spin text-primary" aria-label="Chargement des signalements" />
+                    </div>
+                  ) : recentReports.length > 0 ? (
+                    <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                      {recentReports.map((report) => <ReportCard key={report.id} report={report} />)}
+                    </div>
+                  ) : (
+                    <p className="cf-card p-8 text-center text-sm text-muted-foreground">Aucun signalement pour le moment.</p>
+                  )}
+                </section>
+
+                <aside className="space-y-6">
+                  <div className="cf-card overflow-hidden bg-gradient-to-br from-primary to-secondary p-6 text-white">
+                    <MapPin className="h-7 w-7" aria-hidden="true" />
+                    <h3 className="mt-4 text-lg font-bold">Signaler facilement depuis votre position</h3>
+                    <p className="mt-2 text-sm text-white/80">
+                      Une photo, une description et votre position suffisent pour alerter votre mairie.
+                    </p>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="mt-5 rounded-full"
+                      onClick={() => navigate('/signaler')}
+                    >
+                      Faire un signalement
+                    </Button>
+                  </div>
+
+                  <div className="cf-card p-6">
+                    <h3 className="cf-section-title text-lg">Activité récente</h3>
+                    <div className="mt-5">
+                      <ActivityList items={activityItems} />
+                    </div>
+                  </div>
+                </aside>
+              </div>
+
+              <CTASection />
+
+              {!isLoading && <DashboardCharts reports={reports} />}
+            </ScrollReveal>
           );
         case 'reports':
           return <MesSignalements showLayout={false} />;
@@ -207,51 +299,18 @@ export default function Dashboard() {
     };
 
     return (
-      <Layout>
-        <div className="flex h-[calc(100vh-4rem)] overflow-hidden">
-          {/* Sidebar gauche - FIXE */}
-          <aside className="w-64 bg-card border-r hidden md:flex flex-col flex-shrink-0 overflow-y-auto">
-            <div className="p-6 space-y-4">
-              <div>
-                <h3 className="text-sm font-medium text-muted-foreground mb-3">Navigation</h3>
-                <nav className="space-y-1">
-                  {dashboardMenu.map((item) => (
-                    <Button
-                      key={item.id}
-                      variant={activeTab === item.id ? 'default' : 'ghost'}
-                      className="w-full justify-start gap-2"
-                      onClick={() => setActiveTab(item.id)}
-                    >
-                      <item.icon className="h-4 w-4" />
-                      {item.label}
-                    </Button>
-                  ))}
-                </nav>
-              </div>
-              
-              {/* Résumé rapide */}
-              <div className="pt-4 border-t space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground">Signalements</span>
-                  <Badge variant="secondary">{reports.length}</Badge>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground">Statut</span>
-                  <Badge variant="outline">Citoyen</Badge>
-                </div>
-              </div>
-            </div>
-          </aside>
-
-          {/* Contenu principal - SCROLLABLE */}
-          <main className="flex-1 overflow-y-auto p-6 md:p-8">
-            <div className="max-w-5xl mx-auto space-y-6">
-              {renderContent()}
-            </div>
-          </main>
+      <Layout
+        sidebarItems={dashboardMenu.map((item) => ({
+          id: item.id,
+          label: item.label,
+          icon: item.icon,
+          active: activeTab === item.id,
+          onClick: () => setActiveTab(item.id),
+        }))}
+      >
+        <div className="container py-8">
+          {renderContent()}
         </div>
-
-        {/* Menu mobile Sheet */}
         <MobileMenuSheet
           dashboardMenu={dashboardMenu}
           activeTab={activeTab}
@@ -281,9 +340,14 @@ export default function Dashboard() {
         return (
           <SignalementDetail 
             embeddedId={reportId} 
-            onBack={() => navigate('/dashboard/signalements-zone')}
+            onBack={() => navigate('/dashboard')}
           />
         );
+      }
+
+      // Vérifier si on est sur /dashboard/signalements-zone
+      if (location.pathname === '/dashboard/signalements-zone') {
+        return <SignalementsZone />;
       }
 
       switch (municipalActiveTab) {
@@ -311,61 +375,23 @@ export default function Dashboard() {
     };
 
     return (
-      <>
-        <Layout>
-          <div className="flex h-[calc(100vh-4rem)] overflow-hidden">
-            {/* Sidebar gauche - FIXE */}
-            <aside className="w-64 bg-card border-r hidden md:flex flex-col flex-shrink-0 overflow-y-auto">
-            <div className="p-6 space-y-4">
-              <div>
-                <h3 className="text-sm font-medium text-muted-foreground mb-3">Navigation</h3>
-                <nav className="space-y-1">
-                  {municipalMenu.map((item) => (
-                    <Button
-                      key={item.id}
-                      variant={municipalActiveTab === item.id ? 'default' : 'ghost'}
-                      className="w-full justify-start gap-2"
-                      onClick={() => setMunicipalActiveTab(item.id)}
-                    >
-                      <item.icon className="h-4 w-4" />
-                      {item.label}
-                    </Button>
-                  ))}
-                </nav>
-              </div>
-              
-              {/* Résumé rapide */}
-              <div className="pt-4 border-t space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground">Zone</span>
-                  <Badge variant="outline">{adminStats?.city || 'Non assignée'}</Badge>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground flex items-center gap-2">
-                    <Briefcase className="h-3 w-3" />
-                    Catégorie
-                  </span>
-                  <Badge variant="outline" className="bg-violet-100 text-violet-700 border-violet-200 hover:bg-violet-100">
-                    {user?.category ? CATEGORY_LABELS[user.category as ReportCategory] : 'Non définie'}
-                  </Badge>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground">Statut</span>
-                  <Badge variant="secondary">Admin Municipal</Badge>
-                </div>
-              </div>
-            </div>
-          </aside>
-
-          {/* Contenu principal - SCROLLABLE */}
-          <main className="flex-1 overflow-y-auto p-6 md:p-8 pb-20 md:pb-8">
-            <div className="max-w-5xl mx-auto space-y-6">
-              {renderMunicipalContent()}
-            </div>
-          </main>
+      <Layout
+        municipalActiveTab={getMunicipalTabForLayout()}
+        municipalOnTabChange={(tab) => setMunicipalActiveTab(tab as MunicipalAdminTab)}
+        sidebarItems={municipalMenu.map((item) => ({
+          id: item.id,
+          label: item.label,
+          icon: item.icon,
+          active: municipalActiveTab === item.id,
+          onClick: () => {
+            setMunicipalActiveTab(item.id);
+            navigate(item.id === 'reports' || item.id === 'zone' ? '/dashboard/signalements-zone' : '/dashboard');
+          },
+        }))}
+      >
+        <div className="container py-8">
+          {renderMunicipalContent()}
         </div>
-
-        {/* Menu mobile Sheet */}
         <MunicipalMobileMenuSheet
           municipalMenu={municipalMenu}
           activeTab={municipalActiveTab}
@@ -374,12 +400,7 @@ export default function Dashboard() {
           city={adminStats?.city}
           category={user?.category ? CATEGORY_LABELS[user.category as ReportCategory] : undefined}
         />
-        </Layout>
-        <MunicipalBottomNav
-          activeTab={getMunicipalTabForLayout() as 'overview' | 'zone' | 'reports'}
-          onTabChange={(tab) => setMunicipalActiveTab(tab as MunicipalAdminTab)}
-        />
-      </>
+      </Layout>
     );
   }
 
@@ -451,7 +472,7 @@ export default function Dashboard() {
 }
 
 // Composant pour les graphiques
-function DashboardCharts({ reports }: { reports: any[] }) {
+function DashboardCharts({ reports }: { reports: Report[] }) {
   const categoryData = Object.entries(
     reports.reduce((acc, r) => {
       acc[r.category] = (acc[r.category] || 0) + 1;
@@ -459,7 +480,6 @@ function DashboardCharts({ reports }: { reports: any[] }) {
     }, {} as Record<string, number>)
   ).map(([key, value]) => ({
     name: CATEGORY_LABELS[key as ReportCategory],
-    icon: CATEGORY_ICONS[key as ReportCategory],
     count: value,
   }));
 
@@ -469,18 +489,18 @@ function DashboardCharts({ reports }: { reports: any[] }) {
   }, {} as Record<string, number>);
 
   const statusData = [
-    { name: "En attente de validation", value: (statusCounts["reported"] || 0) + (statusCounts["pending"] || 0) + (statusCounts["in_progress"] || 0), color: "hsl(38, 92%, 50%)" },
-    { name: "Validé", value: statusCounts["confirmed"] || 0, color: "hsl(155, 45%, 28%)" },
-    { name: "Résolu", value: statusCounts["resolved"] || 0, color: "hsl(155, 65%, 38%)" },
-    { name: "Rejeté", value: statusCounts["rejected"] || 0, color: "hsl(0, 72%, 51%)" },
+    { name: "En attente de validation", value: (statusCounts["reported"] || 0) + (statusCounts["pending"] || 0) + (statusCounts["in_progress"] || 0), color: "hsl(var(--warning))" },
+    { name: "Validé", value: statusCounts["confirmed"] || 0, color: "hsl(var(--success))" },
+    { name: "Résolu", value: statusCounts["resolved"] || 0, color: "hsl(var(--primary))" },
+    { name: "Rejeté", value: statusCounts["rejected"] || 0, color: "hsl(var(--destructive))" },
   ].filter(s => s.value > 0);
 
   return (
     <>
       <StaggerContainer className="mb-8 grid gap-6 lg:grid-cols-2" staggerDelay={0.15}>
         <StaggerItem>
-          <Card>
-            <CardHeader><CardTitle className="font-display">Signalements par catégorie</CardTitle></CardHeader>
+          <Card className="cf-card">
+            <CardHeader><CardTitle>Signalements par catégorie</CardTitle></CardHeader>
             <CardContent>
               {categoryData.length > 0 ? (
                 <ResponsiveContainer width="100%" height={300}>
@@ -500,8 +520,8 @@ function DashboardCharts({ reports }: { reports: any[] }) {
         </StaggerItem>
 
         <StaggerItem>
-          <Card>
-            <CardHeader><CardTitle className="font-display">Répartition par statut</CardTitle></CardHeader>
+          <Card className="cf-card">
+            <CardHeader><CardTitle>Répartition par statut</CardTitle></CardHeader>
             <CardContent>
               {statusData.length > 0 ? (
                 <ResponsiveContainer width="100%" height={300}>
@@ -520,41 +540,6 @@ function DashboardCharts({ reports }: { reports: any[] }) {
         </StaggerItem>
       </StaggerContainer>
 
-      <ScrollReveal delay={0.3}>
-        <Card>
-          <CardHeader><CardTitle className="font-display">Signalements récents</CardTitle></CardHeader>
-          <CardContent>
-            {reports.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b text-left text-muted-foreground">
-                      <th className="pb-3 font-medium">Problème</th>
-                      <th className="pb-3 font-medium">Catégorie</th>
-                      <th className="pb-3 font-medium">Ville</th>
-                      <th className="pb-3 font-medium">Statut</th>
-                      <th className="pb-3 font-medium text-right">Votes</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {reports.slice(0, 10).map((r, index) => (
-                      <tr key={r.id} className="border-b last:border-0" style={{ animationDelay: `${index * 0.05}s` }}>
-                        <td className="py-3 font-medium">{r.title}</td>
-                        <td className="py-3">{CATEGORY_ICONS[r.category]} {CATEGORY_LABELS[r.category]}</td>
-                        <td className="py-3">{r.city}</td>
-                        <td className="py-3"><StatusBadge status={r.status} /></td>
-                        <td className="py-3 text-right font-medium">{r.votes}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p className="text-center text-muted-foreground py-12">Aucun signalement pour le moment</p>
-            )}
-          </CardContent>
-        </Card>
-      </ScrollReveal>
     </>
   );
 }

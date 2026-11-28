@@ -122,6 +122,8 @@ router.get('/reports', authenticateToken, requireMunicipalAdmin, async (req, res
         r.updated_at as updatedAt,
         r.user_id as userId,
         r.claimed_by as claimedBy,
+        r.rejection_reason as rejectionReason,
+        r.citizen_confirmed as citizenConfirmed,
         p.full_name as reporterName,
         p.phone as reporterPhone,
         u.email as reporterEmail
@@ -129,7 +131,10 @@ router.get('/reports', authenticateToken, requireMunicipalAdmin, async (req, res
        LEFT JOIN profiles p ON r.user_id = p.user_id
        LEFT JOIN users u ON r.user_id = u.id
        WHERE LOWER(TRIM(r.city)) = LOWER(TRIM(?))
-         AND r.status IN ('reported', 'pending', 'confirmed', 'in_progress', 'resolved')`;
+         AND (
+           r.status IN ('confirmed', 'in_progress', 'resolved')
+           OR (r.status = 'rejected' AND r.assigned_to IS NOT NULL)
+         )`;
 
       const queryParams = [adminCity];
 
@@ -319,6 +324,32 @@ router.put('/reports/:id/status', authenticateToken, requireMunicipalAdmin, asyn
           [status, userId, id]
         );
 
+        // Envoyer email au citoyen : "pris en charge"
+        try {
+          const [rows] = await connection.query(
+            `SELECT r.title, r.city, u.email, p.full_name
+             FROM reports r
+             LEFT JOIN users u ON r.user_id = u.id
+             LEFT JOIN profiles p ON r.user_id = p.user_id
+             WHERE r.id = ? LIMIT 1`,
+            [id]
+          );
+          const data = rows[0];
+          if (data?.email) {
+            const { default: emailService } = await import('../services/emailService.js');
+            const prenom = data.full_name ? data.full_name.split(' ')[0] : '';
+            await emailService.sendSignalementPrisEnCharge({
+              to: data.email,
+              prenom,
+              titreSignalement: data.title,
+              ville: data.city,
+            });
+            console.log('✅ Email prise en charge envoyé à:', data.email);
+          }
+        } catch (emailError) {
+          console.error('⚠️ Email prise en charge non envoyé:', emailError.message);
+        }
+
         console.log(`✅ Signalement ${id} pris en charge par ${userId}`);
 
         return res.json({
@@ -346,11 +377,43 @@ router.put('/reports/:id/status', authenticateToken, requireMunicipalAdmin, asyn
           });
         }
 
-        // Résoudre le signalement
+        // Générer un token unique pour le feedback citoyen
+        const { v4: uuidv4 } = await import('uuid');
+        const feedbackToken = uuidv4();
+
+        // Résoudre le signalement + stocker le feedback token
         await connection.query(
-          'UPDATE reports SET status = ?, updated_at = NOW() WHERE id = ?',
-          [status, id]
+          'UPDATE reports SET status = ?, feedback_token = ?, updated_at = NOW() WHERE id = ?',
+          [status, feedbackToken, id]
         );
+
+        // Envoyer email au citoyen avec boutons OUI / NON
+        try {
+          const [rows] = await connection.query(
+            `SELECT r.title, r.city, u.email, p.full_name
+             FROM reports r
+             LEFT JOIN users u ON r.user_id = u.id
+             LEFT JOIN profiles p ON r.user_id = p.user_id
+             WHERE r.id = ? LIMIT 1`,
+            [id]
+          );
+          const data = rows[0];
+          if (data?.email) {
+            const { default: emailService } = await import('../services/emailService.js');
+            const prenom = data.full_name ? data.full_name.split(' ')[0] : '';
+            await emailService.sendSignalementResolu({
+              to: data.email,
+              prenom,
+              titreSignalement: data.title,
+              ville: data.city,
+              reportId: id,
+              feedbackToken,
+            });
+            console.log('✅ Email résolu envoyé à:', data.email);
+          }
+        } catch (emailError) {
+          console.error('⚠️ Email résolu non envoyé:', emailError.message);
+        }
 
         console.log(`✅ Signalement ${id} marqué comme résolu par ${userId}`);
 
@@ -430,6 +493,168 @@ router.put('/reports/:id/status', authenticateToken, requireMunicipalAdmin, asyn
       error: 'Erreur serveur',
       code: 'SERVER_ERROR'
     });
+  }
+});
+
+/**
+ * POST /dashboard/reports/:id/citizen-feedback
+ * 
+ * Reçoit le retour du citoyen après résolution (OUI ou NON)
+ * - OUI : le signalement reste résolu (confirmed_by_citizen = true)
+ * - NON : le statut repasse à rejected + motif stocké + email à l'admin
+ * 
+ * Sécurité : token unique généré à la résolution (pas besoin de JWT)
+ */
+router.post('/reports/:id/citizen-feedback', async (req, res) => {
+  const { id } = req.params;
+  const { reponse, motif, token } = req.body;
+
+  if (!token) {
+    return res.status(400).json({ error: 'Token requis' });
+  }
+
+  if (!reponse || !['oui', 'non'].includes(reponse)) {
+    return res.status(400).json({ error: 'Réponse invalide (oui ou non)' });
+  }
+
+  const connection = await pool.getConnection();
+
+  try {
+    // Vérifier le token et récupérer le signalement
+    const [rows] = await connection.query(
+      `SELECT r.id, r.title, r.city, r.status, r.feedback_token, r.assigned_to,
+              u.email as citoyen_email, p.full_name as citoyen_nom,
+              r.user_id
+       FROM reports r
+       LEFT JOIN users u ON r.user_id = u.id
+       LEFT JOIN profiles p ON r.user_id = p.user_id
+       WHERE r.id = ? LIMIT 1`,
+      [id]
+    );
+
+    if (!rows.length) {
+      return res.status(404).json({ error: 'Signalement non trouvé' });
+    }
+
+    const report = rows[0];
+
+    // Vérifier le token
+    // 'dashboard' = vient du dashboard citoyen connecté (pas de token email)
+    // sinon = token email généré à la résolution
+    if (token !== 'dashboard' && report.feedback_token !== token) {
+      return res.status(403).json({ error: 'Token invalide ou expiré' });
+    }
+
+    // Vérifier que le signalement est bien en statut resolved
+    if (report.status !== 'resolved') {
+      return res.status(400).json({ error: 'Ce signalement n\'est pas en attente de confirmation' });
+    }
+
+    if (reponse === 'oui') {
+      // ✅ Citoyen confirme : signalement reste résolu, on marque citizen_confirmed
+      await connection.query(
+        'UPDATE reports SET citizen_confirmed = TRUE, feedback_token = NULL, updated_at = NOW() WHERE id = ?',
+        [id]
+      );
+
+      console.log(`✅ Citoyen a confirmé la résolution du signalement ${id}`);
+
+      return res.json({
+        success: true,
+        message: 'Merci pour votre confirmation ! Le signalement est bien résolu.',
+        status: 'resolved'
+      });
+    }
+
+    if (reponse === 'non') {
+      if (!motif || !motif.trim()) {
+        return res.status(400).json({ error: 'Veuillez fournir un motif' });
+      }
+
+      // ❌ Citoyen conteste : statut → rejected + motif stocké
+      await connection.query(
+        `UPDATE reports 
+         SET status = 'rejected', 
+             rejection_reason = ?, 
+             citizen_confirmed = FALSE,
+             feedback_token = NULL,
+             rejection_count = IFNULL(rejection_count, 0) + 1,
+             updated_at = NOW() 
+         WHERE id = ?`,
+        [motif.trim(), id]
+      );
+
+      // Récupérer l'email de l'admin municipal qui avait pris en charge
+      try {
+        if (report.assigned_to) {
+          const [adminRows] = await connection.query(
+            `SELECT u.email, p.full_name
+             FROM users u
+             LEFT JOIN profiles p ON u.id = p.user_id
+             WHERE u.id = ? LIMIT 1`,
+            [report.assigned_to]
+          );
+
+          const admin = adminRows[0];
+          if (admin?.email) {
+            const { default: emailService } = await import('../services/emailService.js');
+            const prenomAdmin = admin.full_name ? admin.full_name.split(' ')[0] : '';
+            const prenomCitoyen = report.citoyen_nom ? report.citoyen_nom.split(' ')[0] : 'Le citoyen';
+
+            await emailService.sendContestationAdmin({
+              to: admin.email,
+              prenomAdmin,
+              titreSignalement: report.title,
+              ville: report.city,
+              motifCitoyen: motif.trim(),
+              prenomCitoyen,
+              reportId: id,
+            });
+            console.log('✅ Email contestation envoyé à l\'admin:', admin.email);
+          }
+        }
+
+        // 🔔 Notifier aussi le Super Admin
+        const [superAdmins] = await connection.query(
+          `SELECT u.email, p.full_name
+           FROM users u
+           LEFT JOIN profiles p ON u.id = p.user_id
+           JOIN user_roles ur ON u.id = ur.user_id
+           WHERE ur.role = 'super_admin'
+           LIMIT 5`
+        );
+
+        if (superAdmins.length > 0) {
+          const { default: emailService } = await import('../services/emailService.js');
+          const prenomCitoyen = report.citoyen_nom ? report.citoyen_nom.split(' ')[0] : 'Un citoyen';
+          for (const sa of superAdmins) {
+            await emailService.sendContestationAdmin({
+              to: sa.email,
+              prenomAdmin: sa.full_name ? sa.full_name.split(' ')[0] : 'Super Admin',
+              titreSignalement: report.title,
+              ville: report.city,
+              motifCitoyen: motif.trim(),
+              prenomCitoyen,
+              reportId: id,
+            });
+            console.log('✅ Email contestation envoyé au Super Admin:', sa.email);
+          }
+        }
+      } catch (emailError) {
+        console.error('⚠️ Email contestation non envoyé:', emailError.message);
+      }
+
+      console.log(`❌ Citoyen a contesté la résolution du signalement ${id}. Motif: ${motif}`);
+
+      return res.json({
+        success: true,
+        message: 'Votre retour a été transmis à l\'administrateur municipal.',
+        status: 'rejected'
+      });
+    }
+
+  } finally {
+    connection.release();
   }
 });
 

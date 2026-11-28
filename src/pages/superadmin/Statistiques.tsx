@@ -88,7 +88,7 @@ export default function SuperAdminStatistiques() {
         <div className="flex-shrink-0">
           <SuperAdminHeader
             title="Statistiques"
-            icon={<TrendingUp className="h-6 w-6 text-white" />}
+            icon={<TrendingUp className="h-6 w-6 text-primary" />}
             showBackButton
             onBack={() => navigate("/superadmin/dashboard")}
             onMenuClick={() => setSidebarOpen(true)}
@@ -157,7 +157,7 @@ export default function SuperAdminStatistiques() {
           </div>
 
           {/* Statistiques détaillées */}
-          <Card className="shadow-lg border-primary/20">
+          <Card className="cf-card">
             <CardHeader>
               <CardTitle className="font-display">Répartition des Signalements</CardTitle>
             </CardHeader>

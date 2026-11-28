@@ -122,7 +122,7 @@ export default function SuperAdminSignalementDetail() {
       console.log("✅ RESPONSE STATUS:", response.status);
 
       if (response.ok) {
-        toast.success("✅ Signalement confirmé !");
+        toast.success("Signalement confirmé");
         console.log("🔄 RELOAD REPORT...");
         loadReport(token);
       } else {
@@ -168,7 +168,7 @@ export default function SuperAdminSignalementDetail() {
       console.log("✅ RESPONSE STATUS:", response.status);
 
       if (response.ok) {
-        toast.success("❌ Signalement rejeté");
+        toast.success("Signalement rejeté");
         console.log("🔄 RELOAD REPORT...");
         setRejectionReason("");
         setShowRejectionModal(false);
@@ -192,15 +192,15 @@ export default function SuperAdminSignalementDetail() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "reported":
-        return <Badge variant="secondary">📋 En attente</Badge>;
+        return <Badge variant="outline" className="rounded-full border-warning/25 bg-warning/10 text-warning">En attente</Badge>;
       case "confirmed":
-        return <Badge className="bg-green-500">✅ Confirmé</Badge>;
+        return <Badge variant="outline" className="rounded-full border-success/25 bg-success/10 text-success">Confirmé</Badge>;
       case "rejected":
-        return <Badge variant="destructive">❌ Rejeté</Badge>;
+        return <Badge variant="outline" className="rounded-full border-destructive/25 bg-destructive/10 text-destructive">Rejeté</Badge>;
       case "in_progress":
-        return <Badge className="bg-blue-500">🔧 En cours</Badge>;
+        return <Badge variant="outline" className="rounded-full border-info/25 bg-info/10 text-info">En cours</Badge>;
       case "resolved":
-        return <Badge className="bg-emerald-500">✅ Résolu</Badge>;
+        return <Badge variant="outline" className="rounded-full border-success/25 bg-success/10 text-success">Résolu</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
@@ -220,7 +220,7 @@ export default function SuperAdminSignalementDetail() {
   if (!report) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-background via-muted/30 to-accent/20 flex items-center justify-center">
-        <Card className="border-primary/20">
+        <Card className="border-border/70">
           <CardContent className="py-12 text-center text-muted-foreground">
             Signalement non trouvé
           </CardContent>
@@ -305,9 +305,9 @@ export default function SuperAdminSignalementDetail() {
                 {report.image_url && (
                   <div className="border-t pt-4">
                     <h3 className="font-semibold mb-3 flex items-center gap-2">
-                      📸 Image du signalement
+                      Image du signalement
                     </h3>
-                    <div className="rounded-lg overflow-hidden border border-primary/20">
+                    <div className="rounded-lg overflow-hidden border border-border/70">
                       <img
                         src={`${BASE_URL}/${(report.image_url || '').replace(/^\//, '')}`}
                         alt={report.title}
@@ -321,7 +321,7 @@ export default function SuperAdminSignalementDetail() {
                 {report.audio_url && (
                   <div className="border-t pt-4">
                     <h3 className="font-semibold mb-3 flex items-center gap-2">
-                      🎤 Enregistrement audio
+                      Enregistrement audio
                     </h3>
                     <div className="bg-muted/30 rounded-lg p-4">
                       <audio controls className="w-full">
@@ -367,7 +367,7 @@ export default function SuperAdminSignalementDetail() {
                       <MapPin className="h-4 w-4" />
                       Localisation sur la carte
                     </h3>
-                    <div className="rounded-lg overflow-hidden border border-primary/20">
+                    <div className="rounded-lg overflow-hidden border border-border/70">
                       <iframe
                         width="100%"
                         height="300"
@@ -461,19 +461,19 @@ export default function SuperAdminSignalementDetail() {
 
                 {report.status === "confirmed" && (
                   <p className="text-sm text-muted-foreground text-center py-4">
-                    ✅ Ce signalement a été confirmé
+                    Ce signalement a été confirmé
                   </p>
                 )}
 
                 {report.status === "rejected" && (
                   <p className="text-sm text-muted-foreground text-center py-4">
-                    ❌ Ce signalement a été rejeté
+                    Ce signalement a été rejeté
                   </p>
                 )}
 
                 {(report.status === "in_progress" || report.status === "resolved") && (
                   <p className="text-sm text-muted-foreground text-center py-4">
-                    🔧 Ce signalement est en cours de traitement
+                    Ce signalement est en cours de traitement
                   </p>
                 )}
 

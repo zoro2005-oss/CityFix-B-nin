@@ -73,6 +73,7 @@ export default function MunicipalSignalements() {
   const confirmedCount = reports.filter(r => r.status === 'confirmed').length;
   const inProgressCount = reports.filter(r => r.status === 'in_progress').length;
   const resolvedCount = reports.filter(r => r.status === 'resolved').length;
+  const rejectedCount = reports.filter(r => r.status === 'rejected').length;
   const totalCount = reports.length;
 
   const categories = Object.entries(CATEGORY_LABELS) as [ReportCategory, string][];
@@ -82,6 +83,7 @@ export default function MunicipalSignalements() {
     { value: "confirmed", label: "À traiter" },
     { value: "in_progress", label: "En cours" },
     { value: "resolved", label: "Résolus" },
+    { value: "rejected", label: "⚠️ Contestés par citoyen" },
   ];
 
   return (
@@ -148,6 +150,18 @@ export default function MunicipalSignalements() {
                   <p className="text-3xl font-bold text-emerald-600">{resolvedCount}</p>
                 </div>
                 <div className="text-4xl opacity-20">✅</div>
+              </CardContent>
+            </Card>
+
+            <Card className={rejectedCount > 0 ? "border-red-300 bg-red-50" : ""}>
+              <CardContent className="flex items-center justify-between pt-6">
+                <div>
+                  <p className="text-sm text-gray-600">⚠️ Contestés</p>
+                  <p className={`text-3xl font-bold ${rejectedCount > 0 ? 'text-red-600' : 'text-gray-400'}`}>
+                    {rejectedCount}
+                  </p>
+                </div>
+                <div className="text-4xl opacity-20">🔄</div>
               </CardContent>
             </Card>
           </div>
@@ -309,6 +323,7 @@ export default function MunicipalSignalements() {
                       createdAt={report.createdAt}
                       imageUrl={report.imageUrl}
                       showAction={false}
+                      rejectionReason={(report as any).rejectionReason}
                       statusLabelMap={statusLabelMap}
                       getStatusBadgeClass={getStatusBadgeClass}
                     />
