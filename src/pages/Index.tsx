@@ -83,14 +83,14 @@ export default function Index() {
 
       {/* Stats */}
       <section className="container mt-6 mb-16">
-        <ScrollReveal>
+        <ScrollReveal direction="up">
           <StatsCards />
         </ScrollReveal>
       </section>
 
       {/* Features */}
       <section className="container mb-20">
-        <ScrollReveal className="mb-10">
+        <ScrollReveal className="mb-10" direction="right">
           <SectionHeading title="Comment ça marche ?" subtitle="Une plateforme simple et efficace pour tous" />
         </ScrollReveal>
         <StaggerContainer className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4" staggerDelay={0.1}>
@@ -110,7 +110,7 @@ export default function Index() {
 
       {/* Recent reports */}
       <section className="container mb-20">
-        <ScrollReveal>
+        <ScrollReveal direction="left">
           <SectionHeading
             title="Signalements confirmés récents"
             subtitle="Validés par notre équipe · Les plus récents en premier"
@@ -150,14 +150,14 @@ export default function Index() {
 
       {/* CTA */}
       <section className="container mb-20">
-        <ScrollReveal>
+        <ScrollReveal direction="down">
           <CTASection />
         </ScrollReveal>
       </section>
 
       {/* Testimonials */}
       <section className="container mb-20">
-        <ScrollReveal className="mb-10">
+        <ScrollReveal className="mb-10" direction="right">
           <SectionHeading title="Ce que disent nos utilisateurs" subtitle="Découvrez les retours d’expérience de la communauté CityFix" />
         </ScrollReveal>
         <StaggerContainer className="grid gap-6 md:grid-cols-2 lg:grid-cols-3" staggerDelay={0.1}>
@@ -195,7 +195,7 @@ export default function Index() {
 
       {/* FAQ */}
       <section className="container mb-20">
-        <ScrollReveal className="mb-10">
+        <ScrollReveal className="mb-10" direction="up">
           <SectionHeading title="Questions fréquentes" subtitle="Tout ce que vous devez savoir sur CityFix Bénin" />
         </ScrollReveal>
         <div className="mx-auto max-w-3xl space-y-4">

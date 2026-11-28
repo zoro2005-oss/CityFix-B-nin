@@ -165,3 +165,51 @@
     @apply bg-clip-text text-transparent bg-gradient-to-r from-primary via-orange-400 to-amber-300;
   }
 }
+
+@keyframes cf-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cf-spinner-arc {
+  animation: cf-spin 0.9s linear infinite;
+  transform-origin: center;
+}
+
+@keyframes cf-from-up {
+  from { opacity: 0; transform: translateY(36px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes cf-from-down {
+  from { opacity: 0; transform: translateY(-36px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes cf-from-left {
+  from { opacity: 0; transform: translateX(-36px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes cf-from-right {
+  from { opacity: 0; transform: translateX(36px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.cf-page-sections section {
+  animation-duration: 0.65s;
+  animation-timing-function: ease-out;
+  animation-fill-mode: both;
+}
+
+.cf-page-sections section:nth-of-type(4n + 1) { animation-name: cf-from-up; animation-delay: 0s; }
+.cf-page-sections section:nth-of-type(4n + 2) { animation-name: cf-from-right; animation-delay: 0.08s; }
+.cf-page-sections section:nth-of-type(4n + 3) { animation-name: cf-from-down; animation-delay: 0.16s; }
+.cf-page-sections section:nth-of-type(4n) { animation-name: cf-from-left; animation-delay: 0.24s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-page-sections section {
+    animation: none !important;
+  }
+}

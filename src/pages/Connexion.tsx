@@ -6,9 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ScrollReveal, ScaleReveal } from "@/components/animations/ScrollReveal";
+import { ScrollReveal } from "@/components/animations/ScrollReveal";
 import { BENIN_DEPARTMENTS, BENIN_COMMUNES, DIRECTOR_CATEGORIES, type BeninDepartment, type DirectorCategory } from "@/data/beninLocations";
-import { MapPin, Mail, Lock, User, Loader2, Users, Building2, ArrowLeft } from "lucide-react";
+import { MapPin, Mail, Lock, User, Loader2, Users, Building2, ArrowLeft, CheckCircle2, ShieldCheck, Sparkles, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useCitizenAuth } from "@/hooks/useCitizenAuth";
 import { motion, AnimatePresence } from "framer-motion";
@@ -19,6 +19,66 @@ type DirectorRejectedState = {
   message: string;
   rejectionReason?: string | null;
 } | null;
+
+type AuthPanel = {
+  eyebrow: string;
+  titleStart: string;
+  titleAccent: string;
+  description: string;
+  items: { icon: LucideIcon; title: string; description: string }[];
+  footer: string;
+  background: string;
+  accent: string;
+  glow: string;
+};
+
+const AUTH_PANELS: Record<UserType, AuthPanel> = {
+  none: {
+    eyebrow: "Citoyens, mairies et services publics",
+    titleStart: "Votre ville change ",
+    titleAccent: "quand on agit ensemble",
+    description: "CityFix Bénin relie les citoyens aux autorités municipales pour signaler, suivre et résoudre les problèmes du quotidien.",
+    items: [
+      { icon: MapPin, title: "Signalez en quelques secondes", description: "Photo, localisation et description : c'est parti." },
+      { icon: ShieldCheck, title: "Suivez chaque étape", description: "Du signalement au traitement, tout est transparent." },
+      { icon: CheckCircle2, title: "Voyez les résultats", description: "Les problèmes résolus restent visibles par tous." },
+    ],
+    footer: "Chaque signalement compte. Rejoignez le mouvement.",
+    background: "#111827",
+    accent: "#ff9a78",
+    glow: "radial-gradient(circle at 85% 15%, rgba(255,107,55,.45), transparent 18rem)",
+  },
+  simple: {
+    eyebrow: "Espace citoyen",
+    titleStart: "Un souci dans votre quartier ? ",
+    titleAccent: "Signalez-le en 30 secondes.",
+    description: "Prenez une photo, indiquez le lieu et décrivez le problème. Votre signalement est transmis à la structure compétente.",
+    items: [
+      { icon: MapPin, title: "Localisez précisément", description: "La carte vous aide à placer le problème au bon endroit." },
+      { icon: ShieldCheck, title: "Restez informé", description: "Recevez les mises à jour jusqu'à la résolution." },
+      { icon: Users, title: "Aidez vos voisins", description: "Un même problème signalé plusieurs fois est traité plus vite." },
+    ],
+    footer: "Votre voix compte. Ensemble, rendons la ville plus agréable.",
+    background: "#111827",
+    accent: "#ffb066",
+    glow: "radial-gradient(circle at 85% 15%, rgba(255,176,102,.45), transparent 18rem)",
+  },
+  director: {
+    eyebrow: "Espace dirigeant & administration",
+    titleStart: "Pilotez votre commune ",
+    titleAccent: "avec une vision claire.",
+    description: "Retrouvez les signalements de votre zone, priorisez les interventions et rendez compte à la population.",
+    items: [
+      { icon: Building2, title: "Tableau de bord municipal", description: "Tous les signalements de votre zone, au même endroit." },
+      { icon: ShieldCheck, title: "Gérez les priorités", description: "Classez, assignez et suivez les dossiers en cours." },
+      { icon: CheckCircle2, title: "Rendez des comptes", description: "Clôturez les interventions et informez les citoyens." },
+    ],
+    footer: "Une gestion transparente, au service de la population.",
+    background: "#111827",
+    accent: "#ff9a78",
+    glow: "radial-gradient(circle at 85% 15%, rgba(255,107,55,.45), transparent 18rem)",
+  },
+};
 
 export default function Connexion() {
   const [userType, setUserType] = useState<UserType>("none");
@@ -49,6 +109,7 @@ export default function Connexion() {
   const { signIn, signUp, user } = useCitizenAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const panel = AUTH_PANELS[userType];
 
   // Ajouter le keyframe CSS pour l'animation de progression
   useEffect(() => {
@@ -87,7 +148,7 @@ export default function Connexion() {
       toast.error(error || "Email ou mot de passe incorrect");
     } else {
       toast.success("Connexion réussie !");
-      const state = location.state as any;
+      const state = location.state as { redirectTo?: string } | null;
       navigate(state?.redirectTo || "/");
     }
   };
@@ -150,19 +211,22 @@ export default function Connexion() {
         setShowModal(false);
         navigate("/");
       }, 5000);
-    } catch (error: any) {
+    } catch (error) {
       setLoading(false);
-      
-      // Gérer les erreurs EMAIL_MISMATCH
-      if (error.response?.data?.error === 'EMAIL_MISMATCH') {
-        const emailAttendu = error.response?.data?.emailAttendu;
-        const message = error.response.data.message + 
+      const apiError = error as {
+        response?: { data?: { error?: string; emailAttendu?: string; message?: string } };
+        message?: string;
+      };
+
+      if (apiError.response?.data?.error === 'EMAIL_MISMATCH') {
+        const emailAttendu = apiError.response.data.emailAttendu;
+        const message = (apiError.response.data.message ?? '') +
           (emailAttendu ? ` (email attendu : ${emailAttendu})` : '');
         setDirectorEmailError(message);
         toast.error(message);
       } else {
         setDirectorEmailError(null);
-        toast.error(error.message || "Erreur lors de l'inscription");
+        toast.error(apiError.message || "Erreur lors de l'inscription");
       }
     }
   };
@@ -181,8 +245,9 @@ export default function Connexion() {
 
   return (
     <Layout>
-      <div className="container flex min-h-[70vh] items-center justify-center py-10">
-        <ScaleReveal className="w-full max-w-md">
+      <section className="container py-10">
+        <div className="mx-auto grid max-w-5xl items-stretch gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+          <ScrollReveal direction="right" className="order-2 h-full min-w-0 w-full">
           {/* Modal de confirmation */}
           <AnimatePresence>
             {showModal && (
@@ -225,7 +290,7 @@ export default function Connexion() {
 
           {/* Sélection du type d'utilisateur */}
           {userType === "none" && (
-            <Card>
+            <Card className="h-full">
               <CardHeader className="text-center">
                 <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary">
                   <MapPin className="h-6 w-6 text-primary-foreground" />
@@ -270,7 +335,7 @@ export default function Connexion() {
 
           {/* Formulaire Utilisateur Simple */}
           {userType === "simple" && (
-            <Card>
+            <Card className="h-full">
               <CardHeader className="text-center">
                 <Button
                   variant="ghost"
@@ -364,7 +429,7 @@ export default function Connexion() {
 
           {/* Formulaire Dirigeant */}
           {userType === "director" && (
-            <Card>
+            <Card className="h-full">
               <CardHeader className="text-center">
                 <Button
                   variant="ghost"
@@ -592,8 +657,88 @@ export default function Connexion() {
               </CardContent>
             </Card>
           )}
-        </ScaleReveal>
-      </div>
+          </ScrollReveal>
+
+          <ScrollReveal direction="left" delay={0.1} className="hidden h-full min-w-0 w-full order-1 lg:block">
+            <motion.aside
+              initial={{ backgroundColor: AUTH_PANELS.none.background }}
+              animate={{ backgroundColor: panel.background }}
+              transition={{ duration: 0.45 }}
+              className="relative flex h-full flex-col justify-between overflow-hidden rounded-[22px] p-8 text-white shadow-[0_24px_70px_rgba(4,9,20,0.28)] md:p-10"
+            >
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={`glow-${userType}`}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 0.3 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.35 }}
+                  className="absolute inset-0"
+                  style={{ backgroundImage: panel.glow }}
+                  aria-hidden="true"
+                />
+              </AnimatePresence>
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={`line-${userType}`}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.35 }}
+                  className="absolute bottom-0 left-0 h-px w-full"
+                  style={{ background: `linear-gradient(90deg, transparent, ${panel.accent}, transparent)` }}
+                  aria-hidden="true"
+                />
+              </AnimatePresence>
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={userType}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.28 }}
+                  className="relative flex h-full flex-col justify-between"
+                >
+                  <div>
+                    <span
+                      className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold"
+                      style={{ borderColor: `${panel.accent}55`, backgroundColor: `${panel.accent}1a`, color: panel.accent }}
+                    >
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                      {panel.eyebrow}
+                    </span>
+                    <h2 className="mt-8 font-display text-3xl font-extrabold leading-tight tracking-tight md:text-4xl">
+                      {panel.titleStart}<span style={{ color: panel.accent }}>{panel.titleAccent}</span>
+                    </h2>
+                    <p className="mt-4 text-sm leading-relaxed text-slate-300 md:text-base">
+                      {panel.description}
+                    </p>
+                    <div className="mt-8 space-y-5">
+                      {panel.items.map(({ icon: Icon, title, description }) => (
+                        <div key={title} className="flex gap-3">
+                          <span
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                            style={{ backgroundColor: `${panel.accent}1f`, color: panel.accent }}
+                          >
+                            <Icon className="h-5 w-5" aria-hidden="true" />
+                          </span>
+                          <div>
+                            <p className="font-semibold">{title}</p>
+                            <p className="mt-1 text-sm text-slate-400">{description}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <p className="mt-10 border-t border-white/10 pt-6 text-sm font-medium text-white/90">
+                    {panel.footer}
+                  </p>
+                </motion.div>
+              </AnimatePresence>
+            </motion.aside>
+          </ScrollReveal>
+        </div>
+      </section>
     </Layout>
   );
 }

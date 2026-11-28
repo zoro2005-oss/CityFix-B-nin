@@ -45,6 +45,7 @@ const App = () => (
       <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
 
         {/* UN SEUL bloc Routes racine */}
+        <div className="cf-page-sections">
         <Routes>
 
           {/* ══════════════════════════════════════════
@@ -101,6 +102,7 @@ const App = () => (
           } />
 
         </Routes>
+        </div>
 
       </BrowserRouter>
     </TooltipProvider>
