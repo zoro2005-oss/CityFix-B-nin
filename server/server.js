@@ -308,6 +308,49 @@ app.post('/auth/signin', async (req, res) => {
 // ============================================================
 // UTILISATEURS - RÃ©cupÃ©rer le profil courant
 // ============================================================
+app.post('/auth/change-password', authenticateToken, async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ error: 'Mot de passe actuel et nouveau mot de passe requis' });
+    }
+
+    if (newPassword.length < 8) {
+      return res.status(400).json({ error: 'Le nouveau mot de passe doit contenir au moins 8 caractères' });
+    }
+
+    const connection = await pool.getConnection();
+    const [users] = await connection.query(
+      'SELECT password_hash FROM users WHERE id = ?',
+      [req.user.id]
+    );
+
+    if (users.length === 0) {
+      await connection.release();
+      return res.status(404).json({ error: 'Utilisateur non trouvé' });
+    }
+
+    const validPassword = await bcrypt.compare(currentPassword, users[0].password_hash);
+    if (!validPassword) {
+      await connection.release();
+      return res.status(400).json({ error: 'Mot de passe actuel incorrect' });
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    await connection.query(
+      'UPDATE users SET password_hash = ?, updated_at = NOW() WHERE id = ?',
+      [hashedPassword, req.user.id]
+    );
+    await connection.release();
+
+    res.json({ success: true, message: 'Mot de passe mis à jour' });
+  } catch (error) {
+    console.error('Error changing password:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 app.get('/users/profile', authenticateToken, async (req, res) => {
   try {
     const connection = await pool.getConnection();

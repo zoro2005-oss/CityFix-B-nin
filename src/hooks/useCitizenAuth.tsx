@@ -14,9 +14,15 @@ export interface CitizenUser {
   category?: string;
 }
 
+type SignInResponse = {
+  code?: string;
+  rejection_reason?: string;
+  [key: string]: unknown;
+};
+
 type SignInResult = {
   error: string | null;
-  response: any | null;
+  response: SignInResponse | null;
 };
 
 interface CitizenAuthContextType {
@@ -27,6 +33,7 @@ interface CitizenAuthContextType {
   signIn: (email: string, password: string) => Promise<SignInResult>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: string | null }>;
   signOut: () => void;
+  updateUser: (updates: Partial<CitizenUser>) => void;
 }
 
 const CitizenAuthContext = createContext<CitizenAuthContextType | undefined>(undefined);
@@ -142,8 +149,17 @@ export function CitizenAuthProvider({ children }: { children: React.ReactNode })
     navigate("/connexion");
   };
 
+  const updateUser = (updates: Partial<CitizenUser>) => {
+    setUser((current) => {
+      if (!current) return current;
+      const next = { ...current, ...updates };
+      localStorage.setItem(KEYS.USER, JSON.stringify(next));
+      return next;
+    });
+  };
+
   return (
-    <CitizenAuthContext.Provider value={{ user, role, token, loading, signIn, signUp, signOut }}>
+    <CitizenAuthContext.Provider value={{ user, role, token, loading, signIn, signUp, signOut, updateUser }}>
       {children}
     </CitizenAuthContext.Provider>
   );

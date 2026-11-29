@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { Home, MapPin, List, User, Plus } from "lucide-react";
+import { Home, MapPin, List, User, Plus, LayoutDashboard } from "lucide-react";
 import { useCitizenAuth } from "@/hooks/useCitizenAuth";
 
 export function PublicBottomNav() {
@@ -73,7 +73,14 @@ export function PublicBottomNav() {
         {item("/", <Home className="h-5 w-5" />, "Accueil")}
         {item("/carte", <MapPin className="h-5 w-5" />, "Carte")}
         {item("/signalements", <List className="h-5 w-5" />, "Signalements")}
-        {isHome ? (
+        {user && item(
+          "/dashboard",
+          <LayoutDashboard className="h-5 w-5" />,
+          "Dashboard",
+          undefined,
+          location.pathname.startsWith("/dashboard") ? location.pathname : "/dashboard"
+        )}
+        {user || isHome ? (
           item(
             "/signaler",
             <Plus className="h-5 w-5" />,
@@ -82,11 +89,7 @@ export function PublicBottomNav() {
             "/signaler"
           )
         ) : (
-          item(
-            user ? "/dashboard" : "/connexion",
-            <User className="h-5 w-5" />,
-            user ? "Profil" : "Connexion"
-          )
+          item("/connexion", <User className="h-5 w-5" />, "Connexion")
         )}
       </div>
     </nav>

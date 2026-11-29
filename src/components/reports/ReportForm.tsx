@@ -1,26 +1,67 @@
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CATEGORY_LABELS, CATEGORY_ICONS, ReportCategory } from "@/types/report";
-import { BENIN_CITIES, CITIES_LIST } from "@/data/beninCities";
+import { CategoryIcon } from "@/components/design/CategoryIcon";
 import { LocationPickerMap } from "@/components/map/LocationPickerMap";
-import { Camera, MapPin, Send, Loader2, Mic, StopCircle, Play, Trash2, Crosshair, Navigation, AlertTriangle } from "lucide-react";
+import {
+  AlertTriangle,
+  Camera,
+  Crosshair,
+  Loader2,
+  MapPin,
+  Mic,
+  Navigation,
+  PenLine,
+  Send,
+  StopCircle,
+  Trash2,
+  type LucideIcon,
+} from "lucide-react";
 import { toast } from "sonner";
+
 import { useCitizenAuth } from "@/hooks/useCitizenAuth";
-import { api } from "@/integrations/api/client";
+import { BENIN_CITIES, CITIES_LIST } from "@/data/beninCities";
+import { CATEGORY_LABELS, type ReportCategory } from "@/types/report";
+
+const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:3001").replace(/\/$/, "");
+
+function FormSection({
+  icon: Icon,
+  title,
+  subtitle,
+  children,
+}: {
+  icon: LucideIcon;
+  title: string;
+  subtitle: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="cf-card rounded-[24px] p-6 md:p-8">
+      <div className="flex items-center gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+          <Icon className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div>
+          <h2 className="font-display text-lg font-bold">{title}</h2>
+          <p className="text-sm text-muted-foreground">{subtitle}</p>
+        </div>
+      </div>
+      <div className="mt-6 space-y-5">{children}</div>
+    </section>
+  );
+}
 
 export function ReportForm({ editReportId }: { editReportId?: string }) {
   const { user, token } = useCitizenAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
-  
-  // États du formulaire
+
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [existingImageUrl, setExistingImageUrl] = useState<string | null>(null);
@@ -31,42 +72,33 @@ export function ReportForm({ editReportId }: { editReportId?: string }) {
   const [latitude, setLatitude] = useState<number | null>(null);
   const [longitude, setLongitude] = useState<number | null>(null);
   const [description, setDescription] = useState("");
-  
-  // États pour l'audio
+
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
-  
-  // Mode de saisie de la description
   const [descriptionMode, setDescriptionMode] = useState<"text" | "audio">("text");
 
-  // Charger les données du signalement si mode édition
   const [rejectionCount, setRejectionCount] = useState(0);
   const [rejectionReason, setRejectionReason] = useState<string | null>(null);
-  
-  useEffect(() => {
-    if (editReportId && token) {
-      setIsEditMode(true);
-      loadReportForEdit(editReportId);
-    }
-  }, [editReportId, token]);
 
-  const loadReportForEdit = async (reportId: string) => {
-    if (!token) return;
-    
-    try {
-      setLoading(true);
-      const response = await fetch(`http://localhost:3001/reports/${reportId}`, {
-        headers: {
-          "Authorization": `Bearer ${token}`,
-        },
-      });
-      
-      if (response.ok) {
+  const loadReportForEdit = useCallback(
+    async (reportId: string) => {
+      if (!token) return;
+
+      try {
+        setLoading(true);
+        const response = await fetch(`${API_BASE}/reports/${reportId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (!response.ok) {
+          toast.error("Impossible de charger le signalement");
+          navigate("/dashboard");
+          return;
+        }
+
         const report = await response.json();
-        
-        // Pré-remplir le formulaire
         setTitle(report.title || "");
         setCategory(report.category || "");
         setCity(report.city || "");
@@ -76,52 +108,60 @@ export function ReportForm({ editReportId }: { editReportId?: string }) {
         setDescription(report.description || "");
         setRejectionCount(report.rejection_count || 0);
         setRejectionReason(report.rejection_reason || null);
-        
-        // Image existante
+
         if (report.image_url) {
-          const BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3001').replace(/\/$/, '');
-          const fullUrl = `${BASE_URL}/${report.image_url.replace(/^\//, '')}`;
+          const fullUrl = `${API_BASE}/${report.image_url.replace(/^\//, "")}`;
           setExistingImageUrl(fullUrl);
           setImagePreview(fullUrl);
         }
-        
-        toast.info("📝 Mode édition - Signalement pré-rempli");
-      } else {
-        toast.error("Impossible de charger le signalement");
-        navigate("/dashboard");
+
+        toast.info("Mode édition : signalement pré-rempli");
+      } catch (error) {
+        console.error("Erreur chargement:", error);
+        toast.error("Erreur de connexion");
+      } finally {
+        setLoading(false);
       }
-    } catch (error) {
-      console.error("Erreur chargement:", error);
-      toast.error("Erreur de connexion");
-    } finally {
-      setLoading(false);
+    },
+    [navigate, token],
+  );
+
+  useEffect(() => {
+    if (editReportId && token) {
+      setIsEditMode(true);
+      void loadReportForEdit(editReportId);
     }
-  };
+  }, [editReportId, token, loadReportForEdit]);
 
   if (!user) {
     return (
-      <Card className="mx-auto max-w-2xl">
-        <CardContent className="flex flex-col items-center gap-4 py-12">
-          <p className="text-muted-foreground">Vous devez être connecté pour signaler un problème.</p>
-          <Button onClick={() => navigate("/connexion")}>Se connecter</Button>
-        </CardContent>
-      </Card>
+      <div className="mx-auto max-w-lg rounded-[24px] border border-border/60 bg-card/70 p-8 text-center shadow-[0_18px_55px_rgba(15,23,42,0.07)] backdrop-blur-md">
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+          <AlertTriangle className="h-6 w-6" aria-hidden="true" />
+        </span>
+        <p className="mt-4 text-sm text-muted-foreground">
+          Vous devez être connecté pour signaler un problème.
+        </p>
+        <Button className="mt-6 gap-2 rounded-full" onClick={() => navigate("/connexion")}>
+          Se connecter
+        </Button>
+      </div>
     );
   }
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      // Vérifier la taille du fichier (max 5MB)
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error("Fichier trop lourd ! La taille maximale est de 5MB");
-        return;
-      }
-      setImageFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => setImagePreview(reader.result as string);
-      reader.readAsDataURL(file);
+  const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Fichier trop lourd ! La taille maximale est de 5MB");
+      return;
     }
+
+    setImageFile(file);
+    const reader = new FileReader();
+    reader.onloadend = () => setImagePreview(reader.result as string);
+    reader.readAsDataURL(file);
   };
 
   const handleGetLocation = () => {
@@ -130,137 +170,108 @@ export function ReportForm({ editReportId }: { editReportId?: string }) {
       return;
     }
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLatitude(pos.coords.latitude);
-        setLongitude(pos.coords.longitude);
-        toast.success("Position GPS obtenue ! 📍");
+      (position) => {
+        setLatitude(position.coords.latitude);
+        setLongitude(position.coords.longitude);
+        toast.success("Position GPS obtenue");
       },
-      () => toast.error("Impossible d'obtenir votre position")
+      () => toast.error("Impossible d'obtenir votre position"),
     );
   };
 
-  // Gérer le changement de ville
   const handleCityChange = (selectedCity: string) => {
     setCity(selectedCity);
-    setNeighborhood(""); // Réinitialiser le quartier
-    
-    // Si la ville a des coordonnées, centrer la carte automatiquement
+    setNeighborhood("");
+
     const cityData = BENIN_CITIES[selectedCity];
     if (cityData) {
       setLatitude(cityData.lat);
       setLongitude(cityData.lng);
-      toast.info(`📍 ${selectedCity} sélectionné`);
+      toast.info(`${selectedCity} sélectionné`);
     }
   };
 
-  // Gérer le changement de quartier
   const handleNeighborhoodChange = (selectedNeighborhood: string) => {
     setNeighborhood(selectedNeighborhood);
-    
-    // Si la ville et le quartier ont des coordonnées, les utiliser
+
     const cityData = BENIN_CITIES[city];
-    if (cityData && cityData.neighborhoods) {
-      // Pour l'instant, on utilise les coordonnées de la ville
-      // On pourra affiner plus tard avec des coordonnées spécifiques par quartier
+    if (cityData?.neighborhoods) {
       setLatitude(cityData.lat);
       setLongitude(cityData.lng);
-      toast.success(`📍 Quartier ${selectedNeighborhood} sélectionné`);
+      toast.success(`Quartier ${selectedNeighborhood} sélectionné`);
     }
   };
 
-  // Gérer la sélection manuelle sur la carte
   const handleMapLocationSelect = (lat: number, lng: number) => {
     setLatitude(lat);
     setLongitude(lng);
-    toast.success("📍 Position mise à jour sur la carte");
+    toast.success("Position mise à jour sur la carte");
   };
 
-  // Démarrer l'enregistrement audio
   const startRecording = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const recorder = new MediaRecorder(stream);
       const chunks: BlobPart[] = [];
 
-      recorder.ondataavailable = (e) => chunks.push(e.data);
-      
+      recorder.ondataavailable = (event) => chunks.push(event.data);
       recorder.onstop = () => {
-        const blob = new Blob(chunks, { type: 'audio/webm' });
+        const blob = new Blob(chunks, { type: "audio/webm" });
         setAudioBlob(blob);
         setAudioUrl(URL.createObjectURL(blob));
-        stream.getTracks().forEach(track => track.stop());
+        stream.getTracks().forEach((track) => track.stop());
       };
 
       recorder.start();
       setMediaRecorder(recorder);
       setIsRecording(true);
-      toast.info("Enregistrement en cours...");
+      toast.info("Enregistrement en cours");
     } catch (error) {
       toast.error("Impossible d'accéder au microphone");
       console.error(error);
     }
   };
 
-  // Arrêter l'enregistrement
   const stopRecording = () => {
-    if (mediaRecorder && isRecording) {
-      mediaRecorder.stop();
-      setIsRecording(false);
-      
-      // Vérifier la taille de l'audio après l'enregistrement
-      const checkAudioSize = () => {
-        if (audioBlob && audioBlob.size > 5 * 1024 * 1024) {
-          toast.error("Audio trop lourd ! La taille maximale est de 5MB");
-          setAudioBlob(null);
-          setAudioUrl(null);
-          return false;
-        }
-        return true;
-      };
-      
-      setTimeout(() => checkAudioSize(), 100);
-      toast.success("Enregistrement terminé");
-    }
+    if (!mediaRecorder || !isRecording) return;
+
+    mediaRecorder.stop();
+    setIsRecording(false);
+
+    setTimeout(() => {
+      if (audioBlob && audioBlob.size > 5 * 1024 * 1024) {
+        toast.error("Audio trop lourd ! La taille maximale est de 5MB");
+        setAudioBlob(null);
+        setAudioUrl(null);
+      }
+    }, 100);
+    toast.success("Enregistrement terminé");
   };
 
-  // Supprimer l'audio
   const deleteAudio = () => {
     setAudioBlob(null);
     setAudioUrl(null);
   };
 
-  // Basculer le mode de description
-  const toggleDescriptionMode = (mode: "text" | "audio") => {
-    setDescriptionMode(mode);
-  };
-
-  // Fonction pour mettre à jour en mode ÉDITION
   const handleEditSubmit = async (authToken: string) => {
     if (!editReportId) return;
 
-    // Si une nouvelle image ou un nouvel audio est sélectionné, utiliser FormData
     if (imageFile || audioBlob) {
-      console.log("🔄 Mode ÉDITION avec nouveau média - Envoi FormData");
       const formData = new FormData();
-      formData.append('title', title);
-      formData.append('description', description);
-      formData.append('category', category as string);
-      formData.append('city', city);
-      formData.append('address', neighborhood || "Non spécifié");
-      formData.append('latitude', (latitude ?? 6.3703).toString());
-      formData.append('longitude', (longitude ?? 2.3912).toString());
+      formData.append("title", title);
+      formData.append("description", description);
+      formData.append("category", category as string);
+      formData.append("city", city);
+      formData.append("address", neighborhood || "Non spécifié");
+      formData.append("latitude", (latitude ?? 6.3703).toString());
+      formData.append("longitude", (longitude ?? 2.3912).toString());
 
-      if (imageFile) {
-        formData.append('image_url', imageFile);
-      }
+      if (imageFile) formData.append("image_url", imageFile);
+      if (audioBlob) formData.append("audio_url", audioBlob, "recording.webm");
 
-      if (audioBlob) {
-        formData.append('audio_url', audioBlob, 'recording.webm');
-      }
-
-      const response = await fetch(`http://localhost:3001/reports/${editReportId}`, {
-        method: 'PUT',
-        headers: { 'Authorization': `Bearer ${authToken}` },
+      const response = await fetch(`${API_BASE}/reports/${editReportId}`, {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${authToken}` },
         body: formData,
       });
 
@@ -269,24 +280,21 @@ export function ReportForm({ editReportId }: { editReportId?: string }) {
         throw new Error(`Erreur serveur (${response.status}): ${text.substring(0, 200)}`);
       }
     } else {
-      console.log("🔄 Mode ÉDITION sans nouveau média - Envoi JSON");
-      const updateData = {
-        title,
-        description,
-        category: category as string,
-        city,
-        address: neighborhood || "Non spécifié",
-        latitude: latitude ?? 6.3703,
-        longitude: longitude ?? 2.3912,
-      };
-
-      const response = await fetch(`http://localhost:3001/reports/${editReportId}`, {
-        method: 'PUT',
+      const response = await fetch(`${API_BASE}/reports/${editReportId}`, {
+        method: "PUT",
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${authToken}`,
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${authToken}`,
         },
-        body: JSON.stringify(updateData),
+        body: JSON.stringify({
+          title,
+          description,
+          category: category as string,
+          city,
+          address: neighborhood || "Non spécifié",
+          latitude: latitude ?? 6.3703,
+          longitude: longitude ?? 2.3912,
+        }),
       });
 
       if (!response.ok) {
@@ -295,70 +303,49 @@ export function ReportForm({ editReportId }: { editReportId?: string }) {
       }
     }
 
-    toast.success("✅ Signalement modifié avec succès !", {
+    toast.success("Signalement modifié avec succès", {
       description: "Votre signalement a été renvoyé pour validation.",
     });
     navigate(`/mes-signalements/${editReportId}`);
   };
 
-  // Fonction pour créer un nouveau signalement (FormData avec image/audio)
   const handleCreateSubmit = async (authToken: string) => {
-    console.log("✨ Mode CRÉATION - Envoi FormData au serveur");
-
     const formData = new FormData();
-    formData.append('title', title);
-    formData.append('description', description);
-    formData.append('category', category as string);
-    formData.append('city', city);
-    formData.append('address', neighborhood || "Non spécifié");
-    formData.append('latitude', (latitude ?? 6.3703).toString());
-    formData.append('longitude', (longitude ?? 2.3912).toString());
-    
-    // Ajouter l'image comme fichier si présente
-    if (imageFile) {
-      formData.append('image_url', imageFile);
-    }
-    
-    // Ajouter l'audio comme fichier Blob si présent
-    if (audioBlob) {
-      formData.append('audio_url', audioBlob, 'recording.webm');
-    }
+    formData.append("title", title);
+    formData.append("description", description);
+    formData.append("category", category as string);
+    formData.append("city", city);
+    formData.append("address", neighborhood || "Non spécifié");
+    formData.append("latitude", (latitude ?? 6.3703).toString());
+    formData.append("longitude", (longitude ?? 2.3912).toString());
 
-    const response = await fetch('http://localhost:3001/reports', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${authToken}`,
-      },
+    if (imageFile) formData.append("image_url", imageFile);
+    if (audioBlob) formData.append("audio_url", audioBlob, "recording.webm");
+
+    const response = await fetch(`${API_BASE}/reports`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${authToken}` },
       body: formData,
     });
 
     const responseText = await response.text();
-    console.log("=== RÉPONSE CRÉATION ===");
-    console.log("Status:", response.status);
-    console.log("Response Text:", responseText);
-    console.log("========================");
-
     if (!response.ok) {
       throw new Error(`Erreur serveur (${response.status}): ${responseText.substring(0, 200)}`);
     }
 
-    const data = JSON.parse(responseText);
-    console.log("✅ Création réussie:", data);
-
-    toast.success("Signalement envoyé avec succès !", {
+    toast.success("Signalement envoyé avec succès", {
       description: "Les autorités seront notifiées.",
     });
     navigate("/mes-signalements");
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+
     if (!category || !city) {
       toast.error("Veuillez remplir tous les champs obligatoires");
       return;
     }
-
-    // Vérifier que la description a un contenu (texte ou audio)
     if (descriptionMode === "text" && !description.trim()) {
       toast.error("Veuillez entrer une description textuelle");
       return;
@@ -370,24 +357,21 @@ export function ReportForm({ editReportId }: { editReportId?: string }) {
 
     setLoading(true);
     try {
-      // Vérifier que le token existe
-      const authToken = token;
-      
-      if (!authToken) {
+      if (!token) {
         toast.error("Vous devez être connecté pour signaler");
         navigate("/connexion");
         return;
       }
 
-      // MODE ÉDITION ou CRÉATION - utiliser les bonnes fonctions
       if (isEditMode && editReportId) {
-        await handleEditSubmit(authToken);
+        await handleEditSubmit(token);
       } else {
-        await handleCreateSubmit(authToken);
+        await handleCreateSubmit(token);
       }
-    } catch (err: any) {
-      console.error("❌ Erreur:", err);
-      toast.error(err.message || "Erreur lors de l'envoi");
+    } catch (error) {
+      console.error("Erreur:", error);
+      const message = error instanceof Error ? error.message : "Erreur lors de l'envoi";
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -396,301 +380,261 @@ export function ReportForm({ editReportId }: { editReportId?: string }) {
   const categories = Object.entries(CATEGORY_LABELS) as [ReportCategory, string][];
 
   return (
-    <Card className="mx-auto max-w-2xl">
-      <CardHeader>
-        <CardTitle className="font-display text-2xl">
-          {isEditMode ? "✏️ Modifier mon signalement" : "Signaler un problème"}
-        </CardTitle>
-        <p className="text-sm text-muted-foreground">
-          {isEditMode 
-            ? "Corrigez et renvoyez votre signalement pour validation."
-            : "Aidez à améliorer votre ville en signalant un problème urbain."
-          }
-        </p>
-        
-        {/* Message d'information pour les signalements rejetés */}
-        {isEditMode && (
-          <div className="mt-4 space-y-3">
-            <div className="p-4 bg-amber-50 border-l-4 border-amber-500 rounded-r-lg">
-              <div className="flex items-start gap-2">
-                <AlertTriangle className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-amber-900">
-                    ⚠️ Ce signalement a été rejeté {rejectionCount > 0 && `(${rejectionCount} fois)`}
-                  </p>
-                  <p className="text-xs text-amber-800 mt-1">
-                    Corrigez les informations demandées puis cliquez sur "Mettre à jour et renvoyer".
-                    Votre signalement sera de nouveau soumis pour validation.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Afficher le motif du rejet si disponible */}
-            {rejectionReason && (
-              <div className="p-4 bg-red-50 border-l-4 border-red-500 rounded-r-lg">
-                <div className="flex items-start gap-2">
-                  <AlertTriangle className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
-                  <div className="flex-1">
-                    <p className="text-sm font-semibold text-red-900">
-                      📋 Motif du rejet :
-                    </p>
-                    <p className="text-sm text-red-800 mt-1 leading-relaxed">
-                      {rejectionReason}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div className="space-y-2">
-            <Label htmlFor="title">Titre du problème *</Label>
-            <Input id="title" placeholder="Ex: Nid-de-poule sur la route principale" required value={title} onChange={e => setTitle(e.target.value)} />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label>Catégorie *</Label>
-              <Select value={category} onValueChange={(v) => setCategory(v as ReportCategory)}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Choisir une catégorie" />
-                </SelectTrigger>
-                <SelectContent>
-                  {categories.map(([key, label]) => (
-                    <SelectItem key={key} value={key}>
-                      {CATEGORY_ICONS[key]} {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>Ville *</Label>
-              <Select value={city} onValueChange={handleCityChange}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Choisir une ville" />
-                </SelectTrigger>
-                <SelectContent>
-                  {CITIES_LIST.map((c) => (
-                    <SelectItem key={c} value={c}>{c}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+    <form onSubmit={handleSubmit} className="mx-auto max-w-5xl space-y-6">
+      {isEditMode && (
+        <div className="space-y-3">
+          <div className="flex items-start gap-3 rounded-[22px] border border-amber-200 bg-amber-50/80 p-5 dark:border-amber-500/20 dark:bg-amber-500/10">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-bold text-amber-900 dark:text-amber-100">
+                Ce signalement a été rejeté{rejectionCount > 0 ? ` (${rejectionCount} fois)` : ""}
+              </p>
+              <p className="mt-1 text-xs text-amber-800 dark:text-amber-200">
+                Corrigez les informations demandées puis cliquez sur « Mettre à jour et renvoyer ».
+              </p>
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="description">Description *</Label>
-            
-            {/* Sélecteur de mode */}
-            <div className="flex gap-2 mb-3">
-              <Button
-                type="button"
-                variant={descriptionMode === "text" ? "default" : "outline"}
-                size="sm"
-                onClick={() => toggleDescriptionMode("text")}
-                className="flex-1 gap-2"
-              >
-                ✏️ Texte
-              </Button>
-              <Button
-                type="button"
-                variant={descriptionMode === "audio" ? "default" : "outline"}
-                size="sm"
-                onClick={() => toggleDescriptionMode("audio")}
-                className="flex-1 gap-2"
-              >
-                🎤 Audio
-              </Button>
-            </div>
-
-            {/* Zone de texte */}
-            {descriptionMode === "text" && (
-              <Textarea
-                id="description"
-                placeholder="Décrivez le problème en détail..."
-                rows={4}
-                required
-                value={description}
-                onChange={e => setDescription(e.target.value)}
-              />
-            )}
-
-            {/* Enregistreur audio */}
-            {descriptionMode === "audio" && (
-              <div className="space-y-2 p-3 bg-muted/50 rounded-lg border border-muted">
-                {!audioUrl ? (
-                  <Button
-                    type="button"
-                    variant={isRecording ? "destructive" : "outline"}
-                    className="w-full gap-2"
-                    onClick={isRecording ? stopRecording : startRecording}
-                  >
-                    {isRecording ? (
-                      <>
-                        <StopCircle className="h-4 w-4" />
-                        Arrêter l'enregistrement
-                      </>
-                    ) : (
-                      <>
-                        <Mic className="h-4 w-4" />
-                        Démarrer l'enregistrement audio
-                      </>
-                    )}
-                  </Button>
-                ) : (
-                  <div className="flex items-center gap-3">
-                    <audio controls src={audioUrl!} className="flex-1 h-10" />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={deleteAudio}
-                      className="text-destructive hover:text-destructive"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                )}
-                {isRecording && (
-                  <p className="text-sm text-destructive font-medium animate-pulse flex items-center gap-2">
-                    <span className="inline-block w-2 h-2 bg-red-500 rounded-full"></span>
-                    🔴 Enregistrement en cours...
-                  </p>
-                )}
-                {audioUrl && (
-                  <p className="text-xs text-green-600 font-medium">
-                    ✓ Note audio enregistrée
-                  </p>
-                )}
+          {rejectionReason && (
+            <div className="flex items-start gap-3 rounded-[22px] border border-red-200 bg-red-50/80 p-5 dark:border-red-500/20 dark:bg-red-500/10">
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-600 dark:text-red-300" aria-hidden="true" />
+              <div>
+                <p className="text-sm font-bold text-red-900 dark:text-red-100">Motif du rejet</p>
+                <p className="mt-1 text-sm leading-relaxed text-red-800 dark:text-red-200">{rejectionReason}</p>
               </div>
-            )}
-
-            {/* Message d'aide */}
-            <p className="text-xs text-muted-foreground">
-              {descriptionMode === "text" && "📝 Décrivez votre signalement par écrit"}
-              {descriptionMode === "audio" && "🎙️ Enregistrez une description vocale"}
-            </p>
-          </div>
-
-          {/* Section Ville et Quartier */}
-          {city && (
-            <div className="space-y-3 p-4 bg-muted/30 rounded-lg border border-muted">
-              <div className="flex items-center gap-2">
-                <MapPin className="h-5 w-5 text-primary" />
-                <h3 className="font-semibold text-sm">Localisation du signalement</h3>
-              </div>
-              
-              {/* Quartier - affiché seulement si une ville est sélectionnée */}
-              {BENIN_CITIES[city]?.neighborhoods && (
-                <div className="space-y-2">
-                  <Label htmlFor="neighborhood">Quartier *</Label>
-                  <Select value={neighborhood} onValueChange={handleNeighborhoodChange}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Choisir un quartier dans la carte" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {BENIN_CITIES[city].neighborhoods.map((q) => (
-                        <SelectItem key={q} value={q}>{q}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground">
-                    💡 Sélectionnez un quartier ou cliquez directement sur la carte
-                  </p>
-                </div>
-              )}
-
-              {!BENIN_CITIES[city]?.neighborhoods && (
-                <p className="text-xs text-muted-foreground italic">
-                  📍 Cliquez sur la carte pour sélectionner la position exacte
-                </p>
-              )}
             </div>
           )}
+        </div>
+      )}
 
-          {/* Section de localisation */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <Label>Localisation GPS</Label>
-              <Button 
-                type="button" 
-                variant="outline" 
-                size="sm" 
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+        <div className="space-y-6">
+          <FormSection icon={PenLine} title="Informations" subtitle="Décrivez précisément le problème rencontré">
+            <div className="space-y-2">
+              <Label htmlFor="title">Titre du problème *</Label>
+              <Input
+                id="title"
+                placeholder="Ex : Nid-de-poule sur la route principale"
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                className="rounded-xl"
+                required
+              />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label>Catégorie *</Label>
+                <Select value={category} onValueChange={(value) => setCategory(value as ReportCategory)}>
+                  <SelectTrigger className="rounded-xl">
+                    <SelectValue placeholder="Choisir une catégorie" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.map(([key, label]) => (
+                      <SelectItem key={key} value={key}>
+                        <span className="flex items-center gap-2">
+                          <CategoryIcon category={key} className="h-4 w-4" />
+                          {label}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Ville *</Label>
+                <Select value={city} onValueChange={handleCityChange}>
+                  <SelectTrigger className="rounded-xl">
+                    <SelectValue placeholder="Choisir une ville" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CITIES_LIST.map((item) => (
+                      <SelectItem key={item} value={item}>
+                        {item}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <Label>Description *</Label>
+              <div className="flex gap-2 rounded-full border border-border/70 bg-muted/30 p-1">
+                <Button
+                  type="button"
+                  variant={descriptionMode === "text" ? "default" : "ghost"}
+                  className="flex-1 gap-2 rounded-full"
+                  onClick={() => setDescriptionMode("text")}
+                >
+                  <PenLine className="h-4 w-4" />
+                  Texte
+                </Button>
+                <Button
+                  type="button"
+                  variant={descriptionMode === "audio" ? "default" : "ghost"}
+                  className="flex-1 gap-2 rounded-full"
+                  onClick={() => setDescriptionMode("audio")}
+                >
+                  <Mic className="h-4 w-4" />
+                  Audio
+                </Button>
+              </div>
+
+              {descriptionMode === "text" ? (
+                <Textarea
+                  id="description"
+                  placeholder="Décrivez le problème en détail..."
+                  rows={5}
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                  className="rounded-2xl"
+                  required
+                />
+              ) : (
+                <div className="rounded-2xl border border-primary/15 bg-primary/5 p-5">
+                  {!audioUrl ? (
+                    <Button
+                      type="button"
+                      variant={isRecording ? "destructive" : "outline"}
+                      className="w-full gap-2 rounded-full"
+                      onClick={isRecording ? stopRecording : startRecording}
+                    >
+                      {isRecording ? <StopCircle className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                      {isRecording ? "Arrêter l'enregistrement" : "Démarrer l'enregistrement audio"}
+                    </Button>
+                  ) : (
+                    <div className="flex items-center gap-3">
+                      <audio controls src={audioUrl} className="h-10 flex-1" />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={deleteAudio}
+                        className="rounded-full text-destructive hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  )}
+                  {isRecording && (
+                    <p className="mt-3 flex items-center gap-2 text-sm font-medium text-destructive">
+                      <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" aria-hidden="true" />
+                      Enregistrement en cours...
+                    </p>
+                  )}
+                  {audioUrl && <p className="mt-3 text-xs font-medium text-success">Note audio enregistrée</p>}
+                </div>
+              )}
+            </div>
+          </FormSection>
+
+          <FormSection icon={Camera} title="Photo" subtitle="Ajoutez une image pour illustrer le problème">
+            <label className="flex cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-primary/25 bg-muted/30 px-6 py-10 text-center transition-colors hover:border-primary/50 hover:bg-primary/5">
+              <input type="file" accept="image/*" className="hidden" onChange={handleImageChange} />
+              {imagePreview ? (
+                <img src={imagePreview} alt="Aperçu du signalement" className="h-44 w-full rounded-xl object-cover" />
+              ) : (
+                <>
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                    <Camera className="h-6 w-6" aria-hidden="true" />
+                  </span>
+                  <span className="text-sm text-muted-foreground">Cliquez pour ajouter une photo</span>
+                  <span className="text-xs text-muted-foreground">JPG ou PNG, 5MB maximum</span>
+                </>
+              )}
+            </label>
+            {existingImageUrl && (
+              <p className="text-xs text-muted-foreground">Une photo existante sera conservée si vous n'en ajoutez pas une nouvelle.</p>
+            )}
+          </FormSection>
+        </div>
+
+        <div className="space-y-6">
+          <FormSection icon={MapPin} title="Localisation" subtitle="Situez précisément le signalement sur la carte">
+            {BENIN_CITIES[city]?.neighborhoods && (
+              <div className="space-y-2">
+                <Label htmlFor="neighborhood">Quartier</Label>
+                <Select value={neighborhood} onValueChange={handleNeighborhoodChange}>
+                  <SelectTrigger className="rounded-xl">
+                    <SelectValue placeholder="Choisir un quartier" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {BENIN_CITIES[city].neighborhoods.map((item) => (
+                      <SelectItem key={item} value={item}>
+                        {item}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs text-muted-foreground">
+                {BENIN_CITIES[city]?.neighborhoods
+                  ? "Sélectionnez un quartier ou cliquez directement sur la carte."
+                  : "Cliquez sur la carte pour choisir la position exacte."}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                className="shrink-0 gap-2 rounded-full"
                 onClick={handleGetLocation}
-                className="gap-2"
               >
                 <Navigation className="h-4 w-4" />
-                Géolocalisation auto.
+                Ma position
               </Button>
             </div>
 
-            {/* Carte interactive */}
-            <LocationPickerMap
-              latitude={latitude}
-              longitude={longitude}
-              city={city}
-              neighborhood={neighborhood}
-              onLocationSelect={handleMapLocationSelect}
-              height="350px"
-              showCityMarkers={true} // Affiche les quartiers sur la carte
-            />
+            <div className="overflow-hidden rounded-2xl border border-border/70">
+              <LocationPickerMap
+                latitude={latitude}
+                longitude={longitude}
+                city={city}
+                neighborhood={neighborhood}
+                onLocationSelect={handleMapLocationSelect}
+                height="320px"
+                showCityMarkers
+              />
+            </div>
 
-            {/* Informations de position */}
             {latitude && longitude && (
-              <div className="p-3 bg-muted/50 rounded-lg border border-muted">
-                <p className="text-sm font-medium mb-1">📍 Position actuelle :</p>
-                <p className="text-xs text-muted-foreground">
-                  Latitude: {Number(latitude).toFixed(6)}, Longitude: {Number(longitude).toFixed(6)}
+              <div className="rounded-2xl border border-border/70 bg-muted/30 p-4">
+                <p className="flex items-center gap-2 text-sm font-semibold">
+                  <Crosshair className="h-4 w-4 text-primary" aria-hidden="true" />
+                  Position actuelle
+                </p>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Latitude {Number(latitude).toFixed(6)} · Longitude {Number(longitude).toFixed(6)}
                 </p>
                 {city && (
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Ville: {city}
-                    {neighborhood && ` • Quartier: ${neighborhood}`}
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {city}{neighborhood ? ` · ${neighborhood}` : ""}
                   </p>
                 )}
               </div>
             )}
+          </FormSection>
 
-            <p className="text-xs text-muted-foreground">
-              💡 Cliquez sur la carte pour sélectionner manuellement une position ou utilisez la géolocalisation automatique
+          <section className="cf-card rounded-[24px] p-6 md:p-8">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Envoi</p>
+            <h2 className="mt-2 font-display text-xl font-bold">
+              {isEditMode ? "Renvoyer le signalement" : "Prêt à envoyer ?"}
+            </h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {isEditMode
+                ? "Votre signalement corrigé sera soumis à une nouvelle validation."
+                : "Votre signalement sera transmis à l'administration municipale."}
             </p>
-          </div>
-
-          <div className="space-y-2">
-            <Label>Photo</Label>
-            <div className="flex items-center gap-4">
-              <label className="flex cursor-pointer items-center gap-2 rounded-lg border-2 border-dashed border-muted-foreground/25 px-6 py-8 transition-colors hover:border-primary/50 hover:bg-muted/50 flex-1">
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={handleImageChange}
-                />
-                {imagePreview ? (
-                  <img src={imagePreview} alt="Aperçu" className="h-32 w-full rounded-lg object-cover" />
-                ) : (
-                  <div className="flex flex-col items-center gap-2 text-center">
-                    <Camera className="h-8 w-8 text-muted-foreground" />
-                    <span className="text-sm text-muted-foreground">
-                      Cliquez pour ajouter une photo
-                    </span>
-                  </div>
-                )}
-              </label>
-            </div>
-          </div>
-
-          <Button type="submit" className="w-full gap-2" size="lg" disabled={loading}>
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            {isEditMode ? "Mettre à jour et renvoyer" : "Envoyer le signalement"}
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+            <Button type="submit" size="lg" className="mt-5 w-full gap-2 rounded-full" disabled={loading}>
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              {isEditMode ? "Mettre à jour et renvoyer" : "Envoyer le signalement"}
+            </Button>
+          </section>
+        </div>
+      </div>
+    </form>
   );
 }

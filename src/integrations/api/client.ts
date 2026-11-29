@@ -143,7 +143,12 @@ export const api = {
     };
   },
 
-  async updateProfile(token: string, profileData: any) {
+  async updateProfile(token: string, profileData: {
+    full_name: string;
+    phone: string;
+    city: string;
+    avatar_url: string;
+  }) {
     const response = await fetch(`${API_URL}/users/profile`, {
       method: 'PUT',
       headers: {
@@ -159,6 +164,24 @@ export const api = {
     }
 
     return await response.json();
+  },
+
+  async changePassword(token: string, currentPassword: string, newPassword: string) {
+    const response = await fetch(`${API_URL}/auth/change-password`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({ currentPassword, newPassword })
+    });
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.error || 'Impossible de modifier le mot de passe');
+    }
+
+    return data;
   },
 
   // ============================================================

@@ -1,3 +1,6 @@
+import { useEffect, useState } from "react";
+import { ArrowUp } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -34,6 +37,58 @@ import SuperAdminSignalementDetail from "./pages/superadmin/SignalementDetail";
 import SuperAdminAgenceDetail from "./pages/superadmin/DirecteurDetail";
 import SuperAdminParametres from "./pages/superadmin/Parametres";
 import SuperAdminDatabaseView from "./pages/superadmin/DatabaseView";
+
+function BackToTop() {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const updateVisibility = () => {
+      const mainScroll = document.querySelector("main")?.scrollTop ?? 0;
+      setVisible(window.scrollY > 300 || mainScroll > 300);
+    };
+
+    updateVisibility();
+    window.addEventListener("scroll", updateVisibility, { passive: true });
+    document.addEventListener("scroll", updateVisibility, { passive: true, capture: true });
+
+    return () => {
+      window.removeEventListener("scroll", updateVisibility);
+      document.removeEventListener("scroll", updateVisibility, { capture: true });
+    };
+  }, []);
+
+  const scrollToTop = () => {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const behavior: ScrollBehavior = reduceMotion ? "auto" : "smooth";
+
+    window.scrollTo({ top: 0, behavior });
+    document.querySelectorAll("main").forEach((element) => {
+      if (element.scrollTop > 0) element.scrollTo({ top: 0, behavior });
+    });
+  };
+
+  return (
+    <AnimatePresence>
+      {visible && (
+        <motion.button
+          type="button"
+          onClick={scrollToTop}
+          aria-label="Retour en haut"
+          title="Retour en haut"
+          initial={{ opacity: 0, scale: 0.8, y: 8 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.8, y: 8 }}
+          whileHover={{ scale: 1.06 }}
+          whileTap={{ scale: 0.94 }}
+          transition={{ duration: 0.2 }}
+          className="fixed bottom-20 right-4 z-50 flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_10px_32px_rgba(255,104,55,0.35)] transition-colors hover:bg-primary/90 md:bottom-6 md:right-6"
+        >
+          <ArrowUp className="h-5 w-5" aria-hidden="true" />
+        </motion.button>
+      )}
+    </AnimatePresence>
+  );
+}
 
 const queryClient = new QueryClient();
 
@@ -103,6 +158,8 @@ const App = () => (
 
         </Routes>
         </div>
+
+        <BackToTop />
 
       </BrowserRouter>
     </TooltipProvider>

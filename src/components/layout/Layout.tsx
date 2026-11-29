@@ -22,6 +22,7 @@ export function Layout({ children, municipalActiveTab, municipalOnTabChange, sid
   const location = useLocation();
   const prefersReducedMotion = useReducedMotion();
   const isMunicipalAdmin = user?.role === 'municipal_admin';
+  const isDashboardRoute = location.pathname.startsWith('/dashboard');
   const hasSidebar = Boolean(sidebarItems?.length);
 
   return (
@@ -50,7 +51,7 @@ export function Layout({ children, municipalActiveTab, municipalOnTabChange, sid
       ) : (
         <>
           <PublicBottomNav />
-          <PublicMobileMenuSheet />
+          {!isDashboardRoute && <PublicMobileMenuSheet />}
         </>
       )}
     </div>

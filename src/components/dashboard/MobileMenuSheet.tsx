@@ -2,12 +2,12 @@ import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { useMobileMenu } from "@/contexts/MobileMenuContext";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { LogOut } from "lucide-react";
+import { LogOut, MapPinned, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import type { DashboardTab } from "@/pages/Dashboard";
 
 interface MobileMenuSheetProps {
-  dashboardMenu: readonly { readonly id: DashboardTab; readonly label: string; readonly icon: any; }[];
+  dashboardMenu: readonly { readonly id: DashboardTab; readonly label: string; readonly icon: LucideIcon }[];
   activeTab: DashboardTab;
   onTabChange: (tab: DashboardTab) => void;
   onSignOut: () => void;
@@ -30,11 +30,16 @@ export function MobileMenuSheet({
 
   return (
     <Sheet open={isOpen} onOpenChange={onOpenChange}>
-      <SheetContent side="left" className="w-64 p-0">
-        <div className="flex h-full flex-col bg-card">
+      <SheetContent side="left" className="w-64 !bg-card/30 p-0 backdrop-blur-xl dark:!bg-[#0b0c0f]/30">
+        <div className="flex h-full flex-col bg-card/30 backdrop-blur-xl dark:bg-[#0b0c0f]/30">
           {/* Logo */}
-          <div className="border-b border-primary/20 px-6 py-4">
-            <h2 className="font-display text-lg font-bold">Menu</h2>
+          <div className="flex items-center gap-3 border-b border-primary/20 px-5 py-4">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-soft">
+              <MapPinned className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <h2 className="font-display text-lg font-bold tracking-tight">
+              CityFix <span className="text-primary">Bénin</span>
+            </h2>
           </div>
 
           {/* Menu items */}

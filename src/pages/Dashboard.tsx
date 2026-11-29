@@ -112,7 +112,7 @@ export default function Dashboard() {
   useEffect(() => {
     if (location.state?.tab) {
       setMunicipalActiveTab(location.state.tab as MunicipalAdminTab);
-      if (["profile", "settings", "help", "reports"].includes(location.state.tab)) {
+      if (["overview", "profile", "settings", "help", "reports"].includes(location.state.tab)) {
         setActiveTab(location.state.tab as DashboardTab);
       }
     }

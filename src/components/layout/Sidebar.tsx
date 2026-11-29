@@ -71,7 +71,7 @@ export function Sidebar({ items = [] }: SidebarProps) {
   };
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-50 hidden w-[250px] flex-col border-r border-border/70 bg-card/95 shadow-soft backdrop-blur-xl sidebar:flex" aria-label="Navigation principale">
+    <aside className="fixed inset-y-0 left-0 z-50 hidden w-[250px] flex-col border-r border-border/70 bg-card/30 shadow-soft backdrop-blur-xl dark:bg-[#0b0c0f]/30 sidebar:flex" aria-label="Navigation principale">
       <Link to="/" className="flex h-16 shrink-0 items-center gap-3 border-b border-border/70 px-5">
         <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-soft">
           <MapPinned className="h-5 w-5" aria-hidden="true" />
