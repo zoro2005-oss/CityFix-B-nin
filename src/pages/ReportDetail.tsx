@@ -67,7 +67,7 @@ function DetailShell({
   withLayout: boolean;
   children: React.ReactNode;
 }) {
-  return withLayout ? <DetailShell withLayout={withLayout}>{children}</DetailShell> : <>{children}</>;
+  return withLayout ? <Layout>{children}</Layout> : <>{children}</>;
 }
 
 export default function ReportDetail({ withLayout = true }: { withLayout?: boolean }) {

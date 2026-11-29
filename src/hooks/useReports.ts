@@ -29,9 +29,8 @@ export function useReports(userRole?: string | null, enabled = true) {
     queryKey: ["reports", userRole, token ? "citizen-auth" : "public"],
     enabled,
     queryFn: async (): Promise<Report[]> => {
-      const suffix = userRole === "super_admin" ? "" : "?status=confirmed";
       const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
-      const response = await fetch(`${API_BASE}/reports${suffix}`, { method: "GET", headers });
+      const response = await fetch(`${API_BASE}/reports`, { method: "GET", headers });
 
       if (!response.ok) throw new Error("Failed to fetch reports");
 
