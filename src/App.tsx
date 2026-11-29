@@ -5,11 +5,14 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
 
 import { CitizenAuthProvider } from "@/hooks/useCitizenAuth";
 import { SuperAdminAuthProvider } from "@/hooks/useSuperAdminAuth";
+import { MunicipalAuthProvider } from "@/hooks/useMunicipalAuth";
 import { MobileMenuProvider } from "@/contexts/MobileMenuContext";
+import MunicipalRoute from "@/components/guards/MunicipalRoute";
+import { MunicipalLayout } from "@/components/layout/MunicipalLayout";
 
 import Index from "./pages/Index";
 import Signaler from "./pages/Signaler";
@@ -20,9 +23,11 @@ import MonSignalementDetail from "./pages/dashboard/MonSignalementDetail";
 import Dashboard from "./pages/Dashboard";
 import Connexion from "./pages/Connexion";
 import ReportDetail from "./pages/ReportDetail";
+import DashboardMunicipalAdmin from "./pages/dashboard/municipal/Dashboard";
 import SignalementDetail from "./pages/dashboard/municipal/SignalementDetail";
 import MunicipalSignalements from "./pages/dashboard/municipal/Signalements";
 import SignalementsZone from "./pages/dashboard/SignalementsZone";
+import MunicipalLogin from "./pages/municipal/Login";
 import NotFound from "./pages/NotFound";
 
 import SuperAdminLogin from "./pages/superadmin/Login";
@@ -128,6 +133,40 @@ const App = () => (
             </SuperAdminAuthProvider>
           } />
 
+          <Route path="/municipal/*" element={
+            <MobileMenuProvider>
+              <MunicipalAuthProvider>
+                <Routes>
+                  <Route path="login" element={<MunicipalLogin />} />
+                  <Route element={<MunicipalRoute />}>
+                    <Route path="" element={<Navigate to="/municipal/dashboard" replace />} />
+                    <Route path="dashboard" element={
+                      <MunicipalLayout>
+                        <DashboardMunicipalAdmin />
+                      </MunicipalLayout>
+                    } />
+                    <Route path="zone" element={
+                      <MunicipalLayout>
+                        <SignalementsZone />
+                      </MunicipalLayout>
+                    } />
+                    <Route path="signalements" element={
+                      <MunicipalLayout>
+                        <MunicipalSignalements />
+                      </MunicipalLayout>
+                    } />
+                    <Route path="signalements/:id" element={
+                      <MunicipalLayout>
+                        <SignalementDetail />
+                      </MunicipalLayout>
+                    } />
+                  </Route>
+                  <Route path="*" element={<Navigate to="/municipal/dashboard" replace />} />
+                </Routes>
+              </MunicipalAuthProvider>
+            </MobileMenuProvider>
+          } />
+
           {/* ══════════════════════════════════════════
               ROUTES CITOYENS — déclarées EN DERNIER
               Provider: CitizenAuthProvider
@@ -146,9 +185,6 @@ const App = () => (
                   <Route path="/mes-signalements" element={<MesSignalements />} />
                   <Route path="/mes-signalements/:id" element={<MonSignalementDetail />} />
                   <Route path="/dashboard" element={<Dashboard />} />
-                  <Route path="/dashboard/signalements" element={<MunicipalSignalements />} />
-                  <Route path="/dashboard/signalements-zone" element={<Dashboard />} />
-                  <Route path="/dashboard/signalement/:id" element={<Dashboard />} />
                   <Route path="/connexion" element={<Connexion />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>

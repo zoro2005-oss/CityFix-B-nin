@@ -136,6 +136,14 @@ export default function Connexion() {
     const { error, response } = await signIn(loginEmail, loginPassword);
     setLoading(false);
     if (error) {
+      if (response?.role === "municipal_admin") {
+        navigate("/municipal/login", { state: { email: loginEmail } });
+        return;
+      }
+      if (response?.role === "super_admin") {
+        navigate("/superadmin/login", { state: { email: loginEmail } });
+        return;
+      }
       if (response?.code === "DIRECTOR_REJECTED") {
         setUserType("director");
         setDirectorTab("login");
@@ -417,9 +425,19 @@ export default function Connexion() {
                           <span style={{ display: loading ? "inline-block" : "none" }}>
                             <Loader2 className="animate-spin h-4 w-4" />
                           </span>
-                          <span>{loading ? "Inscription..." : "Créer un compte"}</span>
+                          <span>{loading ? "Connexion..." : "Se connecter"}</span>
                         </span>
                       </Button>
+                      <p className="text-center text-xs text-muted-foreground">
+                        Administrateur municipal ?{" "}
+                        <button
+                          type="button"
+                          className="font-medium text-primary hover:underline"
+                          onClick={() => navigate("/municipal/login", { state: { email: loginEmail } })}
+                        >
+                          Ouvrir l'espace municipal
+                        </button>
+                      </p>
                     </form>
                   </TabsContent>
                 </Tabs>

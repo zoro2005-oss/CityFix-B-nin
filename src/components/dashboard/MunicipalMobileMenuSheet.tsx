@@ -1,103 +1,87 @@
-import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { useMobileMenu } from "@/contexts/MobileMenuContext";
+import { Building2, ChevronRight, LogOut, X, type LucideIcon } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { LogOut, MapPinned } from "lucide-react";
-import { toast } from "sonner";
-import type { MunicipalAdminTab } from "@/pages/Dashboard";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { useMobileMenu } from "@/contexts/MobileMenuContext";
+import type { MunicipalUser } from "@/hooks/useMunicipalAuth";
 
-interface MunicipalMobileMenuSheetProps {
-  municipalMenu: Array<{
-    id: string;
-    label: string;
-    icon: React.ComponentType<{ className?: string }>;
-  }>;
-  activeTab: string;
-  onTabChange: (tab: MunicipalAdminTab) => void;
-  onSignOut: () => void;
-  city?: string;
-  category?: string;
+interface MunicipalMenuItem {
+  label: string;
+  icon: LucideIcon;
+  to: string;
+  active?: boolean;
 }
 
-export function MunicipalMobileMenuSheet({
-  municipalMenu,
-  activeTab,
-  onTabChange,
-  onSignOut,
-  city,
-  category,
-}: MunicipalMobileMenuSheetProps) {
-  const { isOpen, onOpenChange } = useMobileMenu();
+interface MunicipalMobileMenuSheetProps {
+  items: MunicipalMenuItem[];
+  municipal: MunicipalUser | null;
+  city?: string;
+  onSignOut: () => void;
+}
 
-  const handleTabChange = (tabId: string) => {
-    onTabChange(tabId as MunicipalAdminTab);
-    onOpenChange(false);
-  };
+export function MunicipalMobileMenuSheet({ items, municipal, city, onSignOut }: MunicipalMobileMenuSheetProps) {
+  const { isOpen, onOpenChange } = useMobileMenu();
+  const navigate = useNavigate();
 
   return (
     <Sheet open={isOpen} onOpenChange={onOpenChange}>
-      <SheetContent side="left" className="w-64 !bg-card/30 p-0 backdrop-blur-xl dark:!bg-[#0b0c0f]/30">
-        <div className="flex h-full flex-col bg-card/30 backdrop-blur-xl dark:bg-[#0b0c0f]/30">
-          {/* Logo */}
-          <div className="flex items-center gap-3 border-b border-primary/20 px-5 py-4">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-soft">
-              <MapPinned className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <h2 className="font-display text-lg font-bold tracking-tight">
-              CityFix <span className="text-primary">Bénin</span>
-            </h2>
+      <SheetContent side="right" className="w-[min(88vw,340px)] p-0">
+        <SheetHeader className="border-b p-5 text-left">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="cf-card flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <Building2 className="h-5 w-5" />
+              </div>
+              <div>
+                <SheetTitle className="font-display">Espace Municipal</SheetTitle>
+                <SheetDescription>{city || municipal?.city || "Administration locale"}</SheetDescription>
+              </div>
+            </div>
+            <Button variant="ghost" size="icon" onClick={() => onOpenChange(false)} aria-label="Fermer le menu">
+              <X className="h-5 w-5" />
+            </Button>
           </div>
+        </SheetHeader>
 
-          {/* Menu items */}
-          <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-            {municipalMenu.map((item) => (
-              <Button
-                key={item.id}
-                variant={activeTab === item.id ? "default" : "ghost"}
-                className="w-full justify-start gap-2"
-                onClick={() => handleTabChange(item.id)}
-              >
-                <item.icon className="h-4 w-4" />
-                {item.label}
-              </Button>
-            ))}
+        <div className="flex h-[calc(100%-89px)] flex-col p-4">
+          <nav className="space-y-1.5">
+            {items.map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.to}
+                  type="button"
+                  onClick={() => {
+                    navigate(item.to);
+                    onOpenChange(false);
+                  }}
+                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition-colors ${
+                    item.active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted/60"
+                  }`}
+                >
+                  <Icon className="h-5 w-5" />
+                  <span className="flex-1">{item.label}</span>
+                  <ChevronRight className="h-4 w-4 opacity-60" />
+                </button>
+              );
+            })}
           </nav>
 
-          {/* Stats rapides */}
-          <div className="border-t border-primary/20 p-3 space-y-3">
-            {city && (
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">Zone</span>
-                <Badge variant="outline">{city}</Badge>
-              </div>
+          <div className="mt-auto space-y-3 border-t pt-4">
+            {municipalEmail(municipal) && (
+              <p className="truncate px-1 text-xs text-muted-foreground">{municipalEmail(municipal)}</p>
             )}
-            {category && (
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">Catégorie</span>
-                <Badge variant="outline" className="bg-violet-100 text-violet-700 border-violet-200">
-                  {category}
-                </Badge>
-              </div>
-            )}
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">Statut</span>
-              <Badge variant="secondary">Admin Municipal</Badge>
-            </div>
-            <Button
-              variant="outline"
-              className="w-full justify-start gap-2 text-destructive hover:text-destructive hover:bg-destructive/10 mt-2"
-              onClick={() => {
-                onSignOut();
-                toast.success("Déconnexion réussie");
-                onOpenChange(false);
-              }}
-            >
+            <Button variant="outline" className="w-full justify-start gap-2" onClick={onSignOut}>
               <LogOut className="h-4 w-4" />
-              Déconnexion
+              Se déconnecter
             </Button>
           </div>
         </div>
       </SheetContent>
     </Sheet>
   );
+}
+
+function municipalEmail(municipal: MunicipalUser | null) {
+  return municipal?.email ?? "";
 }

@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { SignalementCard } from "@/components/dashboard/SignalementCard";
 import { useMunicipalReports } from "@/hooks/useMunicipalReports";
-import { useCitizenAuth } from "@/hooks/useCitizenAuth";
+import { useMunicipalAuth } from "@/hooks/useMunicipalAuth";
 import { AlertTriangle, CheckCircle, CheckCircle2, ClipboardList, Clock, FileText, Wrench } from "lucide-react";
 import { StatCard } from "@/components/design/StatCard";
 import { toast } from "sonner";
@@ -22,7 +22,7 @@ interface ZoneReport {
 
 export default function DashboardMunicipalAdmin() {
   const { reports: zoneReports, loading, refetch, updateStatus } = useMunicipalReports();
-  const { user } = useCitizenAuth();
+  const { municipal: user } = useMunicipalAuth();
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   // Status label mapping
@@ -73,8 +73,8 @@ export default function DashboardMunicipalAdmin() {
       setUpdatingId(reportId);
       await updateStatus(reportId, 'resolved');
       toast.success("✅ Signalement marqué comme résolu");
-    } catch (error: any) {
-      toast.error(error.message || "Erreur lors de la mise à jour");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Erreur lors de la mise à jour");
     } finally {
       setUpdatingId(null);
     }
@@ -88,8 +88,8 @@ export default function DashboardMunicipalAdmin() {
       setUpdatingId(reportId);
       await updateStatus(reportId, 'in_progress');
       toast.success("🔧 Signalement marqué comme en cours");
-    } catch (error: any) {
-      toast.error(error.message || "Erreur lors de la mise à jour");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Erreur lors de la mise à jour");
     } finally {
       setUpdatingId(null);
     }
@@ -324,7 +324,7 @@ export default function DashboardMunicipalAdmin() {
                     createdAt={report.createdAt}
                     imageUrl={report.imageUrl}
                     showAction={false}
-                    rejectionReason={(report as any).rejectionReason}
+                    rejectionReason={report.rejectionReason}
                     statusLabelMap={statusLabelMap}
                     getStatusBadgeClass={getStatusBadgeClass}
                   />

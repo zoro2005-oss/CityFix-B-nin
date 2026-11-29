@@ -1,133 +1,35 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Layout } from "@/components/layout/Layout";
 import { StatsCards } from "@/components/reports/StatsCards";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { StatusBadge } from "@/components/reports/StatusBadge";
 import { ReportCard } from "@/components/reports/ReportCard";
 import { SectionHeading } from "@/components/design/SectionHeading";
 import { ActivityList, type ActivityItem } from "@/components/design/ActivityList";
-import { CategoryIcon } from "@/components/design/CategoryIcon";
 import { MobileMenuSheet } from "@/components/dashboard/MobileMenuSheet";
-import { MunicipalMobileMenuSheet } from "@/components/dashboard/MunicipalMobileMenuSheet";
-import { useMobileMenu } from "@/contexts/MobileMenuContext";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "@/components/animations/ScrollReveal";
-import { CATEGORY_LABELS, CATEGORY_ICONS, type Report, type ReportCategory, STATUS_LABELS } from "@/types/report";
+import { CATEGORY_LABELS, type Report, type ReportCategory, STATUS_LABELS } from "@/types/report";
 import { useReports } from "@/hooks/useReports";
 import { useCitizenAuth } from "@/hooks/useCitizenAuth";
-import { api } from "@/integrations/api/client";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
-import { Loader2, Users, Clock, CheckCircle, XCircle, UserX, Building2, AlertCircle, FileText, User, Settings, HelpCircle, Home, BarChart3, Briefcase, ArrowRight } from "lucide-react";
-import { toast } from "sonner";
+import { Loader2, FileText, User, Settings, HelpCircle, Home, ArrowRight } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import MesSignalements from "./dashboard/MesSignalements";
 import MonProfil from "./dashboard/MonProfil";
 import Parametres from "./dashboard/Parametres";
 import AideSupport from "./dashboard/AideSupport";
-import DashboardMunicipalAdmin from "./dashboard/municipal/Dashboard";
-import SignalementsZone from "./dashboard/SignalementsZone";
-import SignalementDetail from "./dashboard/municipal/SignalementDetail";
-// Super Admin components are now in separate route system
-// import SuperAdminDashboard from "./superadmin/Dashboard";
-// import SuperAdminGestionDemandes from "./superadmin/GestionDemandes";
-
-interface DirectorRequest {
-  id: string;
-  user_id: string;
-  category: string;
-  department: string;
-  commune: string;
-  status: 'pending' | 'approved' | 'rejected';
-  created_at: string;
-  full_name: string;
-  email: string;
-}
-
-interface AdminStats {
-  totalReports?: number;
-  pendingReports?: number;
-  inProgressReports?: number;
-  resolvedReports?: number;
-  totalUsers?: number;
-  pendingRequests?: number;
-  city?: string;
-}
 
 export type DashboardTab = 'overview' | 'reports' | 'profile' | 'settings' | 'help';
-export type MunicipalAdminTab = 'overview' | 'zone' | 'reports' | 'profile' | 'settings' | 'signalement-detail';
-type SuperAdminTab = 'overview' | 'requests' | 'reports' | 'profile' | 'settings';
 
 export default function Dashboard() {
-  const { user, role, token, loading: authLoading, signOut } = useCitizenAuth();
+  const { user, role, loading: authLoading, signOut } = useCitizenAuth();
   const { data: reports = [], isLoading } = useReports(role);
-  const { isOpen: mobileMenuOpen, onOpenChange: setMobileMenuOpen } = useMobileMenu();
-  const [directorRequests, setDirectorRequests] = useState<DirectorRequest[]>([]);
-  const [adminStats, setAdminStats] = useState<AdminStats | null>(null);
-  const [loadingRequests, setLoadingRequests] = useState(false);
   const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
-  const [municipalActiveTab, setMunicipalActiveTab] = useState<MunicipalAdminTab>('overview');
-  const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
-  const [superAdminActiveTab, setSuperAdminActiveTab] = useState<SuperAdminTab>('overview');
   const navigate = useNavigate();
-  const location = useLocation();
 
   const userRole = role;
-
-  // Fonctions de chargement (DOIVENT être avant useEffect)
-  const loadDirectorRequests = async () => {
-    if (!token) return;
-    setLoadingRequests(true);
-    try {
-      const requests = await api.getDirectorRequests(token);
-      setDirectorRequests(requests);
-    } catch (error) {
-      console.error('Error loading requests:', error);
-    }
-    setLoadingRequests(false);
-  };
-
-  const loadAdminStats = async () => {
-    if (!token) return;
-    try {
-      const stats = await api.getAdminStats(token);
-      setAdminStats(stats);
-    } catch (error) {
-      console.error('Error loading admin stats:', error);
-    }
-  };
-
-  useEffect(() => {
-    if ((userRole === 'municipal_admin' || userRole === 'super_admin') && token) {
-      loadAdminStats();
-    }
-    if (userRole === 'super_admin' && token) {
-      loadDirectorRequests();
-    }
-  }, [userRole, token]);
-
-  // Synchroniser municipalActiveTab avec location.state
-  useEffect(() => {
-    if (location.state?.tab) {
-      setMunicipalActiveTab(location.state.tab as MunicipalAdminTab);
-      if (["overview", "profile", "settings", "help", "reports"].includes(location.state.tab)) {
-        setActiveTab(location.state.tab as DashboardTab);
-      }
-    }
-  }, [location.state]);
-
-  // Synchroniser municipalActiveTab avec l'URL courante
-  useEffect(() => {
-    if (location.pathname === '/dashboard/signalements-zone') {
-      setMunicipalActiveTab('reports');
-    } else if (location.pathname.match(/\/dashboard\/signalement\/[^/]+$/)) {
-      setMunicipalActiveTab('reports');
-    } else if (location.pathname === '/dashboard') {
-      // ne pas écraser si déjà sur un tab
-    }
-  }, [location.pathname]);
 
   // Afficher un loader tant que le profil n'est pas chargé
   if (authLoading || !userRole) {
@@ -163,44 +65,6 @@ export default function Dashboard() {
       time: value.charAt(0).toUpperCase() + value.slice(1),
     };
   });
-
-  const handleApproveRequest = async (requestId: string) => {
-    if (!token) return;
-    try {
-      await api.approveDirectorRequest(token, requestId);
-      toast.success("Demande approuvée");
-      loadDirectorRequests();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Erreur lors de l'approbation");
-    }
-  };
-
-  const handleRejectRequest = async (requestId: string) => {
-    if (!token) return;
-    try {
-      await api.rejectDirectorRequest(token, requestId);
-      toast.success("Demande rejetée");
-      loadDirectorRequests();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Erreur lors du rejet");
-    }
-  };
-
-  const handleUpdateStatus = async (reportId: string, status: string) => {
-    if (!token) return;
-    try {
-      await api.updateReportStatus(token, reportId, status);
-      toast.success("Statut mis à jour");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Erreur lors de la mise à jour");
-    }
-  };
-
-  // Si l'utilisateur est citoyen avec une demande en attente
-  // TODO: Implémenter la logique directorRequest quand nécessaire
-  // if (userRole === 'citizen' && directorRequest?.status === 'pending') {
-  //   ...
-  // }
 
   // Si l'utilisateur n'est pas admin, afficher le dashboard avec sidebar
   if (userRole === 'citizen') {
@@ -309,153 +173,6 @@ export default function Dashboard() {
           onSignOut={signOut}
           reportsLength={reports.length}
         />
-      </Layout>
-    );
-  }
-
-  // Dashboard Municipal Admin avec sidebar
-  if (userRole === 'municipal_admin') {
-    const municipalMenu = [
-      { id: 'overview' as MunicipalAdminTab, label: 'Vue d\'ensemble', icon: BarChart3 },
-      { id: 'reports' as MunicipalAdminTab, label: 'Signalements', icon: FileText },
-      { id: 'profile' as MunicipalAdminTab, label: 'Mon Profil', icon: User },
-      { id: 'settings' as MunicipalAdminTab, label: 'Paramètres', icon: Settings },
-    ];
-
-    const renderMunicipalContent = () => {
-      // Vérifier si on est sur /dashboard/signalement/:id
-      const signalementMatch = location.pathname.match(/\/dashboard\/signalement\/([^/]+)$/);
-      const reportId = signalementMatch?.[1] || null;
-
-      if (reportId) {
-        return (
-          <SignalementDetail 
-            embeddedId={reportId} 
-            onBack={() => navigate('/dashboard')}
-          />
-        );
-      }
-
-      // Vérifier si on est sur /dashboard/signalements-zone
-      if (location.pathname === '/dashboard/signalements-zone') {
-        return <SignalementsZone />;
-      }
-
-      switch (municipalActiveTab) {
-        case 'overview':
-          return <DashboardMunicipalAdmin />;
-        case 'zone':
-          return <SignalementsZone />;
-        case 'reports':
-          return <SignalementsZone />;
-        case 'profile':
-          return <MonProfil />;
-        case 'settings':
-          return <Parametres />;
-        default:
-          return null;
-      }
-    };
-
-    // Mapper municipalActiveTab vers les onglets que MunicipalBottomNav peut afficher
-    const getMunicipalTabForLayout = (): 'overview' | 'zone' | 'reports' | 'profile' => {
-      if (municipalActiveTab === 'settings' || municipalActiveTab === 'signalement-detail') {
-        return 'overview';
-      }
-      return municipalActiveTab as 'overview' | 'zone' | 'reports' | 'profile';
-    };
-
-    return (
-      <Layout
-        municipalActiveTab={getMunicipalTabForLayout()}
-        municipalOnTabChange={(tab) => setMunicipalActiveTab(tab as MunicipalAdminTab)}
-        sidebarItems={municipalMenu.map((item) => ({
-          id: item.id,
-          label: item.label,
-          icon: item.icon,
-          active: municipalActiveTab === item.id,
-          onClick: () => {
-            setMunicipalActiveTab(item.id);
-            navigate(item.id === 'reports' || item.id === 'zone' ? '/dashboard/signalements-zone' : '/dashboard');
-          },
-        }))}
-      >
-        <div className="container py-8">
-          {renderMunicipalContent()}
-        </div>
-        <MunicipalMobileMenuSheet
-          municipalMenu={municipalMenu}
-          activeTab={municipalActiveTab}
-          onTabChange={setMunicipalActiveTab}
-          onSignOut={signOut}
-          city={adminStats?.city}
-          category={user?.category ? CATEGORY_LABELS[user.category as ReportCategory] : undefined}
-        />
-      </Layout>
-    );
-  }
-
-  // Dashboard Super Admin
-  if (userRole === 'super_admin') {
-    return (
-      <Layout>
-        <div className="flex h-[calc(100vh-4rem)] overflow-hidden">
-          <main className="flex-1 overflow-y-auto p-6 md:p-8">
-            <div className="max-w-5xl mx-auto space-y-6">
-              <h1 className="font-display text-3xl font-bold">Dashboard Super Admin</h1>
-              <p className="text-muted-foreground">Gerez les signalements et les demandes de dirigeants</p>
-              {/* Stats */}
-              {adminStats && (
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                  <Card><CardContent className="pt-6"><p className="text-2xl font-bold">{adminStats.totalReports ?? 0}</p><p className="text-sm text-muted-foreground">Total signalements</p></CardContent></Card>
-                  <Card><CardContent className="pt-6"><p className="text-2xl font-bold">{adminStats.pendingReports ?? 0}</p><p className="text-sm text-muted-foreground">En attente</p></CardContent></Card>
-                  <Card><CardContent className="pt-6"><p className="text-2xl font-bold">{adminStats.pendingRequests ?? 0}</p><p className="text-sm text-muted-foreground">Demandes dirigeants</p></CardContent></Card>
-                </div>
-              )}
-              {/* Signalements a valider */}
-              <Card>
-                <CardHeader><CardTitle>Signalements en attente de validation</CardTitle></CardHeader>
-                <CardContent>
-                  {reports.filter(r => r.status === 'pending').length === 0 ? (
-                    <p className="text-muted-foreground text-center py-8">Aucun signalement en attente</p>
-                  ) : (
-                    <div className="space-y-4">
-                      {reports.filter(r => r.status === 'pending').map(r => (
-                        <div key={r.id} className="border rounded-lg p-4 space-y-3">
-                          <div className="flex items-start justify-between">
-                            <div>
-                              <h3 className="font-semibold">{r.title}</h3>
-                              <p className="text-sm text-muted-foreground">{r.city} - {r.address}</p>
-                              <p className="text-sm mt-1">{r.description}</p>
-                            </div>
-                            <StatusBadge status={r.status} />
-                          </div>
-                          {r.imageUrl && (
-                            <img src={r.imageUrl} alt={r.title} className="w-full max-h-48 object-cover rounded-lg" />
-                          )}
-                          {r.audioUrl && (
-                            <div className="p-3 bg-muted/50 rounded-lg">
-                              <p className="text-xs font-medium mb-2">Note audio</p>
-                              <audio controls src={r.audioUrl} className="w-full h-8" />
-                            </div>
-                          )}
-                          <div className="flex gap-2">
-                            <Button size="sm" onClick={() => handleUpdateStatus(r.id, 'confirmed')}>
-                              Valider
-                            </Button>
-                            <Button size="sm" variant="destructive" onClick={() => handleUpdateStatus(r.id, 'rejected')}>
-                              Rejeter
-                            </Button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-          </main>
-        </div>
       </Layout>
     );
   }

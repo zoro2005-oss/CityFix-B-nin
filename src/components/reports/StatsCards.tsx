@@ -1,6 +1,6 @@
 import { Building2, CheckCircle2, Clock, FileWarning, Loader2, type LucideIcon } from "lucide-react";
 import { motion } from "framer-motion";
-import { useReportStats, useReports } from "@/hooks/useReports";
+import { useReports } from "@/hooks/useReports";
 
 function lastSevenDays(reports: { createdAt: string; status: string; city: string }[], predicate: (report: { createdAt: string; status: string; city: string }) => boolean) {
   const today = new Date();
@@ -64,14 +64,13 @@ function HomeStatCard({ label, value, icon: Icon, caption, data, index }: HomeSt
 }
 
 export function StatsCards({ variant = "dashboard" }: { variant?: "home" | "dashboard" }) {
-  const { data, isLoading } = useReportStats();
-  const { data: reports = [] } = useReports();
+  const { data: reports = [], isLoading } = useReports();
 
-  const total = data?.totalReports ?? 0;
+  const total = reports.length;
   const share = (value: number) => (total > 0 ? `${Math.round((value / total) * 100)}% du total` : undefined);
-  const resolved = data?.resolvedReports ?? 0;
-  const inProgress = data?.inProgressReports ?? 0;
-  const cities = data?.cities ?? 0;
+  const resolved = reports.filter((report) => report.status === "resolved").length;
+  const inProgress = reports.filter((report) => report.status === "in_progress").length;
+  const cities = new Set(reports.map((report) => report.city).filter(Boolean)).size;
 
   const cards = [
     {

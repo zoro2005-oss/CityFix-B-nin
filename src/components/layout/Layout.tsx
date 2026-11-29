@@ -5,23 +5,17 @@ import { Topbar } from "./Topbar";
 import { Sidebar, type SidebarNavItem } from "./Sidebar";
 import { Footer } from "./Footer";
 import { PublicBottomNav } from "./PublicBottomNav";
-import { MunicipalBottomNav } from "./MunicipalBottomNav";
 import { PublicMobileMenuSheet } from "@/components/dashboard/PublicMobileMenuSheet";
-import { useCitizenAuth } from "@/hooks/useCitizenAuth";
 import { cn } from "@/lib/utils";
 
 interface LayoutProps {
   children: ReactNode;
-  municipalActiveTab?: 'overview' | 'zone' | 'reports' | 'profile';
-  municipalOnTabChange?: (tab: 'overview' | 'zone' | 'reports' | 'profile') => void;
   sidebarItems?: SidebarNavItem[];
 }
 
-export function Layout({ children, municipalActiveTab, municipalOnTabChange, sidebarItems }: LayoutProps) {
-  const { user } = useCitizenAuth();
+export function Layout({ children, sidebarItems }: LayoutProps) {
   const location = useLocation();
   const prefersReducedMotion = useReducedMotion();
-  const isMunicipalAdmin = user?.role === 'municipal_admin';
   const isDashboardRoute = location.pathname.startsWith('/dashboard');
   const hasSidebar = Boolean(sidebarItems?.length);
 
@@ -43,17 +37,8 @@ export function Layout({ children, municipalActiveTab, municipalOnTabChange, sid
         <Footer />
       </div>
 
-      {isMunicipalAdmin ? (
-        <MunicipalBottomNav
-          activeTab={(municipalActiveTab ?? 'overview') as 'overview' | 'zone' | 'reports'}
-          onTabChange={(tab) => municipalOnTabChange?.(tab)}
-        />
-      ) : (
-        <>
-          <PublicBottomNav />
-          {!isDashboardRoute && <PublicMobileMenuSheet />}
-        </>
-      )}
+      <PublicBottomNav />
+      {!isDashboardRoute && <PublicMobileMenuSheet />}
     </div>
   );
 }

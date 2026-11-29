@@ -1,7 +1,7 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { api } from "@/integrations/api/client";
-import { useCitizenAuth } from "@/hooks/useCitizenAuth";
+import { useMunicipalAuth } from "@/hooks/useMunicipalAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +23,7 @@ interface ReportDetail {
   latitude: number;
   longitude: number;
   imageUrl?: string;
+  image_url?: string;
   audioUrl?: string;
   createdAt: string;
   updatedAt?: string;
@@ -43,7 +44,7 @@ export default function SignalementDetail({ embeddedId, onBack }: SignalementDet
   const { id: paramId } = useParams<{ id: string }>();
   const id = embeddedId || paramId;
   const navigate = useNavigate();
-  const { token, user } = useCitizenAuth();
+  const { token, municipal: user } = useMunicipalAuth();
   const [report, setReport] = useState<ReportDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
@@ -70,12 +71,12 @@ export default function SignalementDetail({ embeddedId, onBack }: SignalementDet
     return `${baseClass} ${statusClasses[status] || statusClasses.reported}`;
   };
 
-  const formatCoord = (value: any): string => {
+  const formatCoord = (value: unknown): string => {
     const num = Number(value);
     return isNaN(num) ? "—" : num.toFixed(4);
   };
 
-  const formatDateSafe = (date: any): string => {
+  const formatDateSafe = (date?: string | number | Date | null): string => {
     if (!date) return "Date inconnue";
     const d = new Date(date);
     if (isNaN(d.getTime())) return "Date invalide";
@@ -87,17 +88,19 @@ export default function SignalementDetail({ embeddedId, onBack }: SignalementDet
   // 🧮 Normaliser les coordonnées
   const lat = report ? Number(report.latitude) : NaN;
   const lng = report ? Number(report.longitude) : NaN;
-  const claimedBy = report ? (report as any).claimedBy ?? (report as any).assignedTo ?? null : null;
+  const claimedBy = report ? report.assignedTo ?? null : null;
   const isMyReport = claimedBy && String(claimedBy) === String(user?.id);
   const isClaimedByOther = claimedBy && !isMyReport;
 
   // 🖼️ Récupérer l'image depuis plusieurs sources possibles
   const getImageUrl = (): string | null => {
     if (!report) return null;
-    return (report as any).imageUrl || 
-           (report as any).image_url
-             ? `${(import.meta.env.VITE_API_URL || 'http://localhost:3001').replace(/\/$/, '')}/${((report as any).image_url || '').replace(/^\//, '')}`
-             : null;
+    if (report.imageUrl) return report.imageUrl;
+    if (report.image_url) {
+      const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:3001').replace(/\/$/, '');
+      return `${baseUrl}/${report.image_url.replace(/^\//, '')}`;
+    }
+    return null;
   };
 
   useEffect(() => {
@@ -107,13 +110,11 @@ export default function SignalementDetail({ embeddedId, onBack }: SignalementDet
       try {
         setLoading(true);
         const data = await api.getReport(id);
-        console.log('📋 REPORT DETAIL =', data);
         setReport(data);
-        console.log('🔍 assignedTo:', data.assignedTo, 'user.id:', user?.id);
-      } catch (error: any) {
+      } catch (error) {
         console.error('Erreur chargement rapport:', error);
         toast.error('Impossible de charger ce signalement');
-        navigate('/dashboard');
+        navigate('/municipal/signalements');
       } finally {
         setLoading(false);
       }
@@ -143,8 +144,8 @@ export default function SignalementDetail({ embeddedId, onBack }: SignalementDet
       await api.updateReportStatus(token, id, newStatus, raisonRejet);
       setReport(prev => prev ? { ...prev, status: newStatus } : null);
       toast.success(`✅ Statut changé en "${statusLabelMap[newStatus]}"`);
-    } catch (error: any) {
-      toast.error(error.message || 'Erreur lors de la mise à jour');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Erreur lors de la mise à jour');
     } finally {
       setUpdating(false);
     }
@@ -165,7 +166,7 @@ export default function SignalementDetail({ embeddedId, onBack }: SignalementDet
           <CardContent className="py-12 px-8 text-center">
             <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
             <p className="text-gray-600 mb-4">Signalement non trouvé</p>
-            <Button onClick={() => onBack ? onBack() : navigate('/dashboard')} variant="outline">
+            <Button onClick={() => onBack ? onBack() : navigate('/municipal/signalements')} variant="outline">
               Retour au dashboard
             </Button>
           </CardContent>
@@ -184,7 +185,7 @@ export default function SignalementDetail({ embeddedId, onBack }: SignalementDet
           <div className="flex items-center gap-4 mb-6">
             <Button
               variant="outline"
-              onClick={() => onBack ? onBack() : navigate('/dashboard')}
+              onClick={() => onBack ? onBack() : navigate('/municipal/signalements')}
               className="gap-2"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -471,7 +472,7 @@ export default function SignalementDetail({ embeddedId, onBack }: SignalementDet
 
                 <Button
                   variant="outline"
-                  onClick={() => onBack ? onBack() : navigate('/dashboard')}
+                  onClick={() => onBack ? onBack() : navigate('/municipal/signalements')}
                   className="sm:col-span-2"
                 >
                   ← Retour au dashboard

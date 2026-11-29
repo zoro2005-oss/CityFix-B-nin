@@ -1,66 +1,58 @@
 import { useQuery } from "@tanstack/react-query";
-import type { Report } from "@/types/report";
-import { getAuthHeaders, fetchWithAuth } from "@/utils/api";
+import type { Report, ReportCategory, ReportStatus } from "@/types/report";
+import { useCitizenAuth } from "./useCitizenAuth";
 
-export function useReports(userRole?: string | null, enabled = true) {
-  return useQuery({
-    queryKey: ["reports", userRole],
-    enabled,
-    queryFn: async (): Promise<Report[]> => {
-      try {
-        const url = userRole === 'super_admin' 
-          ? "http://localhost:3001/reports" 
-          : "http://localhost:3001/reports?status=confirmed";
-        const response = await fetchWithAuth(url, {
-          method: "GET"
-        });
+const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:3001").replace(/\/$/, "");
 
-        if (!response.ok) {
-          throw new Error("Failed to fetch reports");
-        }
-
-        const data = await response.json();
-        const BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3001').replace(/\/$/, '');
-        
-        return data.map((r: any) => ({
-          id: r.id,
-          title: r.title,
-          description: r.description,
-          category: r.category,
-          status: r.status,
-          imageUrl: r.image_url ? `${BASE_URL}/${r.image_url.replace(/^\//, '')}` : undefined,
-          audioUrl: r.audio_url ? `${BASE_URL}/${r.audio_url.replace(/^\//, '')}` : undefined,
-          latitude: Number(r.latitude),
-          longitude: Number(r.longitude),
-          city: r.city,
-          address: r.address,
-          votesCount: r.votes_count ?? 0,
-          commentsCount: r.comments_count ?? 0,
-          createdAt: r.created_at,
-          reporterName: r.reporter_name ?? "Anonyme",
-          authorAvatar: undefined,
-        }));
-      } catch (error) {
-        console.error("Erreur dans useReports:", error);
-        throw error;
-      }
-    },
-  });
+interface ReportRow {
+  id: string;
+  title: string;
+  description?: string;
+  category: string;
+  status: string;
+  image_url?: string;
+  audio_url?: string;
+  latitude: number | string | null;
+  longitude: number | string | null;
+  city?: string;
+  address?: string;
+  votes_count?: number;
+  comments_count?: number;
+  created_at: string;
+  reporter_name?: string;
 }
 
-export function useReportStats() {
+export function useReports(userRole?: string | null, enabled = true) {
+  const { token } = useCitizenAuth();
+
   return useQuery({
-    queryKey: ["report-stats"],
-    queryFn: async () => {
-      const response = await fetchWithAuth("http://localhost:3001/admin/stats", {
-        method: "GET"
-      });
+    queryKey: ["reports", userRole, token ? "citizen-auth" : "public"],
+    enabled,
+    queryFn: async (): Promise<Report[]> => {
+      const suffix = userRole === "super_admin" ? "" : "?status=confirmed";
+      const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+      const response = await fetch(`${API_BASE}/reports${suffix}`, { method: "GET", headers });
 
-      if (!response.ok) {
-        throw new Error("Failed to fetch stats");
-      }
+      if (!response.ok) throw new Error("Failed to fetch reports");
 
-      return await response.json();
+      const data: ReportRow[] = await response.json();
+      return data.map((r) => ({
+        id: r.id,
+        title: r.title,
+        description: r.description ?? "",
+        category: r.category as ReportCategory,
+        status: r.status as ReportStatus,
+        imageUrl: r.image_url ? `${API_BASE}/${r.image_url.replace(/^\//, "")}` : undefined,
+        audioUrl: r.audio_url ? `${API_BASE}/${r.audio_url.replace(/^\//, "")}` : undefined,
+        latitude: Number(r.latitude),
+        longitude: Number(r.longitude),
+        city: r.city ?? "",
+        address: r.address ?? "",
+        votesCount: r.votes_count ?? 0,
+        commentsCount: r.comments_count ?? 0,
+        createdAt: r.created_at,
+        reporterName: r.reporter_name ?? "Anonyme",
+      }));
     },
   });
 }

@@ -1,9 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Layout } from "@/components/layout/Layout";
-import { MunicipalBottomNav } from "@/components/layout/MunicipalBottomNav";
 import { useMunicipalReports } from "@/hooks/useMunicipalReports";
-import { useCitizenAuth } from "@/hooks/useCitizenAuth";
+import { useMunicipalAuth } from "@/hooks/useMunicipalAuth";
 import { SignalementCard } from "@/components/dashboard/SignalementCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -25,7 +23,7 @@ type ViewMode = "grid" | "list";
 export default function MunicipalSignalements() {
   const navigate = useNavigate();
   const { reports, loading } = useMunicipalReports();
-  const { user } = useCitizenAuth();
+  const { municipal: user } = useMunicipalAuth();
   
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<ReportCategory | "all">("all");
@@ -83,20 +81,18 @@ export default function MunicipalSignalements() {
     { value: "confirmed", label: "À traiter" },
     { value: "in_progress", label: "En cours" },
     { value: "resolved", label: "Résolus" },
-    { value: "rejected", label: "⚠️ Contestés par citoyen" },
+    { value: "rejected", label: "Contestés par citoyen" },
   ];
 
   return (
-    <>
-      <Layout>
-        <div className="min-h-screen bg-gradient-to-br from-background via-muted/20 to-accent/10 py-8 px-4 pb-20">
+    <div className="min-h-screen bg-gradient-to-br from-background via-muted/20 to-accent/10 py-8 px-4 pb-20">
           <div className="max-w-7xl mx-auto space-y-8">
             {/* Header */}
             <ScrollReveal>
               <div className="space-y-4">
             <Button
               variant="outline"
-              onClick={() => navigate('/dashboard')}
+              onClick={() => navigate('/municipal/dashboard')}
               className="gap-2"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -197,7 +193,7 @@ export default function MunicipalSignalements() {
                   <label className="text-sm font-semibold text-gray-600 mb-2 block">
                     Catégorie
                   </label>
-                  <Select value={selectedCategory} onValueChange={(val: any) => setSelectedCategory(val)}>
+                  <Select value={selectedCategory} onValueChange={(val: string) => setSelectedCategory(val as ReportCategory | "all")}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
@@ -217,7 +213,7 @@ export default function MunicipalSignalements() {
                   <label className="text-sm font-semibold text-gray-600 mb-2 block">
                     Statut
                   </label>
-                  <Select value={selectedStatus} onValueChange={(val: any) => setSelectedStatus(val)}>
+                  <Select value={selectedStatus} onValueChange={(val: string) => setSelectedStatus(val as ReportStatus | "all")}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
@@ -323,7 +319,7 @@ export default function MunicipalSignalements() {
                       createdAt={report.createdAt}
                       imageUrl={report.imageUrl}
                       showAction={false}
-                      rejectionReason={(report as any).rejectionReason}
+                      rejectionReason={report.rejectionReason}
                       statusLabelMap={statusLabelMap}
                       getStatusBadgeClass={getStatusBadgeClass}
                     />
@@ -343,7 +339,7 @@ export default function MunicipalSignalements() {
                   <StaggerItem key={report.id}>
                     <Card 
                       className="cursor-pointer hover:shadow-md hover:border-primary transition-all"
-                      onClick={() => navigate(`/dashboard/signalement/${report.id}`)}
+                      onClick={() => navigate(`/municipal/signalements/${report.id}`)}
                     >
                       <CardContent className="py-4 px-6">
                         <div className="flex items-start justify-between gap-4">
@@ -379,7 +375,7 @@ export default function MunicipalSignalements() {
                             size="sm"
                             onClick={(e) => {
                               e.stopPropagation();
-                              navigate(`/dashboard/signalement/${report.id}`);
+                              navigate(`/municipal/signalements/${report.id}`);
                             }}
                           >
                             Voir détails
@@ -393,15 +389,7 @@ export default function MunicipalSignalements() {
             </div>
           </ScrollReveal>
         )}
-          </div>
-        </div>
-      </Layout>
-      <MunicipalBottomNav
-        activeTab="reports"
-        onTabChange={(tab) => {
-          navigate('/dashboard', { state: { tab } });
-        }}
-      />
-    </>
+      </div>
+    </div>
   );
 }

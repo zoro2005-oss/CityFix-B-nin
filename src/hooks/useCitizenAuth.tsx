@@ -45,19 +45,23 @@ const KEYS = {
   ROLE: "citizen_role",
 };
 
+const readCitizenRole = (): CitizenRole | null =>
+  sessionStorage.getItem(KEYS.ROLE) === "citizen" ? "citizen" : null;
+
 export function CitizenAuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<CitizenUser | null>(() => {
+    if (readCitizenRole() !== "citizen") return null;
     try {
-      const stored = localStorage.getItem(KEYS.USER);
+      const stored = sessionStorage.getItem(KEYS.USER);
       return stored ? JSON.parse(stored) : null;
     } catch {
       return null;
     }
   });
-  const [role, setRole] = useState<CitizenRole | null>(
-    () => localStorage.getItem(KEYS.ROLE) as CitizenRole | null
+  const [role, setRole] = useState<CitizenRole | null>(readCitizenRole);
+  const [token, setToken] = useState<string | null>(() =>
+    readCitizenRole() === "citizen" ? sessionStorage.getItem(KEYS.TOKEN) : null
   );
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem(KEYS.TOKEN));
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
@@ -87,9 +91,17 @@ export function CitizenAuthProvider({ children }: { children: React.ReactNode })
         };
       }
 
-      localStorage.setItem(KEYS.TOKEN, data.token);
-      localStorage.setItem(KEYS.USER, JSON.stringify(data.user));
-      localStorage.setItem(KEYS.ROLE, data.role);
+      if (data.role === "municipal_admin") {
+        setLoading(false);
+        return {
+          error: "Ce compte doit se connecter via l'espace municipal (/municipal/login).",
+          response: data,
+        };
+      }
+
+      sessionStorage.setItem(KEYS.TOKEN, data.token);
+      sessionStorage.setItem(KEYS.USER, JSON.stringify(data.user));
+      sessionStorage.setItem(KEYS.ROLE, data.role);
       setToken(data.token);
       setUser(data.user);
       setRole(data.role as CitizenRole);
@@ -123,9 +135,9 @@ export function CitizenAuthProvider({ children }: { children: React.ReactNode })
         return { error: data.error || "Erreur lors de l'inscription" };
       }
 
-      localStorage.setItem(KEYS.TOKEN, data.token);
-      localStorage.setItem(KEYS.USER, JSON.stringify(data.user));
-      localStorage.setItem(KEYS.ROLE, "citizen");
+      sessionStorage.setItem(KEYS.TOKEN, data.token);
+      sessionStorage.setItem(KEYS.USER, JSON.stringify(data.user));
+      sessionStorage.setItem(KEYS.ROLE, "citizen");
       setToken(data.token);
       setUser(data.user);
       setRole("citizen");
@@ -140,9 +152,9 @@ export function CitizenAuthProvider({ children }: { children: React.ReactNode })
   };
 
   const signOut = () => {
-    localStorage.removeItem(KEYS.TOKEN);
-    localStorage.removeItem(KEYS.USER);
-    localStorage.removeItem(KEYS.ROLE);
+    sessionStorage.removeItem(KEYS.TOKEN);
+    sessionStorage.removeItem(KEYS.USER);
+    sessionStorage.removeItem(KEYS.ROLE);
     setUser(null);
     setToken(null);
     setRole(null);
@@ -153,7 +165,7 @@ export function CitizenAuthProvider({ children }: { children: React.ReactNode })
     setUser((current) => {
       if (!current) return current;
       const next = { ...current, ...updates };
-      localStorage.setItem(KEYS.USER, JSON.stringify(next));
+      sessionStorage.setItem(KEYS.USER, JSON.stringify(next));
       return next;
     });
   };

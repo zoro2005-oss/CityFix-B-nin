@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useMunicipalReports } from "@/hooks/useMunicipalReports";
-import { useCitizenAuth } from "@/hooks/useCitizenAuth";
+import { useMunicipalAuth } from "@/hooks/useMunicipalAuth";
 import { CATEGORY_LABELS, CATEGORY_ICONS } from "@/types/report";
 import { MapPin, Calendar, Loader2, RefreshCw, CheckCircle2, Clock } from "lucide-react";
 import { format } from "date-fns";
@@ -13,16 +13,26 @@ import { toast } from "sonner";
 
 type StatusFilter = 'all' | 'confirmed' | 'in_progress' | 'resolved';
 
+function getErrorCode(error: unknown): unknown {
+  if (typeof error !== "object" || error === null) return undefined;
+  const candidate = error as { code?: unknown; response?: { data?: { code?: unknown } } };
+  return candidate.code ?? candidate.response?.data?.code;
+}
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback;
+}
+
 export default function SignalementsZone() {
   const navigate = useNavigate();
-  const { user } = useCitizenAuth();
+  const { municipal: user } = useMunicipalAuth();
   const { reports, loading, refetch, updateStatus } = useMunicipalReports();
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [updatingReportId, setUpdatingReportId] = useState<string | null>(null);
 
   // Afficher le détail d'un signalement
   const handleViewDetail = (reportId: string) => {
-    navigate(`/dashboard/signalement/${reportId}`);
+    navigate(`/municipal/signalements/${reportId}`);
   };
 
   // Filtrer les signalements selon le filtre sélectionné
@@ -42,16 +52,15 @@ export default function SignalementsZone() {
   const handleClaimReport = async (reportId: string) => {
     try {
       setUpdatingReportId(reportId);
-      await updateStatus(reportId, 'in_progress' as any);
+      await updateStatus(reportId, 'in_progress');
       await refetch();
       toast.success('Signalement pris en charge');
-    } catch (error: any) {
-      // Gérer l'erreur 409 ALREADY_CLAIMED
-      if (error.code === 'ALREADY_CLAIMED' || error.response?.data?.code === 'ALREADY_CLAIMED') {
+    } catch (error) {
+      if (getErrorCode(error) === 'ALREADY_CLAIMED') {
         toast.error('Ce signalement a déjà été pris en charge par un autre admin');
-        await refetch(); // Rafraîchir pour voir le statut à jour
+        await refetch();
       } else {
-        toast.error('Erreur: ' + (error.message || 'Impossible de prendre en charge'));
+        toast.error('Erreur: ' + getErrorMessage(error, 'Impossible de prendre en charge'));
       }
     } finally {
       setUpdatingReportId(null);
@@ -62,11 +71,11 @@ export default function SignalementsZone() {
   const handleResolveReport = async (reportId: string) => {
     try {
       setUpdatingReportId(reportId);
-      await updateStatus(reportId, 'resolved' as any);
+      await updateStatus(reportId, 'resolved');
       await refetch();
       toast.success('Signalement marqué comme résolu');
-    } catch (error: any) {
-      toast.error('Erreur: ' + error.message);
+    } catch (error) {
+      toast.error('Erreur: ' + getErrorMessage(error, 'Impossible de résoudre le signalement'));
     } finally {
       setUpdatingReportId(null);
     }
