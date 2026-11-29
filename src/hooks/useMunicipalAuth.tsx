@@ -19,6 +19,7 @@ interface MunicipalAuthContextType {
   isAuthenticated: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signOut: () => void;
+  updateMunicipal: (updates: Partial<MunicipalUser>) => void;
 }
 
 const MunicipalAuthContext = createContext<MunicipalAuthContextType | undefined>(undefined);
@@ -94,6 +95,13 @@ export function MunicipalAuthProvider({ children }: { children: React.ReactNode 
     }
   };
 
+  const updateMunicipal = (updates: Partial<MunicipalUser>) => {
+    if (!municipal) return;
+    const next = { ...municipal, ...updates };
+    sessionStorage.setItem(KEYS.USER, JSON.stringify(next));
+    setMunicipal(next);
+  };
+
   const signOut = () => {
     sessionStorage.removeItem(KEYS.TOKEN);
     sessionStorage.removeItem(KEYS.USER);
@@ -105,7 +113,7 @@ export function MunicipalAuthProvider({ children }: { children: React.ReactNode 
 
   return (
     <MunicipalAuthContext.Provider
-      value={{ municipal, token, loading, isAuthenticated: !!municipal && !!token, signIn, signOut }}
+      value={{ municipal, token, loading, isAuthenticated: !!municipal && !!token, signIn, signOut, updateMunicipal }}
     >
       {children}
     </MunicipalAuthContext.Provider>

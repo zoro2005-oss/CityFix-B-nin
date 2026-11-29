@@ -1,32 +1,36 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Sidebar } from "@/components/layout/SuperAdminSidebar";
-import { SuperAdminHeader } from "@/components/superadmin/SuperAdminHeader";
-import { ScrollReveal } from "@/components/animations/ScrollReveal";
+import { SuperAdminLayout } from "@/components/superadmin/SuperAdminLayout";
+import { AdminLoading } from "@/components/superadmin/SuperAdminUI";
 import { StatCard } from "@/components/superadmin/StatCard";
-import { fetchWithAuth, getAuthHeaders } from "@/utils/api";
-import { 
-  TrendingUp, 
-  Users, 
-  FileCheck, 
-  MapPin,
-  Menu,
-  ArrowLeft
-} from "lucide-react";
+import { StaggerContainer, StaggerItem } from "@/components/animations/ScrollReveal";
+import { fetchWithAuth } from "@/utils/api";
+import { FileCheck, MapPin, TrendingUp, Users } from "lucide-react";
 import { toast } from "sonner";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
+
+interface AdminStats {
+  totalReports?: number;
+  pendingReports?: number;
+  confirmedReports?: number;
+  rejectedReports?: number;
+  totalUsers?: number;
+  municipalAdmins?: number;
+  pendingRequests?: number;
+  directorRequests?: number;
+}
 
 export default function SuperAdminStatistiques() {
   const navigate = useNavigate();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [stats, setStats] = useState<any>(null);
+  const [stats, setStats] = useState<AdminStats | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const token = localStorage.getItem("admin_token");
     const role = localStorage.getItem("admin_role");
-    
+
     if (!token || role !== "super_admin") {
       navigate("/superadmin");
       return;
@@ -37,12 +41,15 @@ export default function SuperAdminStatistiques() {
 
   const loadStats = async (token: string) => {
     try {
-      const response = await fetchWithAuth("http://localhost:3001/admin/stats", {
-        method: "GET"
+      const response = await fetchWithAuth(`${API_URL}/admin/stats`, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
       });
 
       if (response.ok) {
-        const data = await response.json();
+        const data: AdminStats = await response.json();
         setStats(data);
       } else {
         toast.error("Impossible de charger les statistiques");
@@ -55,157 +62,126 @@ export default function SuperAdminStatistiques() {
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem("admin_token");
-    localStorage.removeItem("admin_role");
-    localStorage.removeItem("userId");
-    toast.success("Déconnexion réussie");
-    navigate("/superadmin");
-  };
-
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-muted/20 to-accent/10">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Chargement des statistiques...</p>
-        </div>
-      </div>
-    );
+    return <AdminLoading label="Chargement des statistiques..." />;
   }
 
+  const totalReports = stats?.totalReports ?? 0;
+  const distribution = [
+    {
+      label: "En attente",
+      value: stats?.pendingReports ?? 0,
+      bar: "bg-warning",
+      dot: "bg-warning/10 text-warning",
+    },
+    {
+      label: "Confirmés",
+      value: stats?.confirmedReports ?? 0,
+      bar: "bg-secondary",
+      dot: "bg-secondary/15 text-secondary",
+    },
+    {
+      label: "Rejetés",
+      value: stats?.rejectedReports ?? 0,
+      bar: "bg-destructive",
+      dot: "bg-destructive/10 text-destructive",
+    },
+  ];
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-muted/30 to-accent/20 flex">
-      {/* Sidebar */}
-      <Sidebar 
-        isOpen={sidebarOpen} 
-        onClose={() => setSidebarOpen(false)} 
-      />
+    <SuperAdminLayout
+      title="Statistiques"
+      subtitle="Analysez la répartition des signalements et l'activité des acteurs du réseau municipal."
+      icon={TrendingUp}
+      eyebrow="Analyses municipales"
+      showBackButton
+      onBack={() => navigate("/superadmin/dashboard")}
+    >
+      <div className="cf-page-sections space-y-8">
+        <section>
+          <h2 className="cf-section-title font-display">Chiffres clés</h2>
+          <StaggerContainer className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StaggerItem>
+              <StatCard
+                title="Total Signalements"
+                value={totalReports}
+                icon={FileCheck}
+                color="blue"
+              />
+            </StaggerItem>
+            <StaggerItem>
+              <StatCard
+                title="Utilisateurs Actifs"
+                value={stats?.totalUsers ?? 0}
+                icon={Users}
+                color="purple"
+              />
+            </StaggerItem>
+            <StaggerItem>
+              <StatCard
+                title="Admins Municipaux"
+                value={stats?.municipalAdmins ?? 0}
+                icon={MapPin}
+                color="indigo"
+              />
+            </StaggerItem>
+            <StaggerItem>
+              <StatCard
+                title="Demandes Directeurs"
+                value={stats?.directorRequests ?? stats?.pendingRequests ?? 0}
+                icon={TrendingUp}
+                color="teal"
+              />
+            </StaggerItem>
+          </StaggerContainer>
+        </section>
 
-      {/* Main Content */}
-      <div className="flex-1 ml-0 lg:ml-64 transition-all duration-300 flex flex-col overflow-hidden">
-        {/* Header SuperAdmin avec barre de recherche */}
-        <div className="flex-shrink-0">
-          <SuperAdminHeader
-            title="Statistiques"
-            icon={<TrendingUp className="h-6 w-6 text-primary" />}
-            showBackButton
-            onBack={() => navigate("/superadmin/dashboard")}
-            onMenuClick={() => setSidebarOpen(true)}
-            onLogout={handleLogout}
-          />
-        </div>
-
-        {/* Contenu principal */}
-        <main className="flex-1 overflow-y-auto container mx-auto px-4 py-4 pt-0">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-4">
-            <Card className="shadow-lg hover:shadow-xl transition-shadow border-primary/10">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Total Signalements
-                </CardTitle>
-                <div className="p-2 rounded-lg bg-gradient-to-br from-primary to-primary/90">
-                  <FileCheck className="h-5 w-5 text-white" />
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="text-3xl font-bold">{stats?.totalReports ?? 0}</div>
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-lg hover:shadow-xl transition-shadow border-primary/10">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Utilisateurs Actifs
-                </CardTitle>
-                <div className="p-2 rounded-lg bg-gradient-to-br from-info to-info/90">
-                  <Users className="h-5 w-5 text-white" />
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="text-3xl font-bold">{stats?.totalUsers ?? 0}</div>
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-lg hover:shadow-xl transition-shadow border-primary/10">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Municipal Admins
-                </CardTitle>
-                <div className="p-2 rounded-lg bg-gradient-to-br from-accent to-accent/90">
-                  <MapPin className="h-5 w-5 text-white" />
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="text-3xl font-bold">{stats?.municipalAdmins ?? 0}</div>
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-lg hover:shadow-xl transition-shadow border-primary/10">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Demandes Directeurs
-                </CardTitle>
-                <div className="p-2 rounded-lg bg-gradient-to-br from-success to-success/90">
-                  <TrendingUp className="h-5 w-5 text-white" />
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="text-3xl font-bold">{stats?.directorRequests ?? 0}</div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Statistiques détaillées */}
-          <Card className="cf-card">
+        <section>
+          <Card className="cf-card overflow-hidden rounded-[28px] border-primary/10 bg-gradient-to-br from-card via-card to-primary/[0.04] shadow-soft">
             <CardHeader>
-              <CardTitle className="font-display">Répartition des Signalements</CardTitle>
+              <div className="flex items-center gap-3">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                  <TrendingUp className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <CardTitle className="font-display">Répartition des Signalements</CardTitle>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Proportion des signalements selon leur état de traitement.
+                  </p>
+                </div>
+              </div>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">En attente</span>
-                  <div className="flex items-center gap-4">
-                    <div className="w-64 bg-gray-200 rounded-full h-2.5">
-                      <div 
-                        className="bg-warning h-2.5 rounded-full" 
-                        style={{ width: `${((stats?.pendingReports ?? 0) / (stats?.totalReports ?? 1)) * 100}%` }}
-                      ></div>
+              <div className="space-y-5">
+                {distribution.map((item) => (
+                  <div
+                    key={item.label}
+                    className="flex flex-col gap-3 rounded-2xl border border-border/50 bg-card/60 p-4 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${item.dot}`}>
+                        <FileCheck className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <span className="font-medium">{item.label}</span>
                     </div>
-                    <span className="font-bold">{stats?.pendingReports ?? 0}</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Confirmés</span>
-                  <div className="flex items-center gap-4">
-                    <div className="w-64 bg-gray-200 rounded-full h-2.5">
-                      <div 
-                        className="bg-secondary h-2.5 rounded-full" 
-                        style={{ width: `${((stats?.confirmedReports ?? 0) / (stats?.totalReports ?? 1)) * 100}%` }}
-                      ></div>
+                    <div className="flex items-center gap-4">
+                      <div className="h-2.5 w-full min-w-10 max-w-64 overflow-hidden rounded-full bg-muted/70 sm:w-64">
+                        <div
+                          className={`h-2.5 rounded-full ${item.bar}`}
+                          style={{ width: `${totalReports > 0 ? (item.value / totalReports) * 100 : 0}%` }}
+                        />
+                      </div>
+                      <span className="text-gradient min-w-10 text-right text-lg font-bold">
+                        {item.value.toLocaleString("fr-FR")}
+                      </span>
                     </div>
-                    <span className="font-bold">{stats?.confirmedReports ?? 0}</span>
                   </div>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Rejetés</span>
-                  <div className="flex items-center gap-4">
-                    <div className="w-64 bg-gray-200 rounded-full h-2.5">
-                      <div 
-                        className="bg-destructive h-2.5 rounded-full" 
-                        style={{ width: `${((stats?.rejectedReports ?? 0) / (stats?.totalReports ?? 1)) * 100}%` }}
-                      ></div>
-                    </div>
-                    <span className="font-bold">{stats?.rejectedReports ?? 0}</span>
-                  </div>
-                </div>
+                ))}
               </div>
             </CardContent>
           </Card>
-        </main>
+        </section>
       </div>
-    </div>
+    </SuperAdminLayout>
   );
 }

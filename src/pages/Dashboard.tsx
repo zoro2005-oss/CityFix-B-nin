@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Layout } from "@/components/layout/Layout";
 import { StatsCards } from "@/components/reports/StatsCards";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,11 +23,17 @@ import AideSupport from "./dashboard/AideSupport";
 
 export type DashboardTab = 'overview' | 'reports' | 'profile' | 'settings' | 'help';
 
-export default function Dashboard() {
+interface DashboardProps {
+  initialTab?: DashboardTab;
+}
+
+export default function Dashboard({ initialTab = 'overview' }: DashboardProps) {
   const { user, role, loading: authLoading, signOut } = useCitizenAuth();
   const { data: reports = [], isLoading } = useReports(role);
-  const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
+  const [activeTab, setActiveTab] = useState<DashboardTab>(initialTab);
   const navigate = useNavigate();
+
+  useEffect(() => setActiveTab(initialTab), [initialTab]);
 
   const userRole = role;
 

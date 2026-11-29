@@ -12,7 +12,15 @@ import { SectionHeading } from "@/components/design/SectionHeading";
 import { CATEGORY_LABELS, STATUS_LABELS, type ReportCategory, type ReportStatus } from "@/types/report";
 import { Search, MapPin, Loader2, List } from "lucide-react";
 
-export default function Signalements() {
+export default function Signalements({
+  showLayout = true,
+  readOnly = false,
+  municipalShell = false,
+}: {
+  showLayout?: boolean;
+  readOnly?: boolean;
+  municipalShell?: boolean;
+}) {
   const { reports, loading } = useReportsBackend();
   const [searchParams, setSearchParams] = useSearchParams();
   const searchTerm = searchParams.get("q") ?? "";
@@ -47,8 +55,7 @@ export default function Signalements() {
     { value: "resolved", label: "Résolu" },
   ];
 
-  return (
-    <Layout>
+  const content = (
       <div className="container py-8">
         {/* Header */}
         <ScrollReveal className="mb-8">
@@ -172,7 +179,7 @@ export default function Signalements() {
               </>
             )}
           </p>
-          <Link to="/carte">
+          <Link to={showLayout ? "/carte" : "/municipal/zone"}>
             <Button variant="outline" size="sm" className="gap-2">
               <MapPin className="h-4 w-4" />
               Voir sur la carte
@@ -190,7 +197,11 @@ export default function Signalements() {
           <StaggerContainer className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" staggerDelay={0.08}>
             {filteredReports.map((report) => (
               <StaggerItem key={report.id}>
-                <ReportCard report={report} />
+                <ReportCard
+                  report={report}
+                  readOnly={readOnly}
+                  municipalShell={municipalShell}
+                />
               </StaggerItem>
             ))}
           </StaggerContainer>
@@ -206,13 +217,14 @@ export default function Signalements() {
                   ? "Essayez de modifier vos critères de recherche ou de filtrage."
                   : "Soyez le premier à signaler un problème dans votre ville !"}
               </p>
-              <Link to="/signaler">
-                <Button>Faire un signalement</Button>
+              <Link to={showLayout ? "/signaler" : "/municipal/zone"}>
+                <Button>{showLayout ? "Faire un signalement" : "Voir ma zone"}</Button>
               </Link>
             </div>
           </ScrollReveal>
         )}
       </div>
-    </Layout>
   );
+
+  return showLayout ? <Layout>{content}</Layout> : content;
 }

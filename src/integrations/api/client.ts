@@ -492,7 +492,9 @@ export const api = {
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.error || 'Failed to update status');
+      const failure = new Error(error.error || 'Failed to update status') as Error & { code?: string };
+      failure.code = error.code;
+      throw failure;
     }
 
     return await response.json();

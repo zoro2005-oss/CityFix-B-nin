@@ -7,7 +7,7 @@ export function useMunicipalReports() {
   const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const { token } = useMunicipalAuth();
+  const { token, municipal } = useMunicipalAuth();
 
   const fetchReports = useCallback(async () => {
     if (!token) {
@@ -32,7 +32,15 @@ export function useMunicipalReports() {
 
     await api.updateReportStatus(token, reportId, newStatus);
     setReports((current) =>
-      current.map((report) => (report.id === reportId ? { ...report, status: newStatus } : report))
+      current.map((report) =>
+        report.id === reportId
+          ? {
+              ...report,
+              status: newStatus,
+              claimedBy: newStatus === "in_progress" ? municipal?.id ?? null : report.claimedBy,
+            }
+          : report
+      )
     );
   };
 

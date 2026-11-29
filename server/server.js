@@ -1576,9 +1576,26 @@ app.put('/admin/reports/:id/status', authenticateToken, async (req, res) => {
         await connection.release();
         return res.status(403).json({ error: 'Ce signalement n\'est pas dans votre zone' });
       }
+
+      const assignedTo = reports[0].assigned_to;
+      if (status === 'in_progress' && assignedTo && String(assignedTo) !== String(req.user.id)) {
+        await connection.release();
+        return res.status(409).json({
+          error: 'Ce signalement a dÃ©jÃ  Ã©tÃ© pris en charge par un autre admin',
+          code: 'ALREADY_CLAIMED',
+        });
+      }
+
+      if (status === 'resolved' && assignedTo && String(assignedTo) !== String(req.user.id)) {
+        await connection.release();
+        return res.status(403).json({
+          error: 'Seul l\'admin qui a pris en charge peut rÃ©soudre',
+          code: 'NOT_OWNER',
+        });
+      }
     }
 
-    // Mettre Ã  jour le statut
+    // Mettre Ã  jour le statut
     await connection.query(
       'UPDATE reports SET status = ?, assigned_to = ? WHERE id = ?',
       [status, req.user.id, req.params.id]

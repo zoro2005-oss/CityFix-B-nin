@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMunicipalReports } from "@/hooks/useMunicipalReports";
 import { useMunicipalAuth } from "@/hooks/useMunicipalAuth";
 import { SignalementCard } from "@/components/dashboard/SignalementCard";
@@ -22,13 +22,19 @@ type ViewMode = "grid" | "list";
 
 export default function MunicipalSignalements() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const query = searchParams.get("q") ?? "";
   const { reports, loading } = useMunicipalReports();
   const { municipal: user } = useMunicipalAuth();
-  
-  const [searchTerm, setSearchTerm] = useState("");
+
+  const [searchTerm, setSearchTerm] = useState(query);
   const [selectedCategory, setSelectedCategory] = useState<ReportCategory | "all">("all");
   const [selectedStatus, setSelectedStatus] = useState<ReportStatus | "all">("all");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
+
+  useEffect(() => {
+    setSearchTerm(query);
+  }, [query]);
 
   // Status labels
   const statusLabelMap: Record<string, string> = {
@@ -101,7 +107,7 @@ export default function MunicipalSignalements() {
             
             <h1 className="text-4xl font-display font-bold">Signalements de votre zone</h1>
             <p className="text-muted-foreground">
-              Gérez et suivez tous les signalements confirmés dans {user?.email?.split('@')[0]}
+              Gérez et suivez tous les signalements confirmés dans {user?.city || "votre commune"}
             </p>
           </div>
         </ScrollReveal>

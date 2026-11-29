@@ -60,7 +60,17 @@ function InfoRow({ icon: Icon, label, children }: { icon: LucideIcon; label: str
   );
 }
 
-export default function ReportDetail() {
+function DetailShell({
+  withLayout,
+  children,
+}: {
+  withLayout: boolean;
+  children: React.ReactNode;
+}) {
+  return withLayout ? <DetailShell withLayout={withLayout}>{children}</DetailShell> : <>{children}</>;
+}
+
+export default function ReportDetail({ withLayout = true }: { withLayout?: boolean }) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useCitizenAuth();
@@ -94,29 +104,32 @@ export default function ReportDetail() {
 
   if (loading) {
     return (
-      <Layout>
+      <DetailShell withLayout={withLayout}>
         <div className="flex items-center justify-center py-20">
           <Loader2 className="h-8 w-8 animate-spin text-primary" aria-label="Chargement" />
         </div>
-      </Layout>
+      </DetailShell>
     );
   }
 
   if (!report) {
     return (
-      <Layout>
+      <DetailShell withLayout={withLayout}>
         <div className="container py-16 text-center">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-primary/10 text-primary">
             <AlertTriangle className="h-8 w-8" aria-hidden="true" />
           </div>
           <h1 className="mt-5 font-display text-2xl font-bold">Signalement introuvable</h1>
           <p className="mt-2 text-sm text-muted-foreground">Ce signalement n'est plus disponible.</p>
-          <Button className="mt-6 gap-2 rounded-full" onClick={() => navigate("/carte")}>
+          <Button
+            className="mt-6 gap-2 rounded-full"
+            onClick={() => navigate(withLayout ? "/carte" : "/municipal/liste-signalements")}
+          >
             <ArrowLeft className="h-4 w-4" />
-            Retour à la carte
+            {withLayout ? "Retour à la carte" : "Retour à la liste"}
           </Button>
         </div>
-      </Layout>
+      </DetailShell>
     );
   }
 
@@ -134,7 +147,7 @@ export default function ReportDetail() {
   const voteCount = localVotes ?? report.votesCount ?? report.votes ?? 0;
 
   return (
-    <Layout>
+    <DetailShell withLayout={withLayout}>
       <div className="container py-6 md:py-10">
         <ScrollReveal>
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -147,7 +160,7 @@ export default function ReportDetail() {
               Retour
             </Button>
             <span className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Signalement public
+              {withLayout ? "Signalement public" : "Détail du signalement — Espace municipal"}
             </span>
           </div>
         </ScrollReveal>
@@ -193,7 +206,7 @@ export default function ReportDetail() {
                     <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Description</p>
                     <h2 className="mt-1 font-display text-xl font-bold">À propos de ce signalement</h2>
                   </div>
-                  {report.status === "rejected" && (
+                  {withLayout && report.status === "rejected" && (
                     <Button
                       className="gap-2 rounded-full bg-amber-500 text-white hover:bg-amber-600"
                       onClick={() => navigate(`/signaler?edit=${report.id}`)}
@@ -206,7 +219,7 @@ export default function ReportDetail() {
                 <p className="mt-5 whitespace-pre-wrap text-base leading-relaxed text-muted-foreground">
                   {report.description}
                 </p>
-                {report.status === "rejected" && (
+                {withLayout && report.status === "rejected" && (
                   <p className="mt-3 text-xs text-muted-foreground">
                     Vous pouvez corriger et renvoyer votre signalement.
                   </p>
@@ -250,16 +263,23 @@ export default function ReportDetail() {
                   </InfoRow>
                 </div>
 
-                <Button
-                  variant={hasVoted ? "default" : "outline"}
-                  className="mt-5 w-full gap-2 rounded-full"
-                  onClick={handleVote}
-                  disabled={isVoting}
-                >
-                  <ThumbsUp className={cn("h-4 w-4", hasVoted && "fill-current")} aria-hidden="true" />
-                  {hasVoted ? "Vote enregistré" : "Voter pour ce signalement"}
-                  <span className="ml-auto font-semibold">{voteCount}</span>
-                </Button>
+                {withLayout ? (
+                  <Button
+                    variant={hasVoted ? "default" : "outline"}
+                    className="mt-5 w-full gap-2 rounded-full"
+                    onClick={handleVote}
+                    disabled={isVoting}
+                  >
+                    <ThumbsUp className={cn("h-4 w-4", hasVoted && "fill-current")} aria-hidden="true" />
+                    {hasVoted ? "Vote enregistré" : "Voter pour ce signalement"}
+                    <span className="ml-auto font-semibold">{voteCount}</span>
+                  </Button>
+                ) : (
+                  <p className="mt-5 flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2.5 text-xs font-semibold text-primary">
+                    <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" />
+                    {voteCount} vote{voteCount > 1 ? "s" : ""} citoyen{voteCount > 1 ? "s" : ""}
+                  </p>
+                )}
               </section>
             </ScrollReveal>
 
@@ -322,6 +342,6 @@ export default function ReportDetail() {
           </aside>
         </div>
       </div>
-    </Layout>
+    </DetailShell>
   );
 }

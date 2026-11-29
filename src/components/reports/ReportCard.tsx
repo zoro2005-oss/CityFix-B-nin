@@ -13,7 +13,15 @@ import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 
-export function ReportCard({ report }: { report: Report }) {
+export function ReportCard({
+  report,
+  readOnly = false,
+  municipalShell = false,
+}: {
+  report: Report;
+  readOnly?: boolean;
+  municipalShell?: boolean;
+}) {
   const navigate = useNavigate();
   const { user } = useCitizenAuth();
   const { hasVoted, toggleVote, isLoading } = useVote(report.id);
@@ -61,7 +69,11 @@ export function ReportCard({ report }: { report: Report }) {
   return (
     <Card
       className="cf-card cf-card-hover group cursor-pointer overflow-hidden"
-      onClick={() => navigate(`/signalements/${report.id}`)}
+      onClick={() =>
+        navigate(`/signalements/${report.id}`, {
+          state: municipalShell ? { municipalShell: true } : undefined,
+        })
+      }
     >
       <div className="relative h-44 overflow-hidden">
         <ReportImage
@@ -117,19 +129,26 @@ export function ReportCard({ report }: { report: Report }) {
 
         <div className="flex items-center justify-between gap-2 border-t border-border/70 pt-4 text-sm">
           <div className="flex items-center gap-3">
-            <button
-              onClick={handleVote}
-              disabled={isLoading}
-              className={cn(
-                "flex items-center gap-1 transition-colors",
-                hasVoted
-                  ? "text-primary font-semibold"
-                  : "text-muted-foreground hover:text-primary"
-              )}
-            >
-              <ThumbsUp className={cn("h-4 w-4", hasVoted && "fill-primary")} />
-              <span className="font-medium">{localVotes}</span>
-            </button>
+            {readOnly ? (
+              <span className="flex items-center gap-1 text-muted-foreground">
+                <ThumbsUp className="h-4 w-4" aria-hidden="true" />
+                <span className="font-medium">{localVotes}</span>
+              </span>
+            ) : (
+              <button
+                onClick={handleVote}
+                disabled={isLoading}
+                className={cn(
+                  "flex items-center gap-1 transition-colors",
+                  hasVoted
+                    ? "text-primary font-semibold"
+                    : "text-muted-foreground hover:text-primary"
+                )}
+              >
+                <ThumbsUp className={cn("h-4 w-4", hasVoted && "fill-primary")} />
+                <span className="font-medium">{localVotes}</span>
+              </button>
+            )}
             <span className="flex items-center gap-1 text-muted-foreground">
               <MessageCircle className="h-4 w-4" />
               <span>{report.commentsCount}</span>

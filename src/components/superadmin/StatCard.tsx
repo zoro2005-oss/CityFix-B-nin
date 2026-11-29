@@ -35,16 +35,17 @@ export function StatCard({
     <Card
       onClick={onClick}
       className={cn(
-        "cf-card transition-all",
+        "cf-card relative overflow-hidden transition-all hover:-translate-y-1 hover:border-primary/30",
         clickable && "cf-card-hover cursor-pointer",
-        active && "ring-2 ring-primary/40"
+        active && "border-primary/50 bg-primary/[0.06] ring-2 ring-primary/30"
       )}
     >
-      <CardContent className="p-5">
+      <span className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-primary/5 blur-2xl" aria-hidden="true" />
+      <CardContent className="relative p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-sm font-medium text-muted-foreground">{title}</p>
-            <p className="mt-2 text-3xl font-bold">
+            <p className="mt-2 text-3xl font-extrabold tracking-tight">
               {typeof value === "number" ? value.toLocaleString("fr-FR") : value}
             </p>
           </div>

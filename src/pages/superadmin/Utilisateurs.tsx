@@ -1,60 +1,41 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Sidebar } from "@/components/layout/SuperAdminSidebar";
-import { SuperAdminHeader } from "@/components/superadmin/SuperAdminHeader";
-import { ScrollReveal } from "@/components/animations/ScrollReveal";
-import { StatCard } from "@/components/superadmin/StatCard";
-import { 
-  Shield, 
-  LogOut, 
-  Users, 
-  TrendingUp,
-  ArrowLeft,
-  Menu,
-  UserCheck,
-  MapPin,
-  UserPlus,
-  X,
-  FileText
-} from "lucide-react";
+import { MapPin, Shield, UserCheck, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { SuperAdminLayout } from "@/components/superadmin/SuperAdminLayout";
+import { StatCard } from "@/components/superadmin/StatCard";
+import { AdminEmptyState, AdminLoading, AdminRoleBadge } from "@/components/superadmin/SuperAdminUI";
+import { StaggerContainer, StaggerItem } from "@/components/animations/ScrollReveal";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-interface UserStats {
+interface User {
+  id: string;
+  email: string;
+  full_name?: string;
+  role: string;
+  city?: string | null;
+  created_at: string;
+}
+
+interface Stats {
   totalUsers: number;
   citizens: number;
   municipalAdmins: number;
   superAdmins: number;
 }
 
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
+
 export default function SuperAdminUtilisateurs() {
   const navigate = useNavigate();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [stats, setStats] = useState<any>(null);
-  const [allUsers, setAllUsers] = useState<any[]>([]);
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [allUsers, setAllUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedFilter, setSelectedFilter] = useState<string | null>(null);
-  
-  // États pour le modal de création d'utilisateur
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [newUserName, setNewUserName] = useState("");
   const [newUserEmail, setNewUserEmail] = useState("");
@@ -66,7 +47,7 @@ export default function SuperAdminUtilisateurs() {
   useEffect(() => {
     const token = localStorage.getItem("admin_token");
     const role = localStorage.getItem("admin_role");
-    
+
     if (!token || role !== "super_admin") {
       navigate("/superadmin");
       return;
@@ -77,30 +58,21 @@ export default function SuperAdminUtilisateurs() {
 
   const loadStats = async (token: string) => {
     try {
-      // Récupérer les utilisateurs
-      const response = await fetch("http://localhost:3001/admin/users", {
-        headers: {
-          "Authorization": `Bearer ${token}`,
-        },
+      const response = await fetch(`${API_URL}/admin/users`, {
+        headers: { Authorization: `Bearer ${token}` },
       });
 
       if (response.ok) {
-        const users = await response.json();
+        const users: User[] = await response.json();
         setAllUsers(users);
-        
-        // Calculer les statistiques par rôle
-        const citizens = users.filter((u: any) => u.role === "citizen").length;
-        const municipalAdmins = users.filter((u: any) => u.role === "municipal_admin").length;
-        const superAdmins = users.filter((u: any) => u.role === "super_admin").length;
-        
         setStats({
           totalUsers: users.length,
-          citizens,
-          municipalAdmins,
-          superAdmins,
+          citizens: users.filter((u) => u.role === "citizen").length,
+          municipalAdmins: users.filter((u) => u.role === "municipal_admin").length,
+          superAdmins: users.filter((u) => u.role === "super_admin").length,
         });
       } else {
-        toast.error("Impossible de charger les statistiques");
+        toast.error("Impossible de charger les utilisateurs");
       }
     } catch (error) {
       console.error("Erreur chargement:", error);
@@ -110,14 +82,6 @@ export default function SuperAdminUtilisateurs() {
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem("admin_token");
-    localStorage.removeItem("admin_role");
-    toast.success("Déconnexion réussie");
-    navigate("/superadmin");
-  };
-
-  // Créer un nouvel utilisateur
   const handleCreateUser = async () => {
     if (!newUserName || !newUserEmail || !newUserPassword) {
       toast.error("Veuillez remplir tous les champs obligatoires");
@@ -128,11 +92,11 @@ export default function SuperAdminUtilisateurs() {
     const token = localStorage.getItem("admin_token");
 
     try {
-      const response = await fetch("http://localhost:3001/admin/users", {
+      const response = await fetch(`${API_URL}/admin/users`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           full_name: newUserName,
@@ -145,17 +109,15 @@ export default function SuperAdminUtilisateurs() {
 
       if (response.ok) {
         toast.success("Utilisateur créé avec succès");
-        // Réinitialiser le formulaire
         setNewUserName("");
         setNewUserEmail("");
         setNewUserPassword("");
         setNewUserRole("citizen");
         setNewUserCity("none");
         setCreateModalOpen(false);
-        // Recharger la liste des utilisateurs
-        loadStats(token!);
+        if (token) await loadStats(token);
       } else {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         toast.error(errorData.message || "Échec de la création");
       }
     } catch (error) {
@@ -166,306 +128,151 @@ export default function SuperAdminUtilisateurs() {
     }
   };
 
-  // Filtrer les utilisateurs selon le bouton cliqué
-  const getFilteredUsers = () => {
-    if (!selectedFilter) return allUsers;
-    if (selectedFilter === "citizen") return allUsers.filter((u: any) => u.role === "citizen");
-    if (selectedFilter === "municipal_admin") return allUsers.filter((u: any) => u.role === "municipal_admin");
-    if (selectedFilter === "super_admin") return allUsers.filter((u: any) => u.role === "super_admin");
-    return allUsers;
-  };
+  const filteredUsers = !selectedFilter
+    ? allUsers
+    : allUsers.filter((u) => u.role === selectedFilter);
 
-  const filteredUsers = getFilteredUsers();
+  const filterLabel =
+    selectedFilter === "citizen"
+      ? "Liste des citoyens"
+      : selectedFilter === "municipal_admin"
+        ? "Liste des administrateurs municipaux"
+        : selectedFilter === "super_admin"
+          ? "Liste des super administrateurs"
+          : "Tous les utilisateurs";
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gradient-to-br from-background via-muted/30 to-accent/20">
-      
-      {/* Sidebar — fixée */}
-      <div className="animate-fadeInLeft">
-        <Sidebar 
-          isOpen={sidebarOpen} 
-          onClose={() => setSidebarOpen(false)} 
-        />
-      </div>
+    <SuperAdminLayout
+      title="Gestion des utilisateurs"
+      subtitle="Suivez les comptes et créez de nouveaux utilisateurs."
+      icon={Users}
+      eyebrow="Administration"
+      showBackButton
+      onBack={() => navigate("/superadmin/dashboard")}
+      actions={
+        <Button onClick={() => setCreateModalOpen(true)} className="gap-2">
+          <UserPlus className="h-4 w-4" aria-hidden="true" />
+          Créer un utilisateur
+        </Button>
+      }
+    >
+      {loading ? (
+        <AdminLoading label="Chargement des utilisateurs..." />
+      ) : stats ? (
+        <div className="space-y-8">
+          <section>
+            <StaggerContainer className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+              <StaggerItem>
+                <StatCard title="Total utilisateurs" value={stats.totalUsers} icon={Users} color="blue" onClick={() => setSelectedFilter(null)} clickable active={selectedFilter === null} />
+              </StaggerItem>
+              <StaggerItem>
+                <StatCard title="Citoyens" value={stats.citizens} icon={UserCheck} color="green" onClick={() => setSelectedFilter("citizen")} clickable active={selectedFilter === "citizen"} />
+              </StaggerItem>
+              <StaggerItem>
+                <StatCard title="Admins municipaux" value={stats.municipalAdmins} icon={MapPin} color="indigo" onClick={() => setSelectedFilter("municipal_admin")} clickable active={selectedFilter === "municipal_admin"} />
+              </StaggerItem>
+              <StaggerItem>
+                <StatCard title="Super admins" value={stats.superAdmins} icon={Shield} color="purple" onClick={() => setSelectedFilter("super_admin")} clickable active={selectedFilter === "super_admin"} />
+              </StaggerItem>
+            </StaggerContainer>
+          </section>
 
-      {/* Contenu principal */}
-      <div className="flex-1 flex flex-col overflow-hidden lg:ml-64">
-        
-        {/* Header — fixé en haut */}
-        <div className="flex-shrink-0 animate-fadeInLeft delay-100">
-          <SuperAdminHeader
-            title="Gestion des Utilisateurs"
-            icon={<Users className="h-6 w-6 text-primary" />}
-            showBackButton
-            onBack={() => navigate("/superadmin/dashboard")}
-            onMenuClick={() => setSidebarOpen(true)}
-            onLogout={handleLogout}
-          />
+          <section className="cf-card p-6">
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="cf-section-title">{filterLabel}</h2>
+                <p className="text-sm text-muted-foreground">{filteredUsers.length} utilisateur{filteredUsers.length > 1 ? "s" : ""}</p>
+              </div>
+              {selectedFilter && (
+                <Button variant="outline" size="sm" onClick={() => setSelectedFilter(null)} className="rounded-full">
+                  Effacer le filtre
+                </Button>
+              )}
+            </div>
+
+            {filteredUsers.length === 0 ? (
+              <AdminEmptyState icon={Users} title="Aucun utilisateur trouvé" description="Aucun utilisateur ne correspond à ce filtre." />
+            ) : (
+              <div className="overflow-x-auto rounded-xl border border-border/60">
+                <table className="w-full min-w-[720px] text-sm">
+                  <thead>
+                    <tr className="bg-muted/50 text-left text-xs uppercase tracking-wider text-muted-foreground">
+                      <th className="px-4 py-3 font-semibold">Nom complet</th>
+                      <th className="px-4 py-3 font-semibold">Email</th>
+                      <th className="px-4 py-3 font-semibold">Ville</th>
+                      <th className="px-4 py-3 font-semibold">Rôle</th>
+                      <th className="px-4 py-3 font-semibold">Date d'inscription</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredUsers.map((user, index) => (
+                      <tr key={user.id} className={`border-t border-border/50 transition-colors hover:bg-muted/30 ${index % 2 === 0 ? "bg-card" : "bg-muted/10"}`}>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2">
+                            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+                              {(user.full_name || "?").split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)}
+                            </span>
+                            <span className="font-medium">{user.full_name || "Anonyme"}</span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground">{user.email}</td>
+                        <td className="px-4 py-3 text-muted-foreground">{user.city || "—"}</td>
+                        <td className="px-4 py-3"><AdminRoleBadge role={user.role} /></td>
+                        <td className="px-4 py-3 text-muted-foreground">
+                          {new Date(user.created_at).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" })}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
         </div>
+      ) : (
+        <AdminEmptyState icon={Users} title="Impossible de charger les utilisateurs" description="Veuillez réessayer plus tard." />
+      )}
 
-        {/* Seul le main scrolle */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 pt-4 bg-background">
-          <div className="max-w-7xl mx-auto">
-            {/* Bouton Créer un utilisateur */}
-            <div className="animate-fadeInRight delay-200">
-            <div className="flex justify-between items-center mb-4">
-              <div></div>
-              <Button
-                onClick={() => setCreateModalOpen(true)}
-                className="bg-gradient-to-r from-green-600 to-emerald-700 hover:from-green-700 hover:to-emerald-800 gap-2"
-                size="sm"
-              >
-                <UserPlus className="h-4 w-4" />
-                <span className="hidden sm:inline">Créer un utilisateur</span>
-              </Button>
-            </div>
-          </div>
-          {loading ? (
-            <div className="text-center py-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-              <p className="text-muted-foreground">Chargement des statistiques...</p>
-            </div>
-          ) : stats ? (
-            <div className="space-y-8">
-              {/* Statistiques globales - BOUTONS CLIQUABLES */}
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                <div className="animate-fadeInUp delay-300">
-                  <StatCard
-                    title="Total Utilisateurs"
-                    value={stats.totalUsers}
-                    icon={Users}
-                    color="blue"
-                    onClick={() => setSelectedFilter(null)}
-                    clickable
-                    active={selectedFilter === null}
-                  />
-                </div>
-                <div className="animate-fadeInUp delay-400">
-                  <StatCard
-                    title="Citoyens"
-                    value={stats.citizens}
-                    icon={UserCheck}
-                    color="green"
-                    onClick={() => setSelectedFilter("citizen")}
-                    active={selectedFilter === "citizen"}
-                    clickable
-                  />
-                </div>
-                <div className="animate-fadeInUp delay-500">
-                  <StatCard
-                    title="Municipal Admins"
-                    value={stats.municipalAdmins}
-                    icon={MapPin}
-                    color="indigo"
-                    onClick={() => setSelectedFilter("municipal_admin")}
-                    active={selectedFilter === "municipal_admin"}
-                    clickable
-                  />
-                </div>
-                <div className="animate-fadeInUp delay-600">
-                  <StatCard
-                    title="Super Admins"
-                    value={stats.superAdmins}
-                    icon={Shield}
-                    color="purple"
-                    onClick={() => setSelectedFilter("super_admin")}
-                    active={selectedFilter === "super_admin"}
-                    clickable
-                  />
-                </div>
-              </div>
-
-              {/* Liste des utilisateurs - TABLEAU STRUCTURÉ */}
-              <div className="animate-fadeInUp delay-600">
-                <Card className="shadow-lg border-blue-100">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Users className="h-5 w-5 text-blue-600" />
-                    {selectedFilter === "citizen" && "Liste des citoyens"}
-                    {selectedFilter === "municipal_admin" && "Liste des administrateurs municipaux"}
-                    {selectedFilter === "super_admin" && "Liste des super administrateurs"}
-                    {!selectedFilter && "Tous les utilisateurs"}
-                  </CardTitle>
-                  <div className="flex items-center gap-2 mt-2">
-                    {selectedFilter && (
-                      <Button
-                        onClick={() => setSelectedFilter(null)}
-                        variant="outline"
-                        size="sm"
-                        className="gap-2"
-                      >
-                        Effacer le filtre
-                      </Button>
-                    )}
-                    <Badge variant="secondary">
-                      {filteredUsers.length} utilisateur{filteredUsers.length > 1 ? 's' : ''}
-                    </Badge>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  {filteredUsers.length === 0 ? (
-                    <p className="text-center text-muted-foreground py-8">Aucun utilisateur trouvé</p>
-                  ) : (
-                    <div className="overflow-x-auto rounded-xl border border-primary/20">
-                      <table className="w-full bg-card">
-                        <thead>
-                          <tr className="bg-primary text-primary-foreground text-xs uppercase tracking-wider">
-                            <th className="px-4 py-4 text-left font-semibold">Nom complet</th>
-                            <th className="px-4 py-4 text-left font-semibold">Email</th>
-                            <th className="px-4 py-4 text-left font-semibold">Ville</th>
-                            <th className="px-4 py-4 text-left font-semibold">Rôle</th>
-                            <th className="px-4 py-4 text-left font-semibold">Date d'inscription</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {filteredUsers.map((user: any, index: number) => (
-                            <tr
-                              key={user.id}
-                              className={`border-b border-primary/10 hover:bg-primary/5 transition-colors ${
-                                index % 2 === 0 ? "bg-card" : "bg-muted/30"
-                              }`}
-                            >
-                              <td className="px-4 py-3">
-                                <div className="flex items-center gap-2">
-                                  <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center">
-                                    <span className="text-primary font-bold text-sm">
-                                      {(user.full_name || "?").split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0, 2)}
-                                    </span>
-                                  </div>
-                                  <span className="font-semibold text-sm">{user.full_name || "Anonyme"}</span>
-                                </div>
-                              </td>
-                              <td className="px-4 py-3">
-                                <span className="text-muted-foreground text-sm">{user.email}</span>
-                              </td>
-                              <td className="px-4 py-3">
-                                <span className="text-muted-foreground text-sm">{user.city || "—"}</span>
-                              </td>
-                              <td className="px-4 py-3">
-                                <span className={`px-2 py-1 rounded-full text-xs font-semibold ${
-                                  user.role === "super_admin"
-                                    ? "bg-purple-100 text-purple-800"
-                                    : user.role === "municipal_admin"
-                                    ? "bg-blue-100 text-blue-800"
-                                    : "bg-green-100 text-green-800"
-                                }`}>
-                                  {user.role === "citizen" && "Citoyen"}
-                                  {user.role === "municipal_admin" && "Admin municipal"}
-                                  {user.role === "super_admin" && "Super admin"}
-                                </span>
-                              </td>
-                              <td className="px-4 py-3">
-                                <span className="text-muted-foreground text-sm">
-                                  {new Date(user.created_at).toLocaleDateString('fr-FR', {
-                                    day: '2-digit', month: 'short', year: 'numeric'
-                                  })}
-                                </span>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-              </div>
-            </div>
-          ) : (
-            <Card>
-              <CardContent className="py-12 text-center text-muted-foreground">
-                Impossible de charger les statistiques
-              </CardContent>
-            </Card>
-          )}
-          </div>
-        </main>
-      </div>
-
-      {/* Modal de création d'utilisateur */}
       <Dialog open={createModalOpen} onOpenChange={setCreateModalOpen}>
         <DialogContent className="max-w-md" aria-describedby="create-user-description">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <UserPlus className="h-5 w-5 text-green-600" />
+              <UserPlus className="h-5 w-5 text-primary" aria-hidden="true" />
               Créer un nouvel utilisateur
             </DialogTitle>
             <DialogDescription id="create-user-description">
-              Remplissez le formulaire ci-dessous pour créer un nouveau compte utilisateur.
+              Remplissez le formulaire pour créer un nouveau compte utilisateur.
             </DialogDescription>
           </DialogHeader>
-          
+
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label htmlFor="fullName">Nom complet *</Label>
-              <Input
-                id="fullName"
-                placeholder="Jean Dupont"
-                value={newUserName}
-                onChange={(e) => setNewUserName(e.target.value)}
-              />
+              <Input id="fullName" placeholder="Jean Dupont" value={newUserName} onChange={(e) => setNewUserName(e.target.value)} />
             </div>
-
             <div className="space-y-2">
               <Label htmlFor="email">Email *</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="jean.dupont@example.com"
-                value={newUserEmail}
-                onChange={(e) => setNewUserEmail(e.target.value)}
-              />
+              <Input id="email" type="email" placeholder="jean.dupont@example.com" value={newUserEmail} onChange={(e) => setNewUserEmail(e.target.value)} />
             </div>
-
             <div className="space-y-2">
               <Label htmlFor="password">Mot de passe *</Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="••••••••"
-                value={newUserPassword}
-                onChange={(e) => setNewUserPassword(e.target.value)}
-              />
+              <Input id="password" type="password" placeholder="••••••••" value={newUserPassword} onChange={(e) => setNewUserPassword(e.target.value)} />
             </div>
-
             <div className="space-y-2">
               <Label htmlFor="role">Rôle *</Label>
               <Select value={newUserRole} onValueChange={setNewUserRole}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Sélectionner un rôle" />
-                </SelectTrigger>
+                <SelectTrigger id="role"><SelectValue placeholder="Sélectionner un rôle" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="signalement">
-                    <div className="flex items-center gap-2">
-                      <FileText className="h-4 w-4" />
-                      Signalement
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="agence_de_service">
-                    <div className="flex items-center gap-2">
-                      <Users className="h-4 w-4" />
-                      Agence de service
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="admin">
-                    <div className="flex items-center gap-2">
-                      <Shield className="h-4 w-4" />
-                      Admin
-                    </div>
-                  </SelectItem>
+                  <SelectItem value="citizen">Citoyen</SelectItem>
+                  <SelectItem value="municipal_admin">Admin municipal</SelectItem>
+                  <SelectItem value="super_admin">Super admin</SelectItem>
                 </SelectContent>
               </Select>
-              <p className="text-xs text-muted-foreground">
-                Ces rôles s'appliquent uniquement dans l'interface Super Admin
-              </p>
             </div>
-
             <div className="space-y-2">
               <Label htmlFor="city">Ville (optionnel)</Label>
               <Select value={newUserCity} onValueChange={setNewUserCity}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Sélectionner une ville" />
-                </SelectTrigger>
+                <SelectTrigger id="city"><SelectValue placeholder="Sélectionner une ville" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">Aucune</SelectItem>
                   <SelectItem value="Cotonou">Cotonou</SelectItem>
@@ -479,33 +286,13 @@ export default function SuperAdminUtilisateurs() {
           </div>
 
           <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setCreateModalOpen(false)}
-              disabled={creatingUser}
-            >
-              Annuler
-            </Button>
-            <Button
-              onClick={handleCreateUser}
-              className="bg-gradient-to-r from-green-600 to-emerald-700 hover:from-green-700 hover:to-emerald-800"
-              disabled={creatingUser || !newUserName || !newUserEmail || !newUserPassword}
-            >
-              {creatingUser ? (
-                <>
-                  <span className="animate-spin mr-2">⏳</span>
-                  Création en cours...
-                </>
-              ) : (
-                <>
-                  <UserPlus className="h-4 w-4 mr-2" />
-                  Créer l'utilisateur
-                </>
-              )}
+            <Button variant="outline" onClick={() => setCreateModalOpen(false)} disabled={creatingUser}>Annuler</Button>
+            <Button onClick={handleCreateUser} disabled={creatingUser || !newUserName || !newUserEmail || !newUserPassword}>
+              {creatingUser ? "Création..." : "Créer l'utilisateur"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </SuperAdminLayout>
   );
 }

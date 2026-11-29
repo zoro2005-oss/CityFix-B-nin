@@ -5,12 +5,14 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Navigate, Routes, Route, useLocation } from "react-router-dom";
 
 import { CitizenAuthProvider } from "@/hooks/useCitizenAuth";
 import { SuperAdminAuthProvider } from "@/hooks/useSuperAdminAuth";
 import { MunicipalAuthProvider } from "@/hooks/useMunicipalAuth";
 import { MobileMenuProvider } from "@/contexts/MobileMenuContext";
+import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import { SplashScreen } from "@/components/layout/SplashScreen";
 import MunicipalRoute from "@/components/guards/MunicipalRoute";
 import { MunicipalLayout } from "@/components/layout/MunicipalLayout";
 
@@ -26,6 +28,9 @@ import ReportDetail from "./pages/ReportDetail";
 import DashboardMunicipalAdmin from "./pages/dashboard/municipal/Dashboard";
 import SignalementDetail from "./pages/dashboard/municipal/SignalementDetail";
 import MunicipalSignalements from "./pages/dashboard/municipal/Signalements";
+import MunicipalProfil from "./pages/dashboard/municipal/Profil";
+import MunicipalParametres from "./pages/dashboard/municipal/Parametres";
+import MunicipalAideSupport from "./pages/dashboard/municipal/AideSupport";
 import SignalementsZone from "./pages/dashboard/SignalementsZone";
 import MunicipalLogin from "./pages/municipal/Login";
 import NotFound from "./pages/NotFound";
@@ -95,17 +100,34 @@ function BackToTop() {
   );
 }
 
+function ReportDetailRoute() {
+  const location = useLocation();
+  const fromMunicipal = Boolean((location.state as { municipalShell?: boolean } | null)?.municipalShell);
+
+  if (!fromMunicipal) return <ReportDetail />;
+
+  return (
+    <MunicipalAuthProvider>
+      <MunicipalLayout>
+        <ReportDetail withLayout={false} />
+      </MunicipalLayout>
+    </MunicipalAuthProvider>
+  );
+}
+
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <ThemeProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <SplashScreen />
 
-        {/* UN SEUL bloc Routes racine */}
-        <div className="cf-page-sections">
+          {/* UN SEUL bloc Routes racine */}
+          <div className="cf-page-sections">
         <Routes>
 
           {/* ══════════════════════════════════════════
@@ -125,8 +147,10 @@ const App = () => (
                 <Route path="agences" element={<SuperAdminAgences />} />
                 <Route path="agences/:id" element={<SuperAdminAgenceDetail />} />
                 <Route path="directeurs" element={<SuperAdminAgences />} />
-                <Route path="utilisateurs" element={<SuperAdminUtilisateurs />} />
-                <Route path="statistiques" element={<SuperAdminStatistiques />} />
+                  <Route path="utilisateurs" element={<SuperAdminUtilisateurs />} />
+                  <Route path="citoyens" element={<SuperAdminCitoyens />} />
+                  <Route path="municipal-admins" element={<SuperAdminMunicipalAdmins />} />
+                  <Route path="statistiques" element={<SuperAdminStatistiques />} />
                 <Route path="parametres" element={<SuperAdminParametres />} />
                 <Route path="database" element={<SuperAdminDatabaseView />} />
               </Routes>
@@ -160,6 +184,28 @@ const App = () => (
                         <SignalementDetail />
                       </MunicipalLayout>
                     } />
+                    <Route path="liste-signalements" element={
+                      <MunicipalLayout>
+                        <CitizenAuthProvider>
+                          <Signalements showLayout={false} readOnly municipalShell />
+                        </CitizenAuthProvider>
+                      </MunicipalLayout>
+                    } />
+                    <Route path="profil" element={
+                      <MunicipalLayout>
+                        <MunicipalProfil />
+                      </MunicipalLayout>
+                    } />
+                    <Route path="parametres" element={
+                      <MunicipalLayout>
+                        <MunicipalParametres />
+                      </MunicipalLayout>
+                    } />
+                    <Route path="aide" element={
+                      <MunicipalLayout>
+                        <MunicipalAideSupport />
+                      </MunicipalLayout>
+                    } />
                   </Route>
                   <Route path="*" element={<Navigate to="/municipal/dashboard" replace />} />
                 </Routes>
@@ -181,10 +227,13 @@ const App = () => (
                   <Route path="/signaler" element={<Signaler />} />
                   <Route path="/carte" element={<Carte />} />
                   <Route path="/signalements" element={<Signalements />} />
-                  <Route path="/signalements/:id" element={<ReportDetail />} />
+                  <Route path="/signalements/:id" element={<ReportDetailRoute />} />
                   <Route path="/mes-signalements" element={<MesSignalements />} />
                   <Route path="/mes-signalements/:id" element={<MonSignalementDetail />} />
                   <Route path="/dashboard" element={<Dashboard />} />
+                  <Route path="/dashboard/profil" element={<Dashboard initialTab="profile" />} />
+                  <Route path="/dashboard/parametres" element={<Dashboard initialTab="settings" />} />
+                  <Route path="/dashboard/aide" element={<Dashboard initialTab="help" />} />
                   <Route path="/connexion" element={<Connexion />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
@@ -192,13 +241,13 @@ const App = () => (
             </MobileMenuProvider>
           } />
 
-        </Routes>
-        </div>
+          </Routes>
+          </div>
 
-        <BackToTop />
-
-      </BrowserRouter>
-    </TooltipProvider>
+          <BackToTop />
+        </TooltipProvider>
+      </ThemeProvider>
+    </BrowserRouter>
   </QueryClientProvider>
 );
 

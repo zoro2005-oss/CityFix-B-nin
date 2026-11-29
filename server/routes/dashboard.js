@@ -121,7 +121,7 @@ router.get('/reports', authenticateToken, requireMunicipalAdmin, async (req, res
         r.created_at as createdAt,
         r.updated_at as updatedAt,
         r.user_id as userId,
-        r.claimed_by as claimedBy,
+        r.assigned_to as claimedBy,
         r.rejection_reason as rejectionReason,
         r.citizen_confirmed as citizenConfirmed,
         p.full_name as reporterName,
@@ -363,14 +363,14 @@ router.put('/reports/:id/status', authenticateToken, requireMunicipalAdmin, asyn
 
       // ✅ Cas 2 : Passage à 'resolved' → Vérifier que c'est celui qui a claimé
       if (status === 'resolved') {
-        if (report.claimed_by === null) {
+        if (report.assigned_to == null) {
           return res.status(400).json({
             error: 'Le signalement n\'a pas été pris en charge',
             code: 'NOT_CLAIMED'
           });
         }
 
-        if (report.claimed_by.toString() !== userId.toString()) {
+        if (String(report.assigned_to) !== String(userId)) {
           return res.status(403).json({
             error: 'Seul l\'admin qui a pris en charge peut résoudre',
             code: 'NOT_OWNER'
