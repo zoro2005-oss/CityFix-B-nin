@@ -251,8 +251,6 @@ export const api = {
 
   // Récupérer les signalements de l'utilisateur connecté (tous statuts)
   async getMyReports(token: string) {
-    console.log('API getMyReports: Appel avec token:', token.substring(0, 20) + '...');
-    
     const response = await fetch(`${API_URL}/reports/my-reports`, {
       headers: {
         'Authorization': `Bearer ${token}`,
@@ -276,8 +274,6 @@ export const api = {
   // 🔐 Récupérer les signalements du dashboard municipal admin
   // Filtre automatiquement par ville et statuts validés
   async getDashboardReports(token: string) {
-    console.log('🔐 API getDashboardReports: Appel avec token:', token.substring(0, 20) + '...');
-    
     const response = await fetch(`${API_URL}/dashboard/reports`, {
       headers: {
         'Authorization': `Bearer ${token}`,

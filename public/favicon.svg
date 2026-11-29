@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="CityFix Bénin">
+  <rect width="64" height="64" rx="16" fill="#0d1320"/>
+  <path d="M32 8c-9.4 0-17 7.4-17 16.6C15 37.4 32 54 32 54s17-16.6 17-29.4C49 15.4 41.4 8 32 8z" fill="#e2561f"/>
+  <circle cx="32" cy="25" r="9" fill="#ffffff"/>
+  <path d="M25 25h14M32 18v14" stroke="#e2561f" stroke-width="3" stroke-linecap="round"/>
+</svg>

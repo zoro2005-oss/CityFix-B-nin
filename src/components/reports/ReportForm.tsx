@@ -72,6 +72,7 @@ export function ReportForm({ editReportId }: { editReportId?: string }) {
   const [latitude, setLatitude] = useState<number | null>(null);
   const [longitude, setLongitude] = useState<number | null>(null);
   const [description, setDescription] = useState("");
+  const [website, setWebsite] = useState("");
 
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -265,6 +266,7 @@ export function ReportForm({ editReportId }: { editReportId?: string }) {
       formData.append("address", neighborhood || "Non spécifié");
       formData.append("latitude", (latitude ?? 6.3703).toString());
       formData.append("longitude", (longitude ?? 2.3912).toString());
+      formData.append("website", website);
 
       if (imageFile) formData.append("image_url", imageFile);
       if (audioBlob) formData.append("audio_url", audioBlob, "recording.webm");
@@ -318,6 +320,7 @@ export function ReportForm({ editReportId }: { editReportId?: string }) {
     formData.append("address", neighborhood || "Non spécifié");
     formData.append("latitude", (latitude ?? 6.3703).toString());
     formData.append("longitude", (longitude ?? 2.3912).toString());
+    formData.append("website", website);
 
     if (imageFile) formData.append("image_url", imageFile);
     if (audioBlob) formData.append("audio_url", audioBlob, "recording.webm");
@@ -381,6 +384,19 @@ export function ReportForm({ editReportId }: { editReportId?: string }) {
 
   return (
     <form onSubmit={handleSubmit} className="mx-auto max-w-5xl space-y-6">
+      <div className="pointer-events-none absolute -left-[9999px]" aria-hidden="true">
+        <label htmlFor="report-website">Ne pas remplir ce champ</label>
+        <input
+          id="report-website"
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          value={website}
+          onChange={(event) => setWebsite(event.target.value)}
+        />
+      </div>
+
       {isEditMode && (
         <div className="space-y-3">
           <div className="flex items-start gap-3 rounded-[22px] border border-amber-200 bg-amber-50/80 p-5 dark:border-amber-500/20 dark:bg-amber-500/10">
@@ -417,6 +433,7 @@ export function ReportForm({ editReportId }: { editReportId?: string }) {
                 placeholder="Ex : Nid-de-poule sur la route principale"
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
+                maxLength={120}
                 className="rounded-xl"
                 required
               />
@@ -489,6 +506,7 @@ export function ReportForm({ editReportId }: { editReportId?: string }) {
                   rows={5}
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
+                  maxLength={3000}
                   className="rounded-2xl"
                   required
                 />

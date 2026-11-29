@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /mes-signalements
+Disallow: /municipal
+Disallow: /superadmin
+Disallow: /connexion
+
+Sitemap: https://cityfix-benin.com/sitemap.xml

@@ -15,32 +15,32 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222 24% 12%;
 
-    --primary: 14 95% 57%;
+    --primary: 14 82% 44%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 223 38% 13%;
     --secondary-foreground: 0 0% 100%;
 
     --muted: 220 16% 94%;
-    --muted-foreground: 220 9% 42%;
+    --muted-foreground: 220 9% 38%;
 
     --accent: 14 95% 95%;
-    --accent-foreground: 14 95% 45%;
+    --accent-foreground: 14 82% 40%;
 
-    --destructive: 0 84% 60%;
+    --destructive: 0 72% 50%;
     --destructive-foreground: 0 0% 100%;
 
     --border: 220 16% 88%;
     --input: 220 16% 88%;
-    --ring: 14 95% 57%;
+    --ring: 14 82% 44%;
 
     --radius: 1.25rem;
 
-    --success: 145 55% 42%;
+    --success: 145 60% 32%;
     --success-foreground: 0 0% 100%;
-    --warning: 14 95% 57%;
+    --warning: 14 82% 44%;
     --warning-foreground: 0 0% 100%;
-    --info: 217 91% 60%;
+    --info: 217 80% 42%;
     --info-foreground: 0 0% 100%;
 
     --sidebar-background: 223 38% 11%;
@@ -65,8 +65,8 @@
     --popover: 222 28% 12%;
     --popover-foreground: 210 20% 96%;
 
-    --primary: 14 95% 57%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 14 95% 58%;
+    --primary-foreground: 222 30% 10%;
 
     --secondary: 223 38% 15%;
     --secondary-foreground: 210 20% 96%;
@@ -75,26 +75,26 @@
     --muted-foreground: 218 12% 66%;
 
     --accent: 14 55% 18%;
-    --accent-foreground: 14 95% 68%;
+    --accent-foreground: 14 95% 72%;
 
     --destructive: 0 72% 55%;
     --destructive-foreground: 0 0% 100%;
 
     --border: 220 22% 20%;
     --input: 220 22% 20%;
-    --ring: 14 95% 57%;
+    --ring: 14 95% 58%;
 
-    --success: 145 55% 42%;
-    --success-foreground: 0 0% 100%;
-    --warning: 14 95% 57%;
-    --warning-foreground: 0 0% 100%;
-    --info: 217 90% 65%;
-    --info-foreground: 0 0% 100%;
+    --success: 145 55% 58%;
+    --success-foreground: 222 30% 10%;
+    --warning: 14 95% 62%;
+    --warning-foreground: 222 30% 10%;
+    --info: 217 90% 70%;
+    --info-foreground: 222 30% 10%;
 
     --sidebar-background: 224 31% 8%;
     --sidebar-foreground: 210 20% 96%;
-    --sidebar-primary: 14 95% 57%;
-    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-primary: 14 95% 58%;
+    --sidebar-primary-foreground: 222 30% 10%;
     --sidebar-accent: 223 30% 16%;
     --sidebar-accent-foreground: 210 20% 96%;
     --sidebar-border: 220 22% 18%;
@@ -111,6 +111,26 @@
 
   html {
     scroll-behavior: smooth;
+  }
+
+  html,
+  body,
+  #root {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  img,
+  video,
+  canvas,
+  svg {
+    max-width: 100%;
+  }
+
+  table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
   }
 
   body {
@@ -209,6 +229,18 @@
 .cf-page-sections section:nth-of-type(4n) { animation-name: cf-from-left; animation-delay: 0.24s; }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
   .cf-page-sections section {
     animation: none !important;
   }

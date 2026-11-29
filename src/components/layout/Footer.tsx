@@ -1,5 +1,7 @@
 import { MapPin, Heart } from "lucide-react";
 import { Link } from "react-router-dom";
+import { openConsentSettings } from "@/lib/consent";
+import { SUPPORT_EMAIL } from "@/lib/site";
 
 export function Footer() {
   return (
@@ -23,24 +25,32 @@ export function Footer() {
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li><Link to="/signaler" className="hover:text-primary transition-colors">Signaler un problème</Link></li>
               <li><Link to="/carte" className="hover:text-primary transition-colors">Carte interactive</Link></li>
-              <li><Link to="/dashboard" className="hover:text-primary transition-colors">Statistiques</Link></li>
+              <li><Link to="/signalements" className="hover:text-primary transition-colors">Signalements publics</Link></li>
             </ul>
           </div>
 
           <div>
             <h4 className="mb-3 font-display font-semibold">À propos</h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
-              <li><a href="#" className="hover:text-primary transition-colors">Notre mission</a></li>
-              <li><a href="#" className="hover:text-primary transition-colors">Partenaires</a></li>
-              <li><a href="#" className="hover:text-primary transition-colors">Contact</a></li>
+              <li><Link to="/" className="hover:text-primary transition-colors">Notre mission</Link></li>
+              <li><Link to="/cgu" className="hover:text-primary transition-colors">Comment ça marche</Link></li>
+              <li>
+                <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-primary transition-colors">Contact</a>
+              </li>
             </ul>
           </div>
 
           <div>
             <h4 className="mb-3 font-display font-semibold">Légal</h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
-              <li><a href="#" className="hover:text-primary transition-colors">Confidentialité</a></li>
-              <li><a href="#" className="hover:text-primary transition-colors">Conditions d'utilisation</a></li>
+              <li><Link to="/mentions-legales" className="hover:text-primary transition-colors">Mentions légales</Link></li>
+              <li><Link to="/confidentialite" className="hover:text-primary transition-colors">Confidentialité</Link></li>
+              <li><Link to="/cgu" className="hover:text-primary transition-colors">Conditions d'utilisation</Link></li>
+              <li>
+                <button type="button" onClick={openConsentSettings} className="hover:text-primary transition-colors">
+                  Gérer les cookies
+                </button>
+              </li>
             </ul>
           </div>
         </div>

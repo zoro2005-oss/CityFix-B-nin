@@ -5,7 +5,10 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-env';
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+  throw new Error('JWT_SECRET est requis (définissez-le dans server/.env)');
+}
 
 const pool = mysql.createPool({
   host: process.env.DB_HOST,

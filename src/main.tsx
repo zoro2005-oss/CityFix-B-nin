@@ -1,7 +1,11 @@
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
+import { configureSiteMetadata, enforceHttps } from "./lib/site";
 import "./index.css";
 import L from "leaflet";
+
+enforceHttps();
+configureSiteMetadata();
 
 // Fix Leaflet default marker icons
 Reflect.deleteProperty(L.Icon.Default.prototype, "_getIconUrl");

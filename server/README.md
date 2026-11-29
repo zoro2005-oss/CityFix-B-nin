@@ -375,4 +375,25 @@ votes          -- Support/Votes
 
 ---
 
+## 🔒 Sécurité et sauvegardes
+
+- HTTPS est forcé quand `NODE_ENV=production` ou `ENFORCE_HTTPS=true` (derrière un proxy, utilise `X-Forwarded-Proto`).
+- Seules les origines listées dans `ALLOWED_ORIGINS` peuvent appeler l'API.
+- `JWT_SECRET` est obligatoire : le serveur refuse de démarrer s'il est absent.
+- Les routes d'écriture sont protégées par un honeypot et une limitation de débit en mémoire. Pour plusieurs instances, remplace ce limiteur par Redis.
+
+Sauvegarde manuelle :
+
+```bash
+npm run backup
+```
+
+Sauvegarde automatique toutes les nuits à 2h (crontab) :
+
+```bash
+0 2 * * * cd /chemin/vers/cherias/server && /usr/bin/npm run backup >> backups/backup.log 2>&1
+```
+
+Les dumps `cityfix-*.sql.gz` sont écrits dans `backups/` (non versionné) et les plus anciens sont supprimés selon `BACKUP_RETENTION`. Prévoir une copie hors serveur (stockage externe) pour se protéger d'une panne disque.
+
 **Backend prêt! À toi les modifications du React maintenant!** 🚀

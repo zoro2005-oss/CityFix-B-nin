@@ -8,16 +8,17 @@ export function CommentForm({
   onSubmit,
   isLoading,
 }: {
-  onSubmit: (content: string) => void;
+  onSubmit: (payload: { content: string; website: string }) => void;
   isLoading: boolean;
 }) {
   const { user } = useCitizenAuth();
   const [content, setContent] = useState("");
+  const [website, setWebsite] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (content.trim()) {
-      onSubmit(content);
+      onSubmit({ content: content.trim(), website });
       setContent("");
     }
   };
@@ -34,6 +35,18 @@ export function CommentForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
+      <div className="pointer-events-none absolute -left-[9999px]" aria-hidden="true">
+        <label htmlFor="comment-website">Ne pas remplir ce champ</label>
+        <input
+          id="comment-website"
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          value={website}
+          onChange={(event) => setWebsite(event.target.value)}
+        />
+      </div>
       <Textarea
         value={content}
         onChange={(e) => setContent(e.target.value)}

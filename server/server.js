@@ -14,15 +14,24 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 import dashboardRouter from './routes/dashboard.js';
 import { initializeStorage, saveFile } from './lib/storage/index.js';
 import emailService from './services/emailService.js';
+import { httpsRedirect, securityHeaders, createRateLimit, honeypotGuard } from './middleware/security.js';
 
 dotenv.config();
 
 const app = express();
 
-// Middleware
-app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.set('trust proxy', 1);
+
+// Middleware de sécurité (HTTPS, en-têtes, CORS restreint)
+app.use(httpsRedirect);
+app.use(securityHeaders);
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || '').split(',').map((origin) => origin.trim()).filter(Boolean);
+app.use(cors(allowedOrigins.length ? { origin: allowedOrigins } : { origin: true }));
+app.use(express.json({ limit: '12mb' }));
+app.use(express.urlencoded({ extended: true, limit: '12mb' }));
+
+const authRateLimit = createRateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: 'Trop de tentatives, réessayez plus tard' });
+const writeRateLimit = createRateLimit({ windowMs: 10 * 60 * 1000, max: 30 });
 
 // Configuration de Multer pour FormData
 const upload = multer({
@@ -34,8 +43,11 @@ const upload = multer({
 
 await initializeStorage();
 
-// JWT Secret
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-env';
+// JWT Secret : jamais de valeur par défaut en production
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+  throw new Error('JWT_SECRET est requis (définissez-le dans server/.env)');
+}
 
 // Pool de connexions MySQL
 const pool = mysql.createPool({
@@ -78,7 +90,9 @@ app.use('/dashboard', dashboardRouter);
 // ROUTES PUBLIQUES
 // ============================================================
 
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads'), {
+  setHeaders: (res) => res.setHeader('Cache-Control', 'public, max-age=86400'),
+}));
 
 // Health check
 app.get('/health', (req, res) => {
@@ -88,7 +102,7 @@ app.get('/health', (req, res) => {
 // ============================================================
 // AUTHENTIFICATION - INSCRIPTION
 // ============================================================
-app.post('/auth/signup', async (req, res) => {
+app.post('/auth/signup', authRateLimit, honeypotGuard, async (req, res) => {
   try {
     const { email, password, full_name } = req.body;
 
@@ -189,7 +203,7 @@ app.post('/auth/signup', async (req, res) => {
 // ============================================================
 // AUTHENTIFICATION - CONNEXION
 // ============================================================
-app.post('/auth/signin', async (req, res) => {
+app.post('/auth/signin', authRateLimit, async (req, res) => {
   try {
     const { email, password } = req.body;
 
@@ -428,7 +442,7 @@ app.put('/users/profile', authenticateToken, async (req, res) => {
 // ============================================================
 // SIGNALEMENTS - CrÃ©er
 // ============================================================
-app.post('/reports', authenticateToken, upload.fields([{ name: 'image_url' }, { name: 'audio_url' }]), async (req, res) => {
+app.post('/reports', authenticateToken, upload.fields([{ name: 'image_url' }, { name: 'audio_url' }]), writeRateLimit, honeypotGuard, async (req, res) => {
   try {
     const {
       title,
@@ -443,7 +457,15 @@ app.post('/reports', authenticateToken, upload.fields([{ name: 'image_url' }, { 
     } = req.body;
 
     if (!title || !description || !category || !address || !city || !latitude || !longitude) {
-      return res.status(400).json({ error: 'DonnÃ©es requises manquantes' });
+      return res.status(400).json({ error: 'Données requises manquantes' });
+    }
+
+    if (String(title).length > 120 || String(description).length > 3000) {
+      return res.status(400).json({ error: 'Titre ou description trop long' });
+    }
+
+    if (/https?:\/\//i.test(String(title)) || /https?:\/\//i.test(String(description))) {
+      return res.status(400).json({ error: 'Les liens ne sont pas autorisés dans les signalements' });
     }
 
     const connection = await pool.getConnection();
@@ -898,13 +920,18 @@ app.put('/reports/:id', authenticateToken, upload.fields([{ name: 'image_url' },
 // ============================================================
 // COMMENTAIRES - CrÃ©er
 // ============================================================
-app.post('/reports/:report_id/comments', authenticateToken, async (req, res) => {
+app.post('/reports/:report_id/comments', authenticateToken, writeRateLimit, honeypotGuard, async (req, res) => {
   try {
     const { content } = req.body;
     const { report_id } = req.params;
+    const cleanContent = typeof content === 'string' ? content.trim() : '';
 
-    if (!content) {
-      return res.status(400).json({ error: 'Contenu requis' });
+    if (!cleanContent || cleanContent.length > 1000) {
+      return res.status(400).json({ error: 'Commentaire vide ou trop long (1000 caractères maximum)' });
+    }
+
+    if (/https?:\/\//i.test(cleanContent)) {
+      return res.status(400).json({ error: 'Les liens ne sont pas autorisés dans les commentaires' });
     }
 
     const connection = await pool.getConnection();
@@ -925,7 +952,7 @@ app.post('/reports/:report_id/comments', authenticateToken, async (req, res) => 
     await connection.query(
       `INSERT INTO comments (id, report_id, user_id, content, is_admin_comment)
        VALUES (?, ?, ?, ?, FALSE)`,
-      [commentId, report_id, req.user.id, content]
+       [commentId, report_id, req.user.id, cleanContent]
     );
 
     // Augmenter le compteur
@@ -1011,7 +1038,7 @@ app.get('/reports/:id/vote/check', authenticateToken, async (req, res) => {
 // ============================================================
 // VOTES - Toggle le vote (ajouter ou retirer)
 // ============================================================
-app.post('/reports/:id/vote', authenticateToken, async (req, res) => {
+app.post('/reports/:id/vote', authenticateToken, writeRateLimit, async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user.id;
@@ -1083,7 +1110,7 @@ app.post('/reports/:id/vote', authenticateToken, async (req, res) => {
 // ============================================================
 // DIRIGEANTS - Inscription avec demande en attente
 // ============================================================
-app.post('/auth/director-signup', async (req, res) => {
+app.post('/auth/director-signup', authRateLimit, honeypotGuard, async (req, res) => {
   try {
     const { email, password, first_name, last_name, category, department, commune } = req.body;
 

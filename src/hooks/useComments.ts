@@ -3,6 +3,8 @@ import { useCitizenAuth } from "./useCitizenAuth";
 import { toast } from "sonner";
 import { z } from "zod";
 
+const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:3001").replace(/\/$/, "");
+
 const commentSchema = z.object({
   content: z
     .string()
@@ -28,7 +30,7 @@ export function useComments(reportId: string) {
   const { data: comments = [], isLoading } = useQuery({
     queryKey: ["comments", reportId],
     queryFn: async (): Promise<Comment[]> => {
-      const response = await fetch(`http://localhost:3001/reports/${reportId}/comments`, {
+      const response = await fetch(`${API_URL}/reports/${reportId}/comments`, {
         headers: {
           "Authorization": `Bearer ${token}`,
         },
@@ -52,19 +54,18 @@ export function useComments(reportId: string) {
   });
 
   const addComment = useMutation({
-    mutationFn: async (content: string) => {
+    mutationFn: async ({ content, website }: { content: string; website: string }) => {
       if (!token) throw new Error("Non connecté");
-      
-      // Validation côté client
+
       const validated = commentSchema.parse({ content });
 
-      const response = await fetch(`http://localhost:3001/reports/${reportId}/comments`, {
+      const response = await fetch(`${API_URL}/reports/${reportId}/comments`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${token}`,
         },
-        body: JSON.stringify({ content: validated.content }),
+        body: JSON.stringify({ content: validated.content, website }),
       });
 
       if (!response.ok) {
@@ -87,7 +88,7 @@ export function useComments(reportId: string) {
 
   const deleteComment = useMutation({
     mutationFn: async (commentId: string) => {
-      const response = await fetch(`http://localhost:3001/comments/${commentId}`, {
+      const response = await fetch(`${API_URL}/comments/${commentId}`, {
         method: "DELETE",
         headers: {
           "Authorization": `Bearer ${token}`,

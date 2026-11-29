@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { StatsCards } from "@/components/reports/StatsCards";
 import { ReportCard } from "@/components/reports/ReportCard";
 import { HeroBanner } from "@/components/design/HeroBanner";
-import { CTASection } from "@/components/design/CTASection";
 import { SectionHeading } from "@/components/design/SectionHeading";
 import { useReportsBackend } from "@/hooks/useReportsBackend";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "@/components/animations/ScrollReveal";
@@ -75,8 +74,6 @@ export default function Index() {
           subtitle="Signalez les problèmes urbains dans votre ville au Bénin. Routes, éclairage, déchets, eau — chaque signalement compte."
           primaryLabel="Signaler un problème"
           primaryTo="/signaler"
-          secondaryLabel="Voir la carte"
-          secondaryTo="/carte"
           images={heroImages}
         />
       </section>
@@ -146,13 +143,6 @@ export default function Index() {
             )}
           </StaggerContainer>
         )}
-      </section>
-
-      {/* CTA */}
-      <section className="container mb-20">
-        <ScrollReveal direction="down">
-          <CTASection />
-        </ScrollReveal>
       </section>
 
       {/* Testimonials */}

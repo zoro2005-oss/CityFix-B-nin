@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, MapPin, Sparkles } from "lucide-react";
+import { MapPin, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ReportImage } from "./ReportImage";
 import { motion, useReducedMotion } from "framer-motion";
@@ -10,12 +10,10 @@ interface HeroBannerProps {
   subtitle: string;
   primaryLabel: string;
   primaryTo: string;
-  secondaryLabel?: string;
-  secondaryTo?: string;
   images?: string[];
 }
 
-export function HeroBanner({ title, subtitle, primaryLabel, primaryTo, secondaryLabel, secondaryTo, images = [] }: HeroBannerProps) {
+export function HeroBanner({ title, subtitle, primaryLabel, primaryTo, images = [] }: HeroBannerProps) {
   const photos = images.slice(0, 3);
   const prefersReducedMotion = useReducedMotion();
 
@@ -64,14 +62,6 @@ export function HeroBanner({ title, subtitle, primaryLabel, primaryTo, secondary
                 {primaryLabel}
               </Link>
             </Button>
-            {secondaryLabel && secondaryTo && (
-              <Button asChild size="lg" variant="outline" className="rounded-full border-primary/25 bg-card px-6 text-foreground">
-                <Link to={secondaryTo}>
-                  {secondaryLabel}
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </Button>
-            )}
           </motion.div>
         </div>
 
@@ -85,6 +75,7 @@ export function HeroBanner({ title, subtitle, primaryLabel, primaryTo, secondary
             <ReportImage
               src={photos[0]}
               alt="Photographie d'un signalement citoyen"
+              priority
               className="h-44 w-full rounded-[26px] shadow-soft"
             />
             <div className="space-y-3 pt-8">

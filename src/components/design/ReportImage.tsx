@@ -6,9 +6,10 @@ interface ReportImageProps {
   src?: string | null;
   alt: string;
   className?: string;
+  priority?: boolean;
 }
 
-export function ReportImage({ src, alt, className }: ReportImageProps) {
+export function ReportImage({ src, alt, className, priority = false }: ReportImageProps) {
   const [failed, setFailed] = useState(false);
 
   if (!src || failed) {
@@ -30,7 +31,9 @@ export function ReportImage({ src, alt, className }: ReportImageProps) {
     <img
       src={src}
       alt={alt}
-      loading="lazy"
+      loading={priority ? "eager" : "lazy"}
+      decoding="async"
+      fetchPriority={priority ? "high" : "auto"}
       onError={() => setFailed(true)}
       className={cn("object-cover", className)}
     />

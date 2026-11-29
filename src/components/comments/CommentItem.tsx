@@ -20,7 +20,7 @@ export function CommentItem({
   return (
     <div className="flex gap-3 rounded-lg border bg-card p-4">
       <Avatar className="h-10 w-10">
-        <AvatarImage src={comment.author_avatar} />
+        <AvatarImage src={comment.author_avatar} alt={`Avatar de ${comment.author_name}`} />
         <AvatarFallback>{comment.author_name[0]?.toUpperCase()}</AvatarFallback>
       </Avatar>
       <div className="flex-1">

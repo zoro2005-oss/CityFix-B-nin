@@ -34,6 +34,9 @@ import MunicipalAideSupport from "./pages/dashboard/municipal/AideSupport";
 import SignalementsZone from "./pages/dashboard/SignalementsZone";
 import MunicipalLogin from "./pages/municipal/Login";
 import NotFound from "./pages/NotFound";
+import { ConditionsUtilisation, Confidentialite, MentionsLegales } from "./pages/Legal";
+import { CookieBanner } from "./components/cookies/CookieBanner";
+import { Analytics } from "./components/analytics/Analytics";
 
 import SuperAdminLogin from "./pages/superadmin/Login";
 import SuperAdminDashboard from "./pages/superadmin/Dashboard";
@@ -235,6 +238,9 @@ const App = () => (
                   <Route path="/dashboard/parametres" element={<Dashboard initialTab="settings" />} />
                   <Route path="/dashboard/aide" element={<Dashboard initialTab="help" />} />
                   <Route path="/connexion" element={<Connexion />} />
+                  <Route path="/mentions-legales" element={<MentionsLegales />} />
+                  <Route path="/confidentialite" element={<Confidentialite />} />
+                  <Route path="/cgu" element={<ConditionsUtilisation />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
               </CitizenAuthProvider>
@@ -245,6 +251,8 @@ const App = () => (
           </div>
 
           <BackToTop />
+          <Analytics />
+          <CookieBanner />
         </TooltipProvider>
       </ThemeProvider>
     </BrowserRouter>
