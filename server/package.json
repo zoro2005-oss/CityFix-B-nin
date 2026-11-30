@@ -1,7 +1,7 @@
 {
   "name": "cityfix-backend",
   "version": "1.0.0",
-  "description": "Backend pour synchroniser Supabase et MySQL",
+  "description": "Backend CityFix avec API Express et PostgreSQL",
   "type": "module",
   "main": "server.js",
   "scripts": {
@@ -19,8 +19,8 @@
     "express": "^4.22.1",
     "jsonwebtoken": "^9.0.3",
     "multer": "^1.4.5-lts.1",
-    "mysql2": "^3.20.0",
     "nodemailer": "^8.0.7",
+    "pg": "^8.23.1",
     "uuid": "^9.0.1"
   },
   "devDependencies": {

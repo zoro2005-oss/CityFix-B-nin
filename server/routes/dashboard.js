@@ -1,5 +1,5 @@
 import express from 'express';
-import mysql from 'mysql2/promise';
+import { pool, getConnection } from '../lib/db.js';
 import jwt from 'jsonwebtoken';
 import dotenv from 'dotenv';
 
@@ -9,17 +9,6 @@ const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET) {
   throw new Error('JWT_SECRET est requis (définissez-le dans server/.env)');
 }
-
-const pool = mysql.createPool({
-  host: process.env.DB_HOST,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-  port: process.env.DB_PORT,
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0
-});
 
 const authenticateToken = (req, res, next) => {
   const authHeader = req.headers['authorization'];
@@ -70,7 +59,7 @@ router.get('/reports', authenticateToken, requireMunicipalAdmin, async (req, res
     console.log(`  User ID: ${userId}`);
     console.log(`  Role: ${req.user.role}`);
 
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
 
     try {
       // 1️⃣ Récupérer la ville ET catégorie de l'admin depuis user_roles et director_requests
@@ -97,7 +86,7 @@ router.get('/reports', authenticateToken, requireMunicipalAdmin, async (req, res
 
       // Récupérer la catégorie depuis director_requests si l'admin en a une
       const [directorData] = await connection.query(
-        'SELECT category FROM director_requests WHERE user_id = ? AND status = "approved" LIMIT 1',
+        `SELECT category FROM director_requests WHERE user_id = ? AND status = 'approved' LIMIT 1`,
         [userId]
       );
 
@@ -117,19 +106,19 @@ router.get('/reports', authenticateToken, requireMunicipalAdmin, async (req, res
         r.category,
         r.status,
         r.city,
-        r.image_url as imageUrl,
-        r.audio_url as audioUrl,
+        r.image_url as "imageUrl",
+        r.audio_url as "audioUrl",
         r.latitude,
         r.longitude,
-        r.created_at as createdAt,
-        r.updated_at as updatedAt,
-        r.user_id as userId,
-        r.assigned_to as claimedBy,
-        r.rejection_reason as rejectionReason,
-        r.citizen_confirmed as citizenConfirmed,
-        p.full_name as reporterName,
-        p.phone as reporterPhone,
-        u.email as reporterEmail
+        r.created_at as "createdAt",
+        r.updated_at as "updatedAt",
+        r.user_id as "userId",
+        r.assigned_to as "claimedBy",
+        r.rejection_reason as "rejectionReason",
+        r.citizen_confirmed as "citizenConfirmed",
+        p.full_name as "reporterName",
+        p.phone as "reporterPhone",
+        u.email as "reporterEmail"
        FROM reports r
        LEFT JOIN profiles p ON r.user_id = p.user_id
        LEFT JOIN users u ON r.user_id = u.id
@@ -192,7 +181,7 @@ router.get('/reports', authenticateToken, requireMunicipalAdmin, async (req, res
 router.get('/reports/stats', authenticateToken, requireMunicipalAdmin, async (req, res) => {
   try {
     const userId = req.user.id;
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
 
     try {
       // Récupérer la ville de l'admin
@@ -281,7 +270,7 @@ router.put('/reports/:id/status', authenticateToken, requireMunicipalAdmin, asyn
       });
     }
 
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
 
     try {
       // Récupérer la ville de l'admin
@@ -520,7 +509,7 @@ router.post('/reports/:id/citizen-feedback', async (req, res) => {
     return res.status(400).json({ error: 'Réponse invalide (oui ou non)' });
   }
 
-  const connection = await pool.getConnection();
+  const connection = await getConnection();
 
   try {
     // Vérifier le token et récupérer le signalement
@@ -581,7 +570,7 @@ router.post('/reports/:id/citizen-feedback', async (req, res) => {
              rejection_reason = ?, 
              citizen_confirmed = FALSE,
              feedback_token = NULL,
-             rejection_count = IFNULL(rejection_count, 0) + 1,
+              rejection_count = COALESCE(rejection_count, 0) + 1,
              updated_at = NOW() 
          WHERE id = ?`,
         [motif.trim(), id]

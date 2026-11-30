@@ -1,5 +1,5 @@
 // Middleware pour vérifier les rôles des utilisateurs
-import { pool } from '../config/database.js';
+import { getConnection } from '../lib/db.js';
 
 /**
  * Middleware d'autorisation par rôle
@@ -15,7 +15,7 @@ export function authorizeRole(...allowedRoles: string[]) {
     }
 
     try {
-      const connection = await pool.getConnection();
+      const connection = await getConnection();
       
       try {
         // Récupérer les rôles de l'utilisateur depuis la DB

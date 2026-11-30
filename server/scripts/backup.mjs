@@ -17,29 +17,30 @@ const prefix = 'cityfix-';
 const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
 const filename = `${prefix}${timestamp}.sql.gz`;
 
-const args = [
-  `--host=${process.env.DB_HOST || 'localhost'}`,
-  `--port=${process.env.DB_PORT || '3306'}`,
-  `--user=${process.env.DB_USER || 'root'}`,
-  '--single-transaction',
-  '--routines',
-  '--triggers',
-  '--no-tablespaces',
-  '--default-character-set=utf8mb4',
-  process.env.DB_NAME || 'cityfix_benin',
-];
+const databaseUrl = process.env.DATABASE_URL;
 
-if (!process.env.DB_NAME) {
-  console.error('DB_NAME est requis pour la sauvegarde');
+if (!databaseUrl && !process.env.DB_NAME) {
+  console.error('DATABASE_URL ou DB_NAME est requis pour la sauvegarde');
   process.exit(1);
 }
+
+const args = databaseUrl
+  ? ['--no-owner', '--no-privileges', databaseUrl]
+  : [
+      `--host=${process.env.DB_HOST || 'localhost'}`,
+      `--port=${process.env.DB_PORT || '5432'}`,
+      `--username=${process.env.DB_USER || 'postgres'}`,
+      '--no-owner',
+      '--no-privileges',
+      process.env.DB_NAME,
+    ];
 
 await mkdir(backupDir, { recursive: true });
 
 const file = path.join(backupDir, filename);
 const output = createWriteStream(file);
-const dump = spawn('mysqldump', args, {
-  env: { ...process.env, MYSQL_PWD: process.env.DB_PASSWORD || '' },
+const dump = spawn('pg_dump', args, {
+  env: { ...process.env, PGPASSWORD: process.env.DB_PASSWORD || '' },
 });
 
 dump.stderr.on('data', (chunk) => process.stderr.write(chunk));

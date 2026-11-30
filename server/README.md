@@ -1,8 +1,8 @@
-# 🚀 Backend CityFix - MySQL Only
+# 🚀 Backend CityFix - PostgreSQL Only
 
-Backend Node.js/Express avec **authentification complète par JWT** + **MySQL**.
+Backend Node.js/Express avec **authentification complète par JWT** + **PostgreSQL**.
 
-Zero Supabase - tout fonctionne avec MySQL local! 🎉
+Zero Supabase - tout fonctionne avec PostgreSQL local! 🎉
 
 ---
 
@@ -14,13 +14,14 @@ Zero Supabase - tout fonctionne avec MySQL local! 🎉
 Copy-Item .env.example .env
 ```
 
-Édite `.env`:
+Édite `.env` (sur Render, renseigne seulement `DATABASE_URL` fournie par la base) :
 ```env
+DATABASE_URL=
 DB_HOST=localhost
-DB_USER=root
+DB_USER=postgres
 DB_PASSWORD=tonMotDePasse  # ← CHANGE ICI
 DB_NAME=cityfix_benin
-DB_PORT=3306
+DB_PORT=5432
 
 JWT_SECRET=une-clé-secrète-vraiment-aléatoire  # ← CHANGE ICI
 PORT=3001
@@ -46,8 +47,8 @@ npm start
 
 Résultat:
 ```
-🚀 Backend MySQL is running on http://localhost:3001
-📊 MySQL: localhost:3306/cityfix_benin
+🚀 Backend PostgreSQL is running on http://localhost:3001
+📊 PostgreSQL: localhost:5432/cityfix_benin
 🔐 Authentication: JWT enabled
 ```
 
@@ -278,7 +279,7 @@ Authorization: Bearer COLLE_TON_TOKEN_ICI
 
 ---
 
-## 📊 Vérifier les données dans MySQL
+## 📊 Vérifier les données dans PostgreSQL
 
 ```sql
 -- Tous les utilisateurs
@@ -313,10 +314,10 @@ ORDER BY r.created_at DESC;
 
 ## 🐛 Dépannage
 
-### Erreur: "Can't connect to MySQL"
+### Erreur: "Can't connect to PostgreSQL"
 ```
 Vérifie:
-- MySQL est en marche
+- PostgreSQL est en marche
 - DB_HOST, DB_USER, DB_PASSWORD dans .env
 - DB_NAME=cityfix_benin existe
 ```
@@ -329,9 +330,9 @@ Vérifie:
 
 ### Erreur: "Unknown database"
 ```bash
-mysql -u root -p
-mysql> CREATE DATABASE cityfix_benin;
-mysql> source database.sql;
+psql -U postgres
+postgres=# CREATE DATABASE cityfix_benin;
+postgres=# \i cityfix_benin_postgres.sql
 ```
 
 ---

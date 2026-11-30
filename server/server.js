@@ -1,7 +1,7 @@
 ﻿import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import mysql from 'mysql2/promise';
+import { pool, getConnection } from './lib/db.js';
 import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import bcrypt from 'bcryptjs';
@@ -48,18 +48,6 @@ const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET) {
   throw new Error('JWT_SECRET est requis (définissez-le dans server/.env)');
 }
-
-// Pool de connexions MySQL
-const pool = mysql.createPool({
-  host: process.env.DB_HOST,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-  port: process.env.DB_PORT,
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0
-});
 
 // ============================================================
 // MIDDLEWARE D'AUTHENTIFICATION
@@ -115,7 +103,7 @@ app.post('/auth/signup', authRateLimit, honeypotGuard, async (req, res) => {
       return res.status(400).json({ error: 'Password doit Ãªtre au moins 6 caractÃ¨res' });
     }
 
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
 
     // VÃ©rifier si l'email existe dÃ©jÃ 
     const [existingUser] = await connection.query(
@@ -211,7 +199,7 @@ app.post('/auth/signin', authRateLimit, async (req, res) => {
       return res.status(400).json({ error: 'Email et password requis' });
     }
 
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
 
     // RequÃªte optimisÃ©e avec JOINs pour rÃ©cupÃ©rer user, role, city et category en une seule requÃªte
     const [results] = await connection.query(
@@ -273,7 +261,7 @@ app.post('/auth/signin', authRateLimit, async (req, res) => {
       try {
         const roleId = uuidv4();
         await connection.query(
-          'INSERT IGNORE INTO user_roles (id, user_id, role) VALUES (?, ?, ?)',
+          'INSERT INTO user_roles (id, user_id, role) VALUES (?, ?, ?) ON CONFLICT (id) DO NOTHING',
           [roleId, userData.id, 'citizen']
         );
         console.log(`âœ… RÃ´le 'citizen' crÃ©Ã© pour user ${userData.id}`);
@@ -334,7 +322,7 @@ app.post('/auth/change-password', authenticateToken, async (req, res) => {
       return res.status(400).json({ error: 'Le nouveau mot de passe doit contenir au moins 8 caractères' });
     }
 
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
     const [users] = await connection.query(
       'SELECT password_hash FROM users WHERE id = ?',
       [req.user.id]
@@ -367,7 +355,7 @@ app.post('/auth/change-password', authenticateToken, async (req, res) => {
 
 app.get('/users/profile', authenticateToken, async (req, res) => {
   try {
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
 
     // RÃ©cupÃ©rer les infos de base
     const [users] = await connection.query(
@@ -422,7 +410,7 @@ app.get('/users/profile', authenticateToken, async (req, res) => {
 app.put('/users/profile', authenticateToken, async (req, res) => {
   try {
     const { full_name, phone, city, avatar_url } = req.body;
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
 
     await connection.query(
       'UPDATE profiles SET full_name = ?, phone = ?, city = ?, avatar_url = ? WHERE user_id = ?',
@@ -468,7 +456,7 @@ app.post('/reports', authenticateToken, upload.fields([{ name: 'image_url' }, { 
       return res.status(400).json({ error: 'Les liens ne sont pas autorisés dans les signalements' });
     }
 
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
     const reportId = uuidv4();
 
     // Stocker les fichiers uploadÃ©s sur disque si prÃ©sents
@@ -519,7 +507,7 @@ app.get('/reports', async (req, res) => {
     const { status, city } = req.query;
     
     let sql = `SELECT r.*, 
-                 p.full_name as reporter_name,
+                 MAX(p.full_name) as reporter_name,
                  COUNT(v.id) as votes_count
                FROM reports r
                LEFT JOIN profiles p ON r.user_id = p.user_id
@@ -562,12 +550,12 @@ app.get('/reports/my-reports', authenticateToken, async (req, res) => {
   try {
     console.log('GET /reports/my-reports - User ID:', req.user.id);
     
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
 
     // RÃ©cupÃ©rer tous les signalements de l'utilisateur connectÃ©
     // sans filtrage de statut (inclut pending, rejected, etc.)
     const [reports] = await connection.query(
-      `SELECT r.*, p.full_name as reporter_name,
+      `SELECT r.*, MAX(p.full_name) as reporter_name,
               COUNT(v.id) as votes_count
        FROM reports r
        LEFT JOIN profiles p ON r.user_id = p.user_id
@@ -595,10 +583,10 @@ app.get('/reports/my-reports', authenticateToken, async (req, res) => {
 // ============================================================
 app.get('/reports/:id', async (req, res) => {
   try {
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
 
     const [reports] = await connection.query(
-      `SELECT r.*, p.full_name as reporter_name,
+      `SELECT r.*, MAX(p.full_name) as reporter_name,
               COUNT(v.id) as votes_count
        FROM reports r
        LEFT JOIN profiles p ON r.user_id = p.user_id
@@ -690,7 +678,7 @@ app.put('/reports/:id/reject', async (req, res) => {
       SET 
         status = 'rejected',
         rejection_reason = ?,
-        rejection_count = IFNULL(rejection_count, 0) + 1
+        rejection_count = COALESCE(rejection_count, 0) + 1
       WHERE id = ?
     `;
 
@@ -776,7 +764,7 @@ app.put('/reports/:id/reject', async (req, res) => {
 // ============================================================
 app.put('/reports/:id', authenticateToken, upload.fields([{ name: 'image_url' }, { name: 'audio_url' }]), async (req, res) => {
   try {
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
     
     console.log('ðŸ”„ PUT /reports/:id - START');
     console.log('ðŸ“¥ ID:', req.params.id);
@@ -934,7 +922,7 @@ app.post('/reports/:report_id/comments', authenticateToken, writeRateLimit, hone
       return res.status(400).json({ error: 'Les liens ne sont pas autorisés dans les commentaires' });
     }
 
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
     const commentId = uuidv4();
 
     // VÃ©rifier que le signalement existe
@@ -989,7 +977,7 @@ app.post('/reports/:report_id/comments', authenticateToken, writeRateLimit, hone
 // ============================================================
 app.get('/reports/:report_id/comments', async (req, res) => {
   try {
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
 
     const [comments] = await connection.query(
       `SELECT c.*, p.full_name
@@ -1018,7 +1006,7 @@ app.get('/reports/:id/vote/check', authenticateToken, async (req, res) => {
     const { id } = req.params;
     const userId = req.user.id;
 
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
 
     const [votes] = await connection.query(
       'SELECT id FROM votes WHERE report_id = ? AND user_id = ?',
@@ -1043,7 +1031,7 @@ app.post('/reports/:id/vote', authenticateToken, writeRateLimit, async (req, res
     const { id } = req.params;
     const userId = req.user.id;
 
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
 
     // VÃ©rifier que le signalement existe
     const [reports] = await connection.query(
@@ -1071,10 +1059,10 @@ app.post('/reports/:id/vote', authenticateToken, writeRateLimit, async (req, res
       );
       hasVoted = false;
     } else {
-      // Ajouter le vote avec UUID gÃ©nÃ©rÃ© par MySQL
+      // Ajouter le vote avec un UUID gÃ©nÃ©rÃ© par l'application
       await connection.query(
-        'INSERT INTO votes (id, report_id, user_id) VALUES (UUID(), ?, ?)',
-        [id, userId]
+        'INSERT INTO votes (id, report_id, user_id) VALUES (?, ?, ?)',
+        [uuidv4(), id, userId]
       );
       hasVoted = true;
     }
@@ -1123,7 +1111,7 @@ app.post('/auth/director-signup', authRateLimit, honeypotGuard, async (req, res)
       return res.status(400).json({ error: 'Password doit être au moins 6 caractères' });
     }
 
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
 
     // ✅ VÉRIFICATION 1: Chercher une demande rejetée avec le même nom/prénom
     const fullName = `${first_name} ${last_name}`;
@@ -1268,7 +1256,7 @@ app.get('/api/verifier-email-rejete', async (req, res) => {
       return res.status(400).json({ error: 'Email requis' });
     }
 
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
 
     // Chercher si cet email existe en base avec statut 'rejeté'
     const [rejectedRequests] = await connection.query(
@@ -1302,7 +1290,7 @@ app.get('/admin/director-requests', authenticateToken, async (req, res) => {
       return res.status(403).json({ error: 'AccÃ¨s non autorisÃ©' });
     }
 
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
 
     // RÃ©cupÃ©rer toutes les demandes
     const [requests] = await connection.query(
@@ -1333,7 +1321,7 @@ app.get('/admin/director-requests/:id', authenticateToken, async (req, res) => {
       return res.status(403).json({ error: 'AccÃ¨s non autorisÃ©' });
     }
 
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
 
     // RÃ©cupÃ©rer la demande avec les infos de l'utilisateur
     const [requests] = await connection.query(
@@ -1369,7 +1357,7 @@ app.post('/admin/director-requests/:id/approve', authenticateToken, async (req, 
       return res.status(403).json({ error: 'AccÃ¨s non autorisÃ©' });
     }
 
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
 
     // RÃ©cupÃ©rer la demande
     const [requests] = await connection.query(
@@ -1445,7 +1433,7 @@ app.post('/admin/director-requests/:id/reject', authenticateToken, async (req, r
     const { motif } = req.body;
     console.log('ðŸ“ REJECTION REASON:', motif);
 
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
 
     // Mettre Ã  jour le statut de la demande avec le motif du rejet
     await connection.query(
@@ -1501,7 +1489,7 @@ app.post('/admin/director-requests/:id/reject', authenticateToken, async (req, r
 // ============================================================
 app.put('/reports/:id/claim', authenticateToken, async (req, res) => {
   try {
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
     const reportId = req.params.id;
 
     console.log('ðŸ” PUT /reports/:id/claim - User ID:', req.user.id);
@@ -1579,7 +1567,7 @@ app.put('/admin/reports/:id/status', authenticateToken, async (req, res) => {
       return res.status(403).json({ error: 'AccÃ¨s non autorisÃ©' });
     }
 
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
 
     // RÃ©cupÃ©rer le signalement
     const [reports] = await connection.query(
@@ -1643,7 +1631,7 @@ app.put('/admin/reports/:id/status', authenticateToken, async (req, res) => {
 // ============================================================
 app.get('/admin/stats', authenticateToken, async (req, res) => {
   try {
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
     const [roleRows] = await connection.query(
       'SELECT role FROM user_roles WHERE user_id = ? LIMIT 1',
       [req.user.id]
@@ -1671,11 +1659,11 @@ app.get('/admin/stats', authenticateToken, async (req, res) => {
     if (role === 'super_admin') {
       // Stats globales pour super_admin
       const [[totalReports]] = await connection.query('SELECT COUNT(*) as count FROM reports');
-      const [[pendingReports]] = await connection.query('SELECT COUNT(*) as count FROM reports WHERE status IN ("pending", "reported")');
-      const [[inProgressReports]] = await connection.query('SELECT COUNT(*) as count FROM reports WHERE status = "in_progress"');
-      const [[resolvedReports]] = await connection.query('SELECT COUNT(*) as count FROM reports WHERE status = "resolved"');
+      const [[pendingReports]] = await connection.query(`SELECT COUNT(*) as count FROM reports WHERE status IN ('pending', 'reported')`);
+      const [[inProgressReports]] = await connection.query(`SELECT COUNT(*) as count FROM reports WHERE status = 'in_progress'`);
+      const [[resolvedReports]] = await connection.query(`SELECT COUNT(*) as count FROM reports WHERE status = 'resolved'`);
       const [[totalUsers]] = await connection.query('SELECT COUNT(*) as count FROM users');
-      const [[pendingRequests]] = await connection.query('SELECT COUNT(*) as count FROM director_requests WHERE status = "pending"');
+      const [[pendingRequests]] = await connection.query(`SELECT COUNT(*) as count FROM director_requests WHERE status = 'pending'`);
 
       stats = {
         totalReports: totalReports.count,
@@ -1688,9 +1676,9 @@ app.get('/admin/stats', authenticateToken, async (req, res) => {
     } else {
       // Stats pour municipal_admin (sa ville uniquement)
       const [[totalReports]] = await connection.query('SELECT COUNT(*) as count FROM reports WHERE city = ?', [city]);
-      const [[pendingReports]] = await connection.query('SELECT COUNT(*) as count FROM reports WHERE city = ? AND status IN ("pending", "reported")', [city]);
-      const [[inProgressReports]] = await connection.query('SELECT COUNT(*) as count FROM reports WHERE city = ? AND status = "in_progress"', [city]);
-      const [[resolvedReports]] = await connection.query('SELECT COUNT(*) as count FROM reports WHERE city = ? AND status = "resolved"', [city]);
+      const [[pendingReports]] = await connection.query(`SELECT COUNT(*) as count FROM reports WHERE city = ? AND status IN ('pending', 'reported')`, [city]);
+      const [[inProgressReports]] = await connection.query(`SELECT COUNT(*) as count FROM reports WHERE city = ? AND status = 'in_progress'`, [city]);
+      const [[resolvedReports]] = await connection.query(`SELECT COUNT(*) as count FROM reports WHERE city = ? AND status = 'resolved'`, [city]);
 
       stats = {
         city: city,
@@ -1720,6 +1708,8 @@ app.get('/admin/search', authenticateToken, async (req, res) => {
     if (req.user.role !== 'super_admin') {
       return res.status(403).json({ error: 'AccÃ¨s non autorisÃ©' });
     }
+
+    const connection = await getConnection();
 
     const { q } = req.query;
     
@@ -1775,7 +1765,7 @@ app.get('/admin/users', authenticateToken, async (req, res) => {
       return res.status(403).json({ error: 'AccÃ¨s non autorisÃ©' });
     }
 
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
 
     const [users] = await connection.query(
       `SELECT u.id, u.email, u.is_active, u.created_at, p.full_name, p.city, ur.role
@@ -1805,7 +1795,7 @@ app.put('/admin/users/:id/deactivate', authenticateToken, async (req, res) => {
       return res.status(403).json({ error: 'AccÃ¨s non autorisÃ©' });
     }
 
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
 
     await connection.query(
       'UPDATE users SET is_active = FALSE WHERE id = ?',
@@ -1827,7 +1817,7 @@ app.put('/admin/users/:id/deactivate', authenticateToken, async (req, res) => {
 // ============================================================
 app.get('/users/director-request', authenticateToken, async (req, res) => {
   try {
-    const connection = await pool.getConnection();
+    const connection = await getConnection();
 
     const [requests] = await connection.query(
       `SELECT * FROM director_requests WHERE user_id = ? ORDER BY created_at DESC LIMIT 1`,
@@ -1870,7 +1860,7 @@ app.use((err, req, res, next) => {
 const PORT = process.env.PORT || 3001;
 
 app.listen(PORT, () => {
-  console.log(`ðŸš€ Backend MySQL is running on http://localhost:${PORT}`);
-  console.log(`ðŸ“Š MySQL: ${process.env.DB_HOST}:${process.env.DB_PORT}/${process.env.DB_NAME}`);
+  console.log(`ðŸš€ Backend PostgreSQL is running on http://localhost:${PORT}`);
+  console.log(`ðŸ“Š PostgreSQL: ${process.env.DB_HOST || 'DATABASE_URL'}:${process.env.DB_PORT || '5432'}/${process.env.DB_NAME || ''}`);
   console.log(`ðŸ” Authentication: JWT enabled`);
 });

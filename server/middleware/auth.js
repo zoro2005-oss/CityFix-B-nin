@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import { pool } from '../config/database.js';
+import { getConnection } from '../lib/db.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-env';
 
@@ -82,7 +82,7 @@ export const authorize = (...allowedRoles) => {
     }
 
     try {
-      const connection = await pool.getConnection();
+      const connection = await getConnection();
 
       try {
         console.log(`🔍 DEBUG authorize - Checking user ${req.user.id} for roles [${allowedRoles.join(', ')}]`);
